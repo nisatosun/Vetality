@@ -5,16 +5,16 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 00 – Proje Analizi ve Mimari (29.11.2026)
-- **Şu anki oturum:** 01 – Kurulum ve GitHub (Bölüm A: ortam, .gitignore, git init, ilk commit, GitHub repo)
-- **Sıradaki ilk iş:** Ortam kontrolü (dotnet, dotnet-ef, docker, git, gh).
+- **Son tamamlanan oturum:** 01 – Kurulum ve GitHub (29.11.2026)
+- **Sıradaki oturum:** 02 – Veritabanı ve EF Core (30.11.2026)
+- **Sıradaki ilk iş:** Vetality için PostgreSQL konteynerini **5433** portunda ve adlandırılmış volume ile oluşturmak (5432 başka projede dolu), ardından User Secrets'a bağlantı dizesi.
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
 |---|---|---|---|---|
 | 00 | Proje analizi ve mimari: dokümanların okunması, doğrulama | — | 29 Kas | ✅ |
-| 01 | Kurulum ve GitHub: ortam kontrolü, repo, .gitignore, README ile ilk commit (Bölüm A); çözüm + MVC iskeleti, Bootstrap layout (Bölüm B) | G1, R1, S10, G3 | 29–30 Kas | 🔄 |
-| 02 | Veritabanı ve EF Core: Npgsql, User Secrets, entity'ler, Fluent API, ilk migration, ER diyagramı | S10, R2 (ER) | 1 Ara | ⏳ |
+| 01 | Kurulum ve GitHub: ortam kontrolü, repo, .gitignore, README ile ilk commit (Bölüm A); çözüm + MVC iskeleti, Bootstrap layout (Bölüm B) | G1, R1, S10, G3 | 29 Kas | ✅ |
+| 02 | Veritabanı ve EF Core: Npgsql, User Secrets, entity'ler, Fluent API, ilk migration, ER diyagramı | S10, R2 (ER) | 30 Kas | ⏳ |
 | 03 | Identity ve roller: ApplicationUser, 3 rol, admin seed, kayıt/giriş, politikalar, rol bazlı menü, admin paneli iskeleti, demo kullanıcılar; **sonunda 20 dk erken MCP "whoami" denemesi (D33)** | S4, S5, S6, S7, F7 | 2 Ara | ⏳ |
 | 04 | Hizmet ve veteriner işlemleri: klinik bilgisi + çalışma saatleri, hizmet CRUD, veteriner CRUD, uzmanlık, hizmet atama, müsaitlik | F1–F6, S2, S3 | 3–4 Ara | ⏳ |
 | 05 | Hayvan ve aşı işlemleri: sahiplik kontrollü hayvan CRUD, fotoğraf, aşı CRUD | F7–F9, S2, S3, S8 | 5–6 Ara | ⏳ |
@@ -30,10 +30,10 @@
 ## Gereksinim kontrol listesi
 | Kod | Gereksinim | Oturum | Durum |
 |---|---|---|---|
-| G1 | Herkese açık repo, ilk commit'te README | 01 | ⏳ |
-| R1 | README başı: başlık, no, ad soyad, grup, GitHub linki | 01 / 11 | ⏳ |
-| S10 | Teknoloji yığını | 01–08 | ⏳ |
-| G3 | Parola / anahtar repoda yok | 01 (sürekli) | ⏳ |
+| G1 | Herkese açık repo, ilk commit'te README | 01 | ✅ |
+| R1 | README başı: başlık, no, ad soyad, grup, GitHub linki | 01 / 11 | 🔄 (başlık bilgileri hazır; 11'de son kontrol) |
+| S10 | Teknoloji yığını | 01–08 | 🔄 (.NET 10 MVC, C#, Bootstrap 5, jQuery hazır) |
+| G3 | Parola / anahtar repoda yok | 01 (sürekli) | 🔄 (şu ana kadar temiz; her commit'te kontrol) |
 | S10a | Code First + Migration (S10'un alt maddesi) | 02 | ⏳ |
 | S5 | Kayıt sayfası | 03 | ⏳ |
 | S6 | 3 rol + rol bazlı yetkilendirme | 03 | ⏳ |
@@ -62,9 +62,9 @@
 | F18 | MCP: 3+ araç, 1+ yazma | 08 | ⏳ |
 | F19 | MCP ortak servis katmanını kullanır | 08 | ⏳ |
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | ⏳ |
-| S1 | Front-end, responsive | 01–09 | ⏳ |
+| S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
 | R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | ⏳ |
-| G2 | 10 farklı günde 10 commit | Sürekli | ⏳ (0/10 gün) |
+| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (1/10 gün: 29 Kas) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
 | T3 | Yüz yüze sunum; açıklanamayan kod puan almaz | 12 (sürekli) | ⏳ |
@@ -78,6 +78,26 @@
 - Test sonuçları: — (kod yok)
 - Bilinen sorunlar / açık sorular: kültür/ondalık (04), API CSRF + 401 (07), eş zamanlı randevu (06).
 - Sıradaki ilk iş: Oturum 01 – ortam kontrolü.
+
+### Oturum 01 – Kurulum ve GitHub (29.11.2026)
+- Yapılanlar:
+  - Oturum 00 kararları dokümanlara işlendi (D15–D34, açık kararlar, ARCHITECTURE güncellemesi, CLAUDE.md migration komutu).
+  - Ortam: .NET SDK 10.0.403 ✅ · `dotnet-ef` 10.0.15 global araç olarak kuruldu · `gh` 2.106.0 kuruldu, `nisatosun` olarak giriş (HTTPS) · Git 2.50.1 · Docker Desktop çalışıyor.
+  - Docker: Vetality'ye ait PostgreSQL konteyneri henüz yok; 5432 portu başka bir projenin konteynerinde (`itsm-postgres`) dolu.
+  - `.gitignore` (`dotnet new gitignore` + Vetality bölümü: `.DS_Store`, `docs/*.pdf`, `wwwroot/uploads/`, `.env`). `git init -b main`.
+  - İlk commit (README ile) atıldı; GitHub'da **herkese açık** `nisatosun/Vetality` reposu oluşturuldu ve push edildi.
+  - `Vetality.slnx` + kimlik doğrulamasız `Vetality.Web` MVC projesi (net10.0, D30), çözüme eklendi.
+  - Layout Türkçeleştirildi (`lang="tr"`, Vetality markası, Ana Sayfa linki, Giriş/Kayıt için Razor yorumu, `© 2026 Vetality`); Privacy sayfası/aksiyonu kaldırıldı; ana sayfaya karşılama metni.
+- Eklenen / değişen dosyalar: `.gitignore`, `Vetality.slnx`, `Vetality.Web/` (şablon), `Views/Shared/_Layout.cshtml`, `Views/Home/Index.cshtml`, `Controllers/HomeController.cs` (değişti), `Views/Home/Privacy.cshtml` (silindi), `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT_STATUS.md`, `CLAUDE.md`.
+- Test sonuçları:
+  - `git check-ignore`: `.DS_Store` (satır 486) ve `docs/2026-WebProgramlamaProjeOdevi.pdf` (satır 488) yok sayılıyor; `bin/` ve `obj/` (satır 33–34) yok sayılıyor.
+  - Şablon kütüphaneleri: Bootstrap 5.3.3, jQuery 3.7.1, jquery-validation 1.21.0, jquery-validation-unobtrusive 4.0.0.
+  - `dotnet build`: 0 uyarı, 0 hata.
+  - `dotnet run`: http://localhost:5005 → `/` 200 (lang, başlık, karşılama, footer doğru), `/Home/Privacy` 404.
+  - Tarayıcı (geliştirici): masaüstü ve mobil (iPhone 16) görünüm doğru, hamburger menü çalışıyor, console'da hata yok.
+  - appsettings / launchSettings: gizli bilgi yok.
+- Bilinen sorunlar / açık sorular: HTTPS yönlendirme uyarısı (→ 08); ErrorViewModel taşınması (→ 02); PostgreSQL için 5432 dolu (→ 02, 5433 kullanılacak).
+- Sıradaki ilk iş: Oturum 02 – PostgreSQL konteyneri (5433 + volume), User Secrets, Npgsql paketleri (eklemeden önce onay).
 
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
@@ -93,8 +113,12 @@
 - Ondalık sayı / kültür (ücret, kilo) → Oturum 04 (DECISIONS.md › Açık kararlar).
 - API CSRF koruması ve 401 davranışı → Oturum 07.
 - Eş zamanlı randevu isteği (aynı slot) → Oturum 06.
+- `http` profiliyle çalışırken `HttpsRedirectionMiddleware: Failed to determine the https port for redirect` uyarısı (zararsız; HTTPS portu yok). MCP istemcilerinin HTTP/HTTPS ihtiyacıyla birlikte → **Oturum 08**'de değerlendirilecek.
+- PostgreSQL 5432 portu başka projenin konteynerinde (`itsm-postgres`) dolu → Vetality konteyneri **Oturum 02**'de `5433:5432` ve adlandırılmış volume (`vetality-pgdata`) ile oluşturulacak.
+- Şablondan gelen `Models/ErrorViewModel.cs` → Oturum 02'de `ViewModels/` klasörüne taşınacak (namespace ve `_ViewImports` güncellenecek).
 
 ## Commit günlüğü
 | # | Tarih | Commit mesajı | Oturum |
 |---|---|---|---|
-| | | | |
+| 1 | 29.11.2026 | `3db83dc` İlk commit: README, proje dokümanları ve .gitignore | 01 |
+| 2 | 29.11.2026 | .NET 10 MVC çözüm iskeleti ve Türkçe Bootstrap layout eklendi (hash commit sonrası eklenecek) | 01 |
