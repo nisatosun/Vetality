@@ -1,0 +1,187 @@
+# Mimari — Vetality
+
+> Karar numaraları (D1, D15 …) için bkz. `DECISIONS.md`.
+
+## 1. Genel yapı
+Tek ASP.NET Core MVC projesi. Katmanlar klasörlerle ayrılır. MVC, REST API ve MCP **aynı servisleri** çağırır.
+
+```
+  MVC Controller ─┐
+  API Controller ─┼──► Services (iş kuralları + sahiplik kontrolü) ──► AppDbContext (EF Core) ──► PostgreSQL
+  MCP Tool ───────┘
+```
+
+## 2. Depo ve klasör yapısı
+```
+Vetality/
+├─ CLAUDE.md
+├─ README.md
+├─ .gitignore
+├─ Vetality.slnx            (.NET 10'da varsayılan çözüm dosyası biçimi)
+├─ docs/
+│  ├─ REQUIREMENTS.md
+│  ├─ ARCHITECTURE.md
+│  ├─ DECISIONS.md
+│  ├─ PROJECT_STATUS.md
+│  └─ images/              (ER diyagramı, ekran görüntüleri — README'de kullanılır)
+└─ Vetality.Web/
+   ├─ Models/Entities/      veritabanı varlıkları
+   ├─ Models/Enums/         AppointmentStatus, Species
+   ├─ Data/                 AppDbContext, Configurations/ (Fluent API), Seed/, Migrations/ (D18)
+   ├─ Services/             IXxxService + XxxService (iş kuralları), ServiceResult
+   ├─ DTOs/                 API ve MCP çıktıları
+   ├─ ViewModels/           MVC form ve ekran modelleri
+   ├─ Controllers/          üye tarafı MVC controller'ları + AccountController (D30)
+   ├─ Controllers/Api/      REST API controller'ları
+   ├─ Areas/Admin/          Admin paneli
+   ├─ Areas/Vet/            Veteriner paneli
+   ├─ Mcp/                  MCP araçları + token doğrulama
+   ├─ Authorization/        Roles sabit sınıfı (D17), politikalar, yardımcılar
+   ├─ Views/
+   └─ wwwroot/              css, js, lib, uploads/ (git dışı)
+```
+
+Migration komutu: `dotnet ef migrations add <Ad> --project Vetality.Web --output-dir Data/Migrations` (D18).
+
+## 3. Roller ve yetkiler
+Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabitleri üzerinden kullanılır.
+
+| Yetki | Admin | Veteriner | Üye |
+|---|:-:|:-:|:-:|
+| Klinik bilgisi / çalışma saatleri | ✅ | – | – |
+| Hizmet CRUD (referanslıysa soft delete, D20) | ✅ | – | – |
+| Uzmanlık CRUD (seed + basit CRUD, D22) | ✅ | – | – |
+| Veteriner CRUD (hesap, uzmanlık, hizmet, müsaitlik; D21) | ✅ | Kendi müsaitliğini görür | – |
+| Evcil hayvan CRUD | Tümünü görür | Kendisiyle Bekliyor/Onaylandı/Tamamlandı randevusu olanları görür (D27) | Yalnızca kendi hayvanları |
+| Aşı kaydı CRUD | ✅ | ✅ (görebildiği hayvanlar, D27) | Görüntüler |
+| Randevu oluşturma | – (D15) | – | ✅ (kendi hayvanına) |
+| Randevu düzenleme (hizmet/hekim/tarih) | – | – | ✅ (kendi, yalnızca Bekliyor; D19) |
+| Randevu kalıcı silme | ✅ (D19) | – | – |
+| Randevu onay / red (red nedeni zorunlu) | ✅ (tümü) | ✅ (yalnızca kendi) | – |
+| Bekliyor randevuyu iptal | ✅ | – | ✅ (kendi) |
+| Onaylanmış randevuyu iptal | ✅ | ✅ (kendi) | ✅ (kendi, randevu ileri tarihliyse) |
+| Randevuyu "Tamamlandı" yapma (randevu saati geldikten sonra) | ✅ | ✅ (kendi) | – |
+| Muayene notu | ✅ | ✅ (kendi tamamlanan randevuları) | Görüntüler |
+| Tüm randevuları görme | ✅ | Yalnızca kendi | Yalnızca kendi hayvanlarının |
+| Raporlar (ciro) | ✅ | – | – |
+| MCP | – | – | ✅ (yalnızca kendi verisi) |
+
+## 4. Veri modeli (taslak — Oturum 02'de kesinleşir)
+- **ApplicationUser** : IdentityUser + FirstName, LastName, CreatedAt
+- **ClinicInfo**: Id, Name, Address, Phone, Email, Description (tek satır)
+- **ClinicWorkingHour**: Id, DayOfWeek, OpenTime, CloseTime, IsClosed
+- **Service**: Id, Name, Description, DurationMinutes, Price (decimal), IsActive
+- **Specialty**: Id, Name
+- **Veterinarian**: Id, UserId (FK → AspNetUsers, unique), Title, Phone, Bio, IsActive
+- **VeterinarianSpecialty**: VeterinarianId + SpecialtyId (M:N)
+- **VeterinarianService**: VeterinarianId + ServiceId (M:N)
+- **VeterinarianAvailability**: Id, VeterinarianId, DayOfWeek, StartTime, EndTime (haftalık tekrar eden)
+- **Pet**: Id, OwnerId (FK → AspNetUsers), Name, Species (enum), Breed, BirthDate, WeightKg, PhotoPath?
+- **Vaccination**: Id, PetId, VaccineName, AdministeredDate, NextDoseDate?, VeterinarianId?, Notes
+- **Appointment**: Id, PetId, VeterinarianId, ServiceId, StartTime, EndTime, DurationMinutes*, Price*, Status, OwnerNote, RejectionReason, CreatedAt, DecidedAt
+  (*snapshot: hizmet ücreti/süresi sonradan değişse de randevu ve ciro raporu bozulmaz)
+- **ExaminationNote**: Id, AppointmentId (FK, unique → 1:1), Diagnosis, Treatment, Notes, CreatedAt
+- **McpAccessToken**: Id, UserId, TokenHash, Name, CreatedAt, ExpiresAt?, RevokedAt?
+
+Enum'lar (veritabanına **string** olarak yazılır, `HasConversion<string>()` — D32):
+- `AppointmentStatus`: Pending (Bekliyor), Approved (Onaylandı), Rejected (Reddedildi), Completed (Tamamlandı), Cancelled (İptal)
+- `Species`: Cat, Dog, Bird, Rodent, Reptile, Other
+
+Tarih/saat türleri (D29):
+| Alan | C# türü | PostgreSQL türü | Anlamı |
+|---|---|---|---|
+| Appointment.StartTime / EndTime | `DateTime` (Kind=Unspecified) | `timestamp without time zone` | Klinik yerel saati (Europe/Istanbul) |
+| CreatedAt, DecidedAt, token tarihleri | `DateTime` (Kind=Utc) | `timestamptz` | Denetim alanları, UTC |
+| Pet.BirthDate, Vaccination tarihleri | `DateOnly` | `date` | Saatsiz tarih |
+| Müsaitlik / çalışma saatleri | `TimeOnly` | `time` | Haftalık tekrar eden saat |
+
+"Şimdi" sunucunun saat diliminden bağımsız olarak **Europe/Istanbul** üzerinden hesaplanır (tek bir yardımcı/servis).
+
+Silme davranışları (D20):
+| Varlık | Davranış |
+|---|---|
+| Service, Veterinarian | Referanslıysa soft delete (`IsActive=false`); FK'ler `Restrict` |
+| Specialty | Hard delete; ara tablo (VeterinarianSpecialty) cascade |
+| Pet | Randevusu varsa silme engellenir, neden gösterilir; yoksa Vaccination cascade + fotoğraf dosyası silinir |
+| Appointment | Yalnızca Admin kalıcı siler (D19); ExaminationNote cascade |
+
+## 5. Servis iş kuralları (Services — tek yer)
+
+### 5.1 Randevu oluşturma / düzenleme (AppointmentService)
+Randevuyu yalnızca Üye oluşturur (D15). Oluşturulurken (ve düzenlenirken — D19) sırayla:
+1. Hayvan çağıran kullanıcıya ait mi? (değilse "bulunamadı")
+   Düzenlemede ayrıca: randevu bu kullanıcının mı ve durumu **Bekliyor** mu?
+2. Hizmet aktif mi, hekim aktif mi, hekim bu hizmeti veriyor mu?
+3. Başlangıç gelecekte mi? ("şimdi" = Europe/Istanbul, D29)
+4. `EndTime = StartTime + Service.DurationMinutes`
+5. [StartTime, EndTime] tamamen hekimin o günkü müsaitlik aralığında **ve** klinik çalışma saatlerinde mi?
+6. Çakışma (`yeniBaşlangıç < mevcutBitiş && yeniBitiş > mevcutBaşlangıç`, yalnızca **Pending/Approved** randevular; uç uca bitişik randevu serbest; düzenlemede randevunun kendisi hariç):
+   a. aynı **hekimin** randevularıyla,
+   b. aynı **hayvanın** randevularıyla (D24).
+7. Süre ve ücret snapshot olarak kaydedilir, durum = Pending.
+
+Hata durumunda kullanıcıya **nedenini** söyleyen mesaj döner (MVC → form hatası, API → 400/409, MCP → açıklayıcı metin).
+
+### 5.2 Durum geçişleri (D23)
+| Geçiş | Kim | Koşul |
+|---|---|---|
+| Bekliyor → Onaylandı | İlgili Vet, Admin | – |
+| Bekliyor → Reddedildi | İlgili Vet, Admin | Red nedeni zorunlu |
+| Bekliyor → İptal | Üye (kendi), Admin | – |
+| Onaylandı → İptal | Üye (kendi), İlgili Vet, Admin | Üye için randevu ileri tarihli olmalı |
+| Onaylandı → Tamamlandı | İlgili Vet, Admin | Randevu saati gelmiş olmalı |
+
+Diğer tüm geçişler reddedilir. Muayene notu yalnızca Completed randevuya girilir.
+
+### 5.3 Uygun saat hesabı (D16)
+Hekimin o günkü müsaitlik aralığı **sabit 15 dk** adımlarla taranır; her aday başlangıç için `[başlangıç, başlangıç + hizmet süresi]` aralığı 5.1'deki 5. ve 6a. kurallarla kontrol edilir. Geçmiş saatler ve dolu aralıklar elenir.
+
+### 5.4 Hayvanı isimle bulma (D26)
+`PetService` içinde tek metot: kullanıcının hayvanlarında isme göre **büyük/küçük harf duyarsız** arama.
+- Tek eşleşme → hayvan.
+- Birden fazla eşleşme → netleştirme mesajı (eşleşen hayvanlar türü/ırkıyla listelenir).
+- Eşleşme yok → kullanıcının tüm hayvanları listelenir.
+`asi_takvimi` ve `randevu_olustur` bu metodu kullanır. (Türkçe İ/ı dönüşümü test edilecek.)
+
+### 5.5 Veteriner hesabı oluşturma (D21)
+Admin hekim formunda ad, soyad, e-posta, ilk şifre (+ unvan, telefon, uzmanlık, hizmetler) girer. `VeterinarianService` **tek transaction**'da: Identity kullanıcısı → `Veteriner` rolü → `Veterinarian` kaydı. Herhangi bir adım başarısızsa tümü geri alınır.
+
+### 5.6 Raporlar
+Ciro raporu yalnızca **Completed** randevuları sayar; tutar olarak snapshot `Price` kullanılır (D25, D10).
+
+## 6. Identity ve seed
+- `--auth Individual` şablonu kullanılmaz; Identity, kendi `AccountController` + ViewModel'lerimizle eklenir (D30).
+- Admin seed (D31): `b241200044@sakarya.edu.tr` / `sau`. Hash `PasswordHasher` ile elle üretilir, `CreateAsync` şifresiz çağrılır, `EmailConfirmed = true`. Üyelerin şifre politikası gevşetilmez (D11).
+- Roller ve admin her ortamda seed edilir; uzmanlıklar seed ile gelir (D22).
+- **Demo verisi yalnızca Development** ortamında (D28) ve oturumlarla büyür: 03 kullanıcılar · 04 hizmet/uzmanlık/hekim/müsaitlik · 05 hayvan/aşı · 06 randevular.
+
+## 7. REST API (taslak — Oturum 07'de kesinleşir)
+| Metot | Uç | Yetki | Kodlar |
+|---|---|---|---|
+| GET | `/api/veterinarians?specialtyId=&serviceId=` | Giriş yapmış | 200 |
+| GET | `/api/veterinarians/{id}` | Giriş yapmış | 200, 404 |
+| GET | `/api/services` | Herkes | 200 |
+| GET | `/api/availability?serviceId=&date=` | Giriş yapmış | 200, 400 |
+| GET | `/api/pets/{id}/vaccinations` | Sahibi / Vet / Admin | 200, 404 |
+| GET | `/api/appointments?status=&from=&to=` | Rol bazlı | 200 |
+| POST | `/api/appointments` | Üye (D15) | 201, 400, 409 |
+| PATCH | `/api/appointments/{id}/status` | D23'e göre (Vet kendi / Admin / Üye iptal) | 200, 400, 404 |
+| GET | `/api/reports/service-summary?from=&to=` | Admin (yalnızca Completed, D25) | 200 |
+
+- Başkasının kaydı → 404 (D14). Yetkisiz API isteği → 401 (login'e 302 yönlendirme DEĞİL).
+- CSRF ve 401 davranışının uygulanma biçimi açık karar → Oturum 07.
+- Test: `.http` dosyaları / Postman.
+
+## 8. MCP (taslak — Oturum 08'de kesinleşir)
+- Paket: `ModelContextProtocol.AspNetCore`, HTTP uç noktası (ör. `/mcp`).
+- Yetkilendirme: **kişisel erişim token'ı**. Üye profilinden token üretir (bir kez gösterilir), DB'de yalnızca **hash** saklanır. İstemci `Authorization: Bearer <token>` gönderir; token → kullanıcı.
+- İsimlendirme (D17): araç adları Türkçe (PDF ile aynı), C# metot adları İngilizce; araç adı attribute ile verilir.
+- Araçlar (hepsi Services katmanını çağırır):
+  | Araç | C# metodu (örnek) | Görev | Yazma |
+  |---|---|---|:-:|
+  | `uygun_saatler(hizmetId, tarih)` | `GetAvailableSlots` | O gün boş hekim ve saatler (5.3) | – |
+  | `asi_takvimi(hayvanAdi)` | `GetVaccinationSchedule` | Kullanıcının hayvanının geçmiş + yaklaşan aşıları (isimle bulma: 5.4) | – |
+  | `randevu_olustur(hayvanAdi, hizmetId, veterinerId, baslangic)` | `CreateAppointment` | Bekliyor randevu; çakışma nedenini açıklar (isimle bulma: 5.4) | ✅ |
+  | `hizmetleri_listele()` (isteğe bağlı) | `ListServices` | Hizmet id'lerini asistana verir | – |
+- Erken risk azaltma: Oturum 03 sonunda 20 dk'lık **"whoami" denemesi** (token → doğru kullanıcı) (D33).
+- Test: MCP Inspector (`npx @modelcontextprotocol/inspector`) + README için **VS Code veya Claude Code** istemcisinden çağrı ekran görüntüsü (D34).
