@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Vetality.Web.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Connection string comes from User Secrets in Development (never from appsettings.json — D12).
@@ -6,6 +9,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException(
         "'DefaultConnection' bağlantı dizesi bulunamadı. " +
         "Ayarlamak için: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"...\" --project Vetality.Web");
+
+// EF Core with PostgreSQL (Npgsql). One AppDbContext instance per HTTP request (scoped).
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

@@ -23,12 +23,14 @@ Vetality/
 │  ├─ ARCHITECTURE.md
 │  ├─ DECISIONS.md
 │  ├─ PROJECT_STATUS.md
-│  └─ images/              (ER diyagramı, ekran görüntüleri — README'de kullanılır)
+│  ├─ ER.md                (ayrıntılı Mermaid ER diyagramı)
+│  └─ images/              (ER diyagramı PNG'si, ekran görüntüleri — README'de kullanılır)
 └─ Vetality.Web/
    ├─ Models/Entities/      veritabanı varlıkları
    ├─ Models/Enums/         AppointmentStatus, Species
    ├─ Data/                 AppDbContext, Configurations/ (Fluent API), Seed/, Migrations/ (D18)
    ├─ Services/             IXxxService + XxxService (iş kuralları), ServiceResult
+   │                        (istisna: Service entity'si için IServiceCatalogService / ServiceCatalogService — D41)
    ├─ DTOs/                 API ve MCP çıktıları
    ├─ ViewModels/           MVC form ve ekran modelleri
    ├─ Controllers/          üye tarafı MVC controller'ları + AccountController (D30)
@@ -66,22 +68,22 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 | Raporlar (ciro) | ✅ | – | – |
 | MCP | – | – | ✅ (yalnızca kendi verisi) |
 
-## 4. Veri modeli (taslak — Oturum 02'de kesinleşir)
+## 4. Veri modeli (Oturum 02'de kesinleşti — InitialCreate)
 - **ApplicationUser** : IdentityUser + FirstName, LastName, CreatedAt
 - **ClinicInfo**: Id, Name, Address, Phone, Email, Description (tek satır)
 - **ClinicWorkingHour**: Id, DayOfWeek, OpenTime, CloseTime, IsClosed
 - **Service**: Id, Name, Description, DurationMinutes, Price (decimal), IsActive
 - **Specialty**: Id, Name
-- **Veterinarian**: Id, UserId (FK → AspNetUsers, unique), Title, Phone, Bio, IsActive
+- **Veterinarian**: Id, UserId (FK → AspNetUsers, unique), Title, Bio, IsActive (ad, soyad, e-posta ve telefon `ApplicationUser`'da: FirstName, LastName, Email, PhoneNumber — tekrar tutulmaz)
 - **VeterinarianSpecialty**: VeterinarianId + SpecialtyId (M:N)
-- **VeterinarianService**: VeterinarianId + ServiceId (M:N)
+- **VeterinarianServiceOffering**: VeterinarianId + ServiceId (M:N — hekimin verebildiği hizmetler; ad D41)
 - **VeterinarianAvailability**: Id, VeterinarianId, DayOfWeek, StartTime, EndTime (haftalık tekrar eden)
 - **Pet**: Id, OwnerId (FK → AspNetUsers), Name, Species (enum), Breed, BirthDate, WeightKg, PhotoPath?
 - **Vaccination**: Id, PetId, VaccineName, AdministeredDate, NextDoseDate?, VeterinarianId?, Notes
 - **Appointment**: Id, PetId, VeterinarianId, ServiceId, StartTime, EndTime, DurationMinutes*, Price*, Status, OwnerNote, RejectionReason, CreatedAt, DecidedAt
   (*snapshot: hizmet ücreti/süresi sonradan değişse de randevu ve ciro raporu bozulmaz)
 - **ExaminationNote**: Id, AppointmentId (FK, unique → 1:1), Diagnosis, Treatment, Notes, CreatedAt
-- **McpAccessToken**: Id, UserId, TokenHash, Name, CreatedAt, ExpiresAt?, RevokedAt?
+- **McpAccessToken**: Id, UserId, TokenHash, Name, CreatedAt, ExpiresAt?, RevokedAt? (henüz veritabanında yok; Oturum 03'te `AddMcpAccessToken` migration'ı ile eklenecek — D37)
 
 Enum'lar (veritabanına **string** olarak yazılır, `HasConversion<string>()` — D32):
 - `AppointmentStatus`: Pending (Bekliyor), Approved (Onaylandı), Rejected (Reddedildi), Completed (Tamamlandı), Cancelled (İptal)
@@ -104,8 +106,13 @@ Silme davranışları (D20):
 | Specialty | Hard delete; ara tablo (VeterinarianSpecialty) cascade |
 | Pet | Randevusu varsa silme engellenir, neden gösterilir; yoksa Vaccination cascade + fotoğraf dosyası silinir |
 | Appointment | Yalnızca Admin kalıcı siler (D19); ExaminationNote cascade |
+| VeterinarianSpecialty, VeterinarianServiceOffering | Ara tablo (etiket): iki FK de cascade (D20 netleştirme) |
+| VeterinarianAvailability | Hekime ait alt kayıt: cascade |
+| Pet.OwnerId, Veterinarian.UserId | Kullanıcı silinmesi Restrict (D44) |
 
 ## 5. Servis iş kuralları (Services — tek yer)
+
+İsimlendirme (D41): `Service` = hizmet **entity'si** (PDF'teki "hizmet"); hizmet iş kuralları `ServiceCatalogService`; hekim–hizmet M:N ara entity'si `VeterinarianServiceOffering`; `VeterinarianService` yalnızca hekim **iş kuralı sınıfıdır** (5.5).
 
 ### 5.1 Randevu oluşturma / düzenleme (AppointmentService)
 Randevuyu yalnızca Üye oluşturur (D15). Oluşturulurken (ve düzenlenirken — D19) sırayla:
@@ -144,7 +151,7 @@ Hekimin o günkü müsaitlik aralığı **sabit 15 dk** adımlarla taranır; her
 `asi_takvimi` ve `randevu_olustur` bu metodu kullanır. (Türkçe İ/ı dönüşümü test edilecek.)
 
 ### 5.5 Veteriner hesabı oluşturma (D21)
-Admin hekim formunda ad, soyad, e-posta, ilk şifre (+ unvan, telefon, uzmanlık, hizmetler) girer. `VeterinarianService` **tek transaction**'da: Identity kullanıcısı → `Veteriner` rolü → `Veterinarian` kaydı. Herhangi bir adım başarısızsa tümü geri alınır.
+Admin hekim formunda ad, soyad, e-posta, ilk şifre (+ unvan, telefon (ApplicationUser.PhoneNumber'a yazılır, Veterinarian'da tutulmaz), uzmanlık, hizmetler) girer. `VeterinarianService` **tek transaction**'da: Identity kullanıcısı → `Veteriner` rolü → `Veterinarian` kaydı. Herhangi bir adım başarısızsa tümü geri alınır.
 
 ### 5.6 Raporlar
 Ciro raporu yalnızca **Completed** randevuları sayar; tutar olarak snapshot `Price` kullanılır (D25, D10).

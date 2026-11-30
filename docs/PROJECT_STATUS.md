@@ -5,16 +5,16 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 01 – Kurulum ve GitHub (29.11.2026)
-- **Sıradaki oturum:** 02 – Veritabanı ve EF Core (30.11.2026)
-- **Sıradaki ilk iş:** Vetality için PostgreSQL konteynerini **5433** portunda ve adlandırılmış volume ile oluşturmak (5432 başka projede dolu), ardından User Secrets'a bağlantı dizesi.
+- **Son tamamlanan oturum:** 02 – Veritabanı ve EF Core (30.11.2026)
+- **Sıradaki oturum:** 03 – Identity ve roller (2.12.2026)
+- **Sıradaki ilk iş:** Oturum 02'nin 2. commit'i atıldı mı kontrol et (`git log`); ardından `Program.cs`'e `AddIdentity<ApplicationUser, IdentityRole>().AddEntityFrameworkStores<AppDbContext>()` kaydı ve `Authorization/Roles` sabit sınıfı (D17). Identity tabloları zaten `InitialCreate`'te (D36).
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
 |---|---|---|---|---|
 | 00 | Proje analizi ve mimari: dokümanların okunması, doğrulama | — | 29 Kas | ✅ |
 | 01 | Kurulum ve GitHub: ortam kontrolü, repo, .gitignore, README ile ilk commit (Bölüm A); çözüm + MVC iskeleti, Bootstrap layout (Bölüm B) | G1, R1, S10, G3 | 29 Kas | ✅ |
-| 02 | Veritabanı ve EF Core: Npgsql, User Secrets, entity'ler, Fluent API, ilk migration, ER diyagramı | S10, R2 (ER) | 30 Kas | ⏳ |
+| 02 | Veritabanı ve EF Core: Npgsql, User Secrets, entity'ler, Fluent API, ilk migration, ER diyagramı | S10, R2 (ER) | 30 Kas | ✅ |
 | 03 | Identity ve roller: ApplicationUser, 3 rol, admin seed, kayıt/giriş, politikalar, rol bazlı menü, admin paneli iskeleti, demo kullanıcılar; **sonunda 20 dk erken MCP "whoami" denemesi (D33)** | S4, S5, S6, S7, F7 | 2 Ara | ⏳ |
 | 04 | Hizmet ve veteriner işlemleri: klinik bilgisi + çalışma saatleri, hizmet CRUD, veteriner CRUD, uzmanlık, hizmet atama, müsaitlik | F1–F6, S2, S3 | 3–4 Ara | ⏳ |
 | 05 | Hayvan ve aşı işlemleri: sahiplik kontrollü hayvan CRUD, fotoğraf, aşı CRUD | F7–F9, S2, S3, S8 | 5–6 Ara | ⏳ |
@@ -32,9 +32,9 @@
 |---|---|---|---|
 | G1 | Herkese açık repo, ilk commit'te README | 01 | ✅ |
 | R1 | README başı: başlık, no, ad soyad, grup, GitHub linki | 01 / 11 | 🔄 (başlık bilgileri hazır; 11'de son kontrol) |
-| S10 | Teknoloji yığını | 01–08 | 🔄 (.NET 10 MVC, C#, Bootstrap 5, jQuery hazır) |
-| G3 | Parola / anahtar repoda yok | 01 (sürekli) | 🔄 (şu ana kadar temiz; her commit'te kontrol) |
-| S10a | Code First + Migration (S10'un alt maddesi) | 02 | ⏳ |
+| S10 | Teknoloji yığını | 01–08 | 🔄 (.NET 10 MVC, C#, Bootstrap 5, jQuery, PostgreSQL + EF Core/Npgsql hazır; Identity paketi eklendi, kaydı 03'te) |
+| G3 | Parola / anahtar repoda yok | 01 (sürekli) | 🔄 (temiz; bağlantı dizesi User Secrets'ta, her commit'te kontrol) |
+| S10a | Code First + Migration (S10'un alt maddesi) | 02 | ✅ (`InitialCreate` uygulandı; 2. migration `AddMcpAccessToken` → 03, D37) |
 | S5 | Kayıt sayfası | 03 | ⏳ |
 | S6 | 3 rol + rol bazlı yetkilendirme | 03 | ⏳ |
 | S7 | Admin: b241200044@sakarya.edu.tr / sau | 03 | ⏳ |
@@ -63,8 +63,8 @@
 | F19 | MCP ortak servis katmanını kullanır | 08 | ⏳ |
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | ⏳ |
 | S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
-| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | ⏳ |
-| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (2/10 gün: 29 Kas, 30 Kas) |
+| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md) |
+| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (3/10 gün: 29 Kas, 30 Kas, 1 Ara) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
 | T3 | Yüz yüze sunum; açıklanamayan kod puan almaz | 12 (sürekli) | ⏳ |
@@ -108,6 +108,32 @@
 - Bilinen sorunlar / açık sorular: HTTPS yönlendirme uyarısı (→ 08); ErrorViewModel taşınması (→ 02); PostgreSQL için 5432 dolu (→ 02, 5433 kullanılacak).
 - Sıradaki ilk iş: Oturum 02 – PostgreSQL konteyneri (5433 + volume), User Secrets, Npgsql paketleri (eklemeden önce onay).
 
+### Oturum 02 – Veritabanı ve EF Core (30.11.2026)
+- Yapılanlar:
+  - **Adım 0:** D35 (CLAUDE.md git dışı) DECISIONS'a, "(git dışı)" notu ARCHITECTURE'a işlendi. CLAUDE.md'ye "Ödev kapsamının dışına çıkma" kuralı eklendi (yerel dosya).
+  - **Docker:** `vetality-postgres` (`postgres:17`, PostgreSQL 17.12), port `5433:5432`, volume `vetality-pgdata` → `/var/lib/postgresql/data`, `--restart unless-stopped`, kullanıcı/DB `vetality`. Parola geliştirici tarafından `read -rs` ile girildi (sohbete/dosyaya/kabuk geçmişine yazılmadı). İlk denemede Docker Hub zaman aşımı → Docker Desktop yeniden başlatılınca çözüldü.
+  - **Paketler:** Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4, Microsoft.EntityFrameworkCore.Design 10.0.15 (`PrivateAssets=all`), Microsoft.AspNetCore.Identity.EntityFrameworkCore 10.0.15. Tüm EF Core paketleri 10.0.15'te birleşiyor (dotnet-ef 10.0.15 ile uyumlu).
+  - **User Secrets:** `user-secrets init` (UserSecretsId .csproj'ta); `ConnectionStrings:DefaultConnection` (Port=5433) geliştirici tarafından girildi. `Program.cs`: bağlantı dizesi yoksa açıklayıcı mesajla fail-fast; `AddDbContext<AppDbContext>` + `UseNpgsql`.
+  - **ErrorViewModel** `Models/` → `ViewModels/` taşındı (`git mv`; namespace, `_ViewImports`, `HomeController`).
+  - **Entity'ler (13) + enum'lar (2):** ApplicationUser, ClinicInfo, ClinicWorkingHour, Service, Specialty, Veterinarian, VeterinarianSpecialty, VeterinarianServiceOffering, VeterinarianAvailability, Pet, Vaccination, Appointment, ExaminationNote; `Species`, `AppointmentStatus`. `Veterinarian.Phone` kaldırıldı (telefon `ApplicationUser.PhoneNumber`'da). Appointment'ta ayrı OwnerId yok (sahip `Pet.OwnerId`).
+  - **AppDbContext** (`IdentityDbContext<ApplicationUser>`, D36) + 13 `IEntityTypeConfiguration` (`ApplyConfigurationsFromAssembly`): max length'ler, precision, enum → string, timestamp türleri, silme davranışları, index'ler, 4 CHECK, HasData (ClinicInfo 1 satır + ClinicWorkingHours 7 satır).
+  - **Migration `InitialCreate`** üretildi, SQL'i kontrol listesiyle incelendi, `database update` ile uygulandı.
+  - **ER diyagramı:** `docs/ER.md` (ayrıntılı Mermaid + silme tablosu) ve README'de "Veritabanı Modeli" bölümü (sade diyagram + link).
+  - **Dokümanlar:** DECISIONS D35–D44 + D20 netleştirmesi; ARCHITECTURE §2/§4/§5 (isimlendirme, Veterinarian alanları, silme tablosu).
+- Eklenen / değişen dosyalar: `Vetality.Web/Vetality.Web.csproj`, `Program.cs`, `Controllers/HomeController.cs`, `Views/_ViewImports.cshtml`, `ViewModels/ErrorViewModel.cs` (taşındı), `Models/Entities/*` (13), `Models/Enums/*` (2), `Data/AppDbContext.cs`, `Data/Configurations/*` (13), `Data/Migrations/*` (InitialCreate + Designer + Snapshot), `README.md`, `docs/ER.md` (yeni), `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT_STATUS.md`, `CLAUDE.md` (git dışı).
+- Test sonuçları:
+  - `docker ps` Up, `pg_isready` accepting connections; TCP üzerinden parola doğrulandı (parola yazdırılmadan).
+  - Fail-fast: secret yokken `InvalidOperationException: 'DefaultConnection' bağlantı dizesi bulunamadı…`; secret girildikten sonra `GET /` 200. Production ortamında da fail-fast devreye giriyor (User Secrets yalnızca Development'ta yüklenir — beklenen).
+  - `/Home/Error` taşımadan sonra render ediliyor (Request ID görünüyor).
+  - `dotnet build` her adımda 0 uyarı / 0 hata. `dotnet ef dbcontext info`: 6a'da beklenen "primary key" hatası, 6b sonrası hatasız (Npgsql, `vetality`, `tcp://localhost:5433`).
+  - Migration SQL kontrolü: 19 tablo (12 + 7 Identity); kolon türleri (timestamp/timestamptz/date/time/numeric(10,2)/numeric(5,2)/integer/varchar(20)) doğru; 6 RESTRICT + 7 CASCADE özet tabloyla birebir; unique index'ler ve bileşik PK'ler doğru; 5 CHECK constraint; HasData 1 + 7 satır.
+  - psql: `\dt` → 20 tablo; `\d "Appointments"`, `\d "Pets"` beklendiği gibi; `ClinicWorkingHours` 7 satır; `INSERT … Id=2` → `violates check constraint "CK_ClinicInfos_SingleRow"`.
+  - Mermaid diyagramları mermaid.live'da düzgün çiziliyor (geliştirici kontrol etti).
+  - `appsettings*.json` değişmedi; diff'lerde parola yok.
+- Alınan teknik kararlar: D35–D44 (DECISIONS.md) — Identity tabloları ilk migration'da (D36), McpAccessToken Oturum 03'te ayrı migration (D37), tek satırlık klinik verisi HasData + "bir kez yazılır" kuralı (D38), DayOfWeek int (D39), Vaccination→Veterinarian Restrict (D40), isimlendirme `VeterinarianServiceOffering` / `ServiceCatalogService` (D41), Kind=Unspecified kuralı (D42), yalnızca 4 CHECK + Id=(int)DayOfWeek+1 (D43), kullanıcı FK'leri Restrict + ondalık hassasiyetleri (D44); D20'ye ara tablolar/müsaitlik cascade netleştirmesi.
+- Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın (yeni: `itsm-postgres` restart politikası, şablon dosyalarında CRLF).
+- Sıradaki ilk iş: Oturum 03 – `AddIdentity` kaydı ve `Roles` sabit sınıfı.
+
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
 - Yapılanlar:
@@ -118,14 +144,13 @@
 -->
 
 ## Bilinen sorunlar / açık sorular
-- ✅ **(Oturum 02 Adım 0'da işlendi → D35, ARCHITECTURE notu)** **Oturum 02 başında repoya işlenecek (30.11.2026 kararı):** `CLAUDE.md` yerelde tutulur, repoya girmez → `.gitignore`'a eklendi, `git rm --cached` ile takipten çıkarıldı ve `.claude/` klasörü de `.gitignore`a eklendi (commit `d238b5b`, önceki commit amend + `--force-with-lease`). DECISIONS.md'ye **D35** olarak yazılacak; ARCHITECTURE.md klasör yapısında CLAUDE.md'ye "(git dışı)" notu eklenecek; commit günlüğüne 3. satır eklenecek; G2 → 2/10 gün.
-- ~~Npgsql DateTime/UTC saklama biçimi~~ → D29 ile kapandı.
 - Ondalık sayı / kültür (ücret, kilo) → Oturum 04 (DECISIONS.md › Açık kararlar).
 - API CSRF koruması ve 401 davranışı → Oturum 07.
 - Eş zamanlı randevu isteği (aynı slot) → Oturum 06.
 - `http` profiliyle çalışırken `HttpsRedirectionMiddleware: Failed to determine the https port for redirect` uyarısı (zararsız; HTTPS portu yok). MCP istemcilerinin HTTP/HTTPS ihtiyacıyla birlikte → **Oturum 08**'de değerlendirilecek.
-- PostgreSQL 5432 portu başka projenin konteynerinde (`itsm-postgres`) dolu → Vetality konteyneri **Oturum 02**'de `5433:5432` ve adlandırılmış volume (`vetality-pgdata`) ile oluşturulacak.
-- Şablondan gelen `Models/ErrorViewModel.cs` → Oturum 02'de `ViewModels/` klasörüne taşınacak (namespace ve `_ViewImports` güncellenecek).
+- `itsm-postgres` (başka proje) Docker Desktop yeniden başlatılınca otomatik başlamıyor (restart politikası yok). Vetality'yi etkilemez; o projede çalışırken elle başlatılmalı.
+- Şablondan gelen dosyalar CRLF satır sonu kullanıyor: `sed` ile `$` içeren kalıplar eşleşmiyor (Oturum 02, Adım 4'te yaşandı). Bu dosyalarda düzenleme Edit aracıyla yapılmalı. Git repoda LF saklıyor; zararsız.
+- **Oturum 03 için hatırlatmalar:** ClinicWorkingHour'da uygulama kodu Id'ye değil `DayOfWeek`'e güvenmeli (D43); `HasData` değerleri değiştirilmez (D38); hekim silmede "referanslı mı?" kontrolü aşıları da saymalı (D40 → Oturum 04); "şimdi" yardımcısı Kind=Unspecified döndürmeli (D42 → Oturum 06).
 
 ## Commit günlüğü
 | # | Tarih | Commit mesajı | Oturum |
@@ -133,3 +158,5 @@
 | 1 | 29.11.2026 | `3db83dc` İlk commit: README, proje dokümanları ve .gitignore | 01 |
 | 2 | 29.11.2026 | `1eefdb5` .NET 10 MVC çözüm iskeleti ve Türkçe Bootstrap layout eklendi | 01 |
 | 3 | 30.11.2026 | `d238b5b` PROJECT_STATUS güncellendi, CLAUDE.md repodan çıkarıldı (+ `.claude/` gitignore) | 01 (ek) |
+| 4 | 30.11.2026 | `2baa6a2` EF Core, Npgsql ve Identity paketleri, User Secrets bağlantısı eklendi; ErrorViewModel taşındı | 02 |
+| 5 | 01.12.2026 | *(hash sonraki oturumda eklenecek)* Entity'ler, Fluent API konfigürasyonları ve InitialCreate migration'ı eklendi; ER diyagramı (docs/ER.md, README) | 02 |

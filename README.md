@@ -22,4 +22,24 @@ Vetality, bir veteriner kliniğinin hizmetlerini, veteriner hekimlerini, evcil h
 
 ASP.NET Core MVC (.NET 10) · C# · Entity Framework Core (Code First) · PostgreSQL · ASP.NET Core Identity · REST API · ModelContextProtocol.AspNetCore · Bootstrap 5 · jQuery
 
+## Veritabanı Modeli
+
+PostgreSQL üzerinde EF Core Code First ile oluşturulan 12 tablo (+ ASP.NET Core Identity tabloları). Temel ilişkiler:
+
+```mermaid
+erDiagram
+    AspNetUsers ||--o{ Pets : "sahibidir"
+    AspNetUsers ||--o| Veterinarians : "hekim hesabı"
+    Veterinarians }o--o{ Specialties : "uzmanlık (ara tablo)"
+    Veterinarians }o--o{ Services : "verebildiği hizmetler (ara tablo)"
+    Veterinarians ||--o{ VeterinarianAvailabilities : "müsaitlik"
+    Pets ||--o{ Vaccinations : "aşı kaydı"
+    Pets ||--o{ Appointments : ""
+    Veterinarians ||--o{ Appointments : ""
+    Services ||--o{ Appointments : ""
+    Appointments ||--o| ExaminationNotes : "muayene notu"
+```
+
+Kolonlar, anahtarlar ve silme davranışlarıyla ayrıntılı diyagram: [docs/ER.md](docs/ER.md)
+
 > 🚧 Proje geliştirme aşamasındadır. Bu dosya proje ilerledikçe güncellenecektir.
