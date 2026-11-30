@@ -96,6 +96,15 @@
   - `dotnet run`: http://localhost:5005 → `/` 200 (lang, başlık, karşılama, footer doğru), `/Home/Privacy` 404.
   - Tarayıcı (geliştirici): masaüstü ve mobil (iPhone 16) görünüm doğru, hamburger menü çalışıyor, console'da hata yok.
   - appsettings / launchSettings: gizli bilgi yok.
+- Alınan teknik kararlar (bu oturumda uygulananlar):
+  - D15–D34 dokümanlara işlendi (gerekçeler DECISIONS.md'de).
+  - MVC projesi `--auth` olmadan oluşturuldu (D30): hazır Identity UI ve SQLite gelmedi; Identity Oturum 03'te kendi controller'larımızla eklenecek.
+  - `.gitignore` yorumları ayrı satırlara yazıldı: satır sonundaki `#` desenin parçası sayılır ve kuralı bozar; doğrulama `grep` yerine `git check-ignore -v` ile yapıldı.
+  - `wwwroot/lib` (Bootstrap, jQuery, validation) repoya dahil edildi: paket yöneticisi kullanılmıyor; klonlayan kişi (hoca) stilsiz/validation'sız sayfa görmesin.
+  - Varsayılan çalışma profili `http` (localhost:5005) bırakıldı; HTTPS kararı MCP ihtiyacıyla Oturum 08'de.
+  - Vetality PostgreSQL konteyneri `5433` portunda olacak (5432 başka projede dolu).
+  - CRLF → LF uyarıları zararsız: şablon dosyaları Windows satır sonlarıyla geliyor, Git repoda LF olarak saklıyor.
+  - Commit'leri geliştirici kendisi atıyor; Claude Code yalnızca mesaj öneriyor.
 - Bilinen sorunlar / açık sorular: HTTPS yönlendirme uyarısı (→ 08); ErrorViewModel taşınması (→ 02); PostgreSQL için 5432 dolu (→ 02, 5433 kullanılacak).
 - Sıradaki ilk iş: Oturum 02 – PostgreSQL konteyneri (5433 + volume), User Secrets, Npgsql paketleri (eklemeden önce onay).
 
@@ -121,4 +130,4 @@
 | # | Tarih | Commit mesajı | Oturum |
 |---|---|---|---|
 | 1 | 29.11.2026 | `3db83dc` İlk commit: README, proje dokümanları ve .gitignore | 01 |
-| 2 | 29.11.2026 | .NET 10 MVC çözüm iskeleti ve Türkçe Bootstrap layout eklendi (hash commit sonrası eklenecek) | 01 |
+| 2 | 29.11.2026 | `1eefdb5` .NET 10 MVC çözüm iskeleti ve Türkçe Bootstrap layout eklendi | 01 |
