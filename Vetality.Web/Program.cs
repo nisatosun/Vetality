@@ -1,5 +1,12 @@
 var builder = WebApplication.CreateBuilder(args);
 
+// Connection string comes from User Secrets in Development (never from appsettings.json — D12).
+// Fail fast: stop at startup with a clear message instead of failing later on the first query.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "'DefaultConnection' bağlantı dizesi bulunamadı. " +
+        "Ayarlamak için: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"...\" --project Vetality.Web");
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 

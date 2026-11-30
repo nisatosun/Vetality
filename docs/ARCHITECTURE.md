@@ -14,7 +14,7 @@ Tek ASP.NET Core MVC projesi. Katmanlar klasörlerle ayrılır. MVC, REST API ve
 ## 2. Depo ve klasör yapısı
 ```
 Vetality/
-├─ CLAUDE.md
+├─ CLAUDE.md                (git dışı, yalnızca yerelde — D35)
 ├─ README.md
 ├─ .gitignore
 ├─ Vetality.slnx            (.NET 10'da varsayılan çözüm dosyası biçimi)

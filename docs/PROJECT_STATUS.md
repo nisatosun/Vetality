@@ -64,7 +64,7 @@
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | ⏳ |
 | S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
 | R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | ⏳ |
-| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (1/10 gün: 29 Kas) |
+| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (2/10 gün: 29 Kas, 30 Kas) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
 | T3 | Yüz yüze sunum; açıklanamayan kod puan almaz | 12 (sürekli) | ⏳ |
@@ -118,6 +118,7 @@
 -->
 
 ## Bilinen sorunlar / açık sorular
+- ✅ **(Oturum 02 Adım 0'da işlendi → D35, ARCHITECTURE notu)** **Oturum 02 başında repoya işlenecek (30.11.2026 kararı):** `CLAUDE.md` yerelde tutulur, repoya girmez → `.gitignore`'a eklendi, `git rm --cached` ile takipten çıkarıldı ve `.claude/` klasörü de `.gitignore`a eklendi (commit `d238b5b`, önceki commit amend + `--force-with-lease`). DECISIONS.md'ye **D35** olarak yazılacak; ARCHITECTURE.md klasör yapısında CLAUDE.md'ye "(git dışı)" notu eklenecek; commit günlüğüne 3. satır eklenecek; G2 → 2/10 gün.
 - ~~Npgsql DateTime/UTC saklama biçimi~~ → D29 ile kapandı.
 - Ondalık sayı / kültür (ücret, kilo) → Oturum 04 (DECISIONS.md › Açık kararlar).
 - API CSRF koruması ve 401 davranışı → Oturum 07.
@@ -131,3 +132,4 @@
 |---|---|---|---|
 | 1 | 29.11.2026 | `3db83dc` İlk commit: README, proje dokümanları ve .gitignore | 01 |
 | 2 | 29.11.2026 | `1eefdb5` .NET 10 MVC çözüm iskeleti ve Türkçe Bootstrap layout eklendi | 01 |
+| 3 | 30.11.2026 | `d238b5b` PROJECT_STATUS güncellendi, CLAUDE.md repodan çıkarıldı (+ `.claude/` gitignore) | 01 (ek) |

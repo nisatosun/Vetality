@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Vetality.Web.Models;
+using Vetality.Web.ViewModels;
 
 namespace Vetality.Web.Controllers;
 

@@ -1,4 +1,4 @@
-namespace Vetality.Web.Models;
+namespace Vetality.Web.ViewModels;
 
 public class ErrorViewModel
 {
