@@ -4,6 +4,7 @@ using Vetality.Web.Authorization;
 using Vetality.Web.Data;
 using Vetality.Web.Data.Seed;
 using Vetality.Web.Models.Entities;
+using Vetality.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +54,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LogoutPath = "/Account/Logout";
     options.AccessDeniedPath = "/Account/AccessDenied"; // signed in but wrong role
 });
+
+// Business services (Services/): one instance per HTTP request, like AppDbContext they use.
+builder.Services.AddScoped<IAccountService, AccountService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
