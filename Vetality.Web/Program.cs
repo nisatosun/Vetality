@@ -98,6 +98,14 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
+// Area route (S4): /Admin/Dashboard/Index → Areas/Admin/Controllers/DashboardController.
+// {area:exists} matches only area names that really exist. Mapped BEFORE the default route
+// so that the link generator also prefers /Admin/... URLs for area links.
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")

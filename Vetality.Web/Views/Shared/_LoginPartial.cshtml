@@ -1,0 +1,36 @@
+@* Right side of the navbar: changes with sign-in state and role (S6).
+   User = the ClaimsPrincipal read from the authentication cookie (UseAuthentication). *@
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        @* Only for the Admin role; the panel itself is protected separately by [Authorize] (Step 6).
+           Hiding a link is not security, only convenience. *@
+        @if (User.IsInRole(Roles.Admin))
+        {
+            <li class="nav-item">
+                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim</a>
+            </li>
+        }
+
+        @* User name = e-mail (D46). *@
+        <li class="nav-item">
+            <span class="nav-link text-muted">@User.Identity.Name</span>
+        </li>
+
+        @* Logout is POST + anti-forgery token (the form tag helper adds the token). *@
+        <li class="nav-item">
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" class="nav-link btn btn-link text-dark">Çıkış</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+        </li>
+    }
+</ul>

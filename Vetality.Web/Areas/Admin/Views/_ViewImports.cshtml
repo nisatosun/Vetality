@@ -1,0 +1,5 @@
+@* Area views do not see Views/_ViewImports.cshtml (Razor only looks in the view's own folder
+   and its parents: Areas/Admin/Views → Areas/Admin → Areas → project root), so the area needs its own. *@
+@using Vetality.Web
+@using Vetality.Web.Authorization
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
