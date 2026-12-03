@@ -1,5 +1,9 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Vetality.Web.Authorization;
 using Vetality.Web.Data;
+using Vetality.Web.Data.Seed;
+using Vetality.Web.Models.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,10 +17,64 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 // EF Core with PostgreSQL (Npgsql). One AppDbContext instance per HTTP request (scoped).
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
+// ASP.NET Core Identity (S6): UserManager, SignInManager, RoleManager + cookie authentication.
+// Users and roles are stored in AppDbContext (AspNetUsers, AspNetRoles ... — D36).
+builder.Services
+    .AddIdentity<ApplicationUser, IdentityRole>(options =>
+    {
+        // Password (D45): Identity defaults, only the minimum length raised from 6 to 8.
+        // The admin's "sau" password (S7) bypasses these rules via PasswordHasher in the seed (D11, D31).
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+
+        // User name = e-mail (D46): one account per address.
+        options.User.RequireUniqueEmail = true;
+
+        // No e-mail sending in the project, so account confirmation is off (D46).
+        options.SignIn.RequireConfirmedAccount = false;
+        options.SignIn.RequireConfirmedEmail = false;
+
+        // Lockout against password guessing: 5 wrong attempts → account locked for 5 minutes.
+        // Applies to every new user (including seeded ones); the counter resets on a successful login.
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddErrorDescriber<TurkishIdentityErrorDescriber>();
+
+// Authentication cookie created by Identity: where to send the user when needed.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";              // not signed in → login page (with ReturnUrl)
+    options.LogoutPath = "/Account/Logout";
+    options.AccessDeniedPath = "/Account/AccessDenied"; // signed in but wrong role
+});
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// Startup database work (D47). Runs once, before the app starts serving requests.
+// AppDbContext, UserManager and RoleManager are "scoped" services (one per HTTP request);
+// outside a request there is no scope, so we create one and dispose it when done.
+using (var scope = app.Services.CreateScope())
+{
+    // Development only: apply pending migrations so a fresh clone works with just "dotnet run".
+    // In Production migrations are applied manually: dotnet ef database update.
+    if (app.Environment.IsDevelopment())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
+    }
+
+    // Every environment: roles + admin account (idempotent, fail-fast).
+    await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -29,6 +87,9 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// Order matters: first find out WHO the user is (read the cookie),
+// then decide WHETHER they may access the endpoint ([Authorize]).
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

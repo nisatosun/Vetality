@@ -159,4 +159,4 @@
 | 2 | 29.11.2026 | `1eefdb5` .NET 10 MVC çözüm iskeleti ve Türkçe Bootstrap layout eklendi | 01 |
 | 3 | 30.11.2026 | `d238b5b` PROJECT_STATUS güncellendi, CLAUDE.md repodan çıkarıldı (+ `.claude/` gitignore) | 01 (ek) |
 | 4 | 30.11.2026 | `2baa6a2` EF Core, Npgsql ve Identity paketleri, User Secrets bağlantısı eklendi; ErrorViewModel taşındı | 02 |
-| 5 | 01.12.2026 | *(hash sonraki oturumda eklenecek)* Entity'ler, Fluent API konfigürasyonları ve InitialCreate migration'ı eklendi; ER diyagramı (docs/ER.md, README) | 02 |
+| 5 | 01.12.2026 | `93d6b07` Entity'ler, Fluent API konfigürasyonları ve InitialCreate migration'ı eklendi; ER diyagramı (docs/ER.md, README) | 02 |
