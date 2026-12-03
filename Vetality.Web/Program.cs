@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Vetality.Web.Authorization;
 using Vetality.Web.Data;
 using Vetality.Web.Data.Seed;
+using Vetality.Web.Mcp;
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Services;
 
@@ -55,8 +57,21 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied"; // signed in but wrong role
 });
 
+// Second authentication scheme for the MCP endpoint (F20, D8): Bearer token → user.
+// AddAuthentication() without arguments keeps Identity's cookie as the default scheme.
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpTokenAuthenticationHandler>(
+        McpTokenAuthenticationHandler.SchemeName, configureOptions: null);
+
 // Business services (Services/): one instance per HTTP request, like AppDbContext they use.
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IMcpTokenService, McpTokenService>();
+
+// MCP server (F18) over HTTP. IHttpContextAccessor: lets MCP tools read the signed-in user.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<WhoAmITool>();   // trial tool (D33), removed in Session 08
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -116,6 +131,14 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// MCP endpoint (F18, F20). Inline policy (not a named one, D49):
+// authenticate ONLY with the token scheme (so failures give 401, not a login redirect)
+// and allow only members (ARCHITECTURE §3: MCP is for Uye).
+app.MapMcp("/mcp")
+    .RequireAuthorization(policy => policy
+        .AddAuthenticationSchemes(McpTokenAuthenticationHandler.SchemeName)
+        .RequireRole(Roles.Uye));
 
 
 app.Run();

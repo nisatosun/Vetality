@@ -21,6 +21,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Vaccination> Vaccinations => Set<Vaccination>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<ExaminationNote> ExaminationNotes => Set<ExaminationNote>();
+    public DbSet<McpAccessToken> McpAccessTokens => Set<McpAccessToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

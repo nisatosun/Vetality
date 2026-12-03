@@ -83,7 +83,7 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 - **Appointment**: Id, PetId, VeterinarianId, ServiceId, StartTime, EndTime, DurationMinutes*, Price*, Status, OwnerNote, RejectionReason, CreatedAt, DecidedAt
   (*snapshot: hizmet ücreti/süresi sonradan değişse de randevu ve ciro raporu bozulmaz)
 - **ExaminationNote**: Id, AppointmentId (FK, unique → 1:1), Diagnosis, Treatment, Notes, CreatedAt
-- **McpAccessToken**: Id, UserId, TokenHash, Name, CreatedAt, ExpiresAt?, RevokedAt? (henüz veritabanında yok; Oturum 03'te `AddMcpAccessToken` migration'ı ile eklenecek — D37)
+- **McpAccessToken**: Id, UserId, TokenHash, Name, CreatedAt, ExpiresAt?, RevokedAt? (Oturum 03'te `AddMcpAccessToken` migration'ı ile eklendi — D37; `TokenHash` unique, `UserId` Cascade — D52)
 
 Enum'lar (veritabanına **string** olarak yazılır, `HasConversion<string>()` — D32):
 - `AppointmentStatus`: Pending (Bekliyor), Approved (Onaylandı), Rejected (Reddedildi), Completed (Tamamlandı), Cancelled (İptal)
@@ -181,7 +181,7 @@ Ciro raporu yalnızca **Completed** randevuları sayar; tutar olarak snapshot `P
 
 ## 8. MCP (taslak — Oturum 08'de kesinleşir)
 - Paket: `ModelContextProtocol.AspNetCore`, HTTP uç noktası (ör. `/mcp`).
-- Yetkilendirme: **kişisel erişim token'ı**. Üye profilinden token üretir (bir kez gösterilir), DB'de yalnızca **hash** saklanır. İstemci `Authorization: Bearer <token>` gönderir; token → kullanıcı.
+- Yetkilendirme: **kişisel erişim token'ı**. Üye profilinden token üretir (bir kez gösterilir), DB'de yalnızca **hash** saklanır. İstemci `Authorization: Bearer <token>` gönderir; token → kullanıcı. Ayrı `McpToken` şeması (401), SHA-256 hash, araçlarda kullanıcı `IHttpContextAccessor` ile (D53; Oturum 03 whoami denemesiyle doğrulandı).
 - İsimlendirme (D17): araç adları Türkçe (PDF ile aynı), C# metot adları İngilizce; araç adı attribute ile verilir.
 - Araçlar (hepsi Services katmanını çağırır):
   | Araç | C# metodu (örnek) | Görev | Yazma |
