@@ -78,6 +78,12 @@ using (var scope = app.Services.CreateScope())
 
     // Every environment: roles + admin account (idempotent, fail-fast).
     await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+
+    // Development only: demo accounts (D28, D48). Runs after IdentitySeeder because it needs the Uye role.
+    if (app.Environment.IsDevelopment())
+    {
+        await DemoDataSeeder.SeedAsync(scope.ServiceProvider);
+    }
 }
 
 // Configure the HTTP request pipeline.
