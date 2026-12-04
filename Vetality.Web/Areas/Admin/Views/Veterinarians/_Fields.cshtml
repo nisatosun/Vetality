@@ -1,4 +1,5 @@
 @* Fields shared by the Create and Edit forms. *@
+@using Vetality.Web.Models.Entities
 @model VeterinarianViewModel
 
 <div class="row">
@@ -34,4 +35,30 @@
     <label asp-for="Bio" class="form-label"></label>
     <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
     <span asp-validation-for="Bio" class="text-danger small"></span>
+</div>
+
+@* Same name on every box: the checked values arrive as one list (SpecialtyIds, ServiceIds). *@
+<div class="row">
+    <fieldset class="col-md-6 mb-3">
+        <legend class="fs-6">Uzmanlık alanları</legend>
+        @foreach (Specialty specialty in ViewBag.Specialties)
+        {
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="specialty-@specialty.Id"
+                       name="SpecialtyIds" value="@specialty.Id" checked="@Model.SpecialtyIds.Contains(specialty.Id)" />
+                <label class="form-check-label" for="specialty-@specialty.Id">@specialty.Name</label>
+            </div>
+        }
+    </fieldset>
+    <fieldset class="col-md-6 mb-3">
+        <legend class="fs-6">Verebildiği hizmetler</legend>
+        @foreach (Service service in ViewBag.Services)
+        {
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="service-@service.Id"
+                       name="ServiceIds" value="@service.Id" checked="@Model.ServiceIds.Contains(service.Id)" />
+                <label class="form-check-label" for="service-@service.Id">@service.Name</label>
+            </div>
+        }
+    </fieldset>
 </div>

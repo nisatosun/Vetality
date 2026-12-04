@@ -4,12 +4,13 @@ namespace Vetality.Web.Services;
 
 // Veterinarian business rules (F3). A veterinarian = Identity user + Veterinarian profile;
 // names, e-mail and phone are on Veterinarian.User.
+// Create/Update also save the assigned specialties (F4) and services (F5).
 public interface IVeterinarianService
 {
     // Active and inactive veterinarians, with User.
     Task<List<Veterinarian>> GetAllAsync();
 
-    // With User; null → not found.
+    // With User, specialties and services; null → not found.
     Task<Veterinarian?> GetByIdAsync(int id);
 
     // User + Veteriner role + profile, all or nothing (D21).

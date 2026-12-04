@@ -14,6 +14,10 @@
     <dd class="col-sm-9">@(Model.PhoneNumber ?? "–")</dd>
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Bio)</dt>
     <dd class="col-sm-9">@(Model.Bio ?? "–")</dd>
+    <dt class="col-sm-3">Uzmanlık alanları</dt>
+    <dd class="col-sm-9">@(Model.SpecialtyNames.Count > 0 ? string.Join(", ", Model.SpecialtyNames) : "–")</dd>
+    <dt class="col-sm-3">Verebildiği hizmetler</dt>
+    <dd class="col-sm-9">@(Model.ServiceNames.Count > 0 ? string.Join(", ", Model.ServiceNames) : "–")</dd>
     <dt class="col-sm-3">Durum</dt>
     <dd class="col-sm-9">@(Model.IsActive ? "Aktif" : "Pasif")</dd>
 </dl>

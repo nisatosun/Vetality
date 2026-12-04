@@ -206,3 +206,4 @@
 | 12 | 04.12.2026 | `aafc97d` Klinik bilgileri ve haftalık çalışma saatleri yönetim ekranı (F1) | 04 |
 | 13 | 04.12.2026 | `b5df9e2` Uzmanlık alanları: başlangıç verisi ve yönetim ekranı (F4); metinler serviste kırpılıyor | 04 |
 | 14 | 04.12.2026 | `a7fea70` Hizmet yönetimi: süre, ücret ve randevusu olan hizmeti pasif yapma (F2) | 04 |
+| 15 | 04.12.2026 | `2bb47e8` Veteriner hekim yönetimi: hesap oluşturma, düzenleme ve silme (F3) | 04 |

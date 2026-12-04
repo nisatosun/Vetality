@@ -17,6 +17,9 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
     public Task<Veterinarian?> GetByIdAsync(int id) =>
         db.Veterinarians.AsNoTracking()
             .Include(v => v.User)
+            .Include(v => v.Specialties).ThenInclude(s => s.Specialty)
+            .Include(v => v.ServiceOfferings).ThenInclude(o => o.Service)
+            .AsSplitQuery()   // one query per list, instead of one join that repeats the rows
             .SingleOrDefaultAsync(v => v.Id == id);
 
     public async Task<ServiceResult> CreateAsync(Veterinarian veterinarian, string password)
@@ -37,6 +40,7 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
         if (!roleResult.Succeeded)
             return IdentityFailure(roleResult);
 
+        await SetAssignmentsAsync(veterinarian, created);
         db.Veterinarians.Add(created);   // EF fills UserId from created.User
         await db.SaveChangesAsync();
 
@@ -50,10 +54,15 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
         if (veterinarian is null)
             return NotFound();
 
+        // Current assignments must be loaded, so that EF can see which ones were added or removed.
+        await db.Entry(veterinarian).Collection(v => v.Specialties).LoadAsync();
+        await db.Entry(veterinarian).Collection(v => v.ServiceOfferings).LoadAsync();
+
         CopyFields(updated, veterinarian);
+        await SetAssignmentsAsync(updated, veterinarian);
 
         // Checks that the e-mail is unique, then calls SaveChanges on the same AppDbContext:
-        // the user and the profile are saved together, or not at all.
+        // the user, the profile and the assignments are saved together, or not at all.
         var result = await userManager.UpdateAsync(veterinarian.User);
         return result.Succeeded ? ServiceResult.Success() : IdentityFailure(result);
     }
@@ -98,6 +107,36 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
         to.User.PhoneNumber = from.User.PhoneNumber?.Trim();
         to.User.Email = from.User.Email?.Trim();
         to.User.UserName = to.User.Email;   // user name = e-mail (D46)
+    }
+
+    // Specialties (F4) and services (F5). Only changes the entity; the caller saves.
+    // The ids to save are read from the database, so an id that does not exist is ignored.
+    private async Task SetAssignmentsAsync(Veterinarian from, Veterinarian to)
+    {
+        var selectedSpecialties = from.Specialties.Select(s => s.SpecialtyId).ToList();
+        var selectedServices = from.ServiceOfferings.Select(o => o.ServiceId).ToList();
+        var currentServices = to.ServiceOfferings.Select(o => o.ServiceId).ToList();
+
+        var specialtyIds = await db.Specialties
+            .Where(s => selectedSpecialties.Contains(s.Id))
+            .Select(s => s.Id)
+            .ToListAsync();
+
+        // Active service: the form decides. Inactive service: the current assignment stays as it is (D61).
+        var serviceIds = await db.Services
+            .Where(s => s.IsActive ? selectedServices.Contains(s.Id) : currentServices.Contains(s.Id))
+            .Select(s => s.Id)
+            .ToListAsync();
+
+        // Existing rows are reused; EF inserts the new ones and deletes the ones left out.
+        to.Specialties = specialtyIds
+            .Select(id => to.Specialties.FirstOrDefault(s => s.SpecialtyId == id)
+                ?? new VeterinarianSpecialty { SpecialtyId = id })
+            .ToList();
+        to.ServiceOfferings = serviceIds
+            .Select(id => to.ServiceOfferings.FirstOrDefault(o => o.ServiceId == id)
+                ?? new VeterinarianServiceOffering { ServiceId = id })
+            .ToList();
     }
 
     // Distinct: an existing e-mail produces two errors with the same text.

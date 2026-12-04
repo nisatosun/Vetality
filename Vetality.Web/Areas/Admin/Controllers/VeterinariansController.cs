@@ -7,10 +7,13 @@ using Vetality.Web.ViewModels.Admin;
 
 namespace Vetality.Web.Areas.Admin.Controllers;
 
-// Veterinarian CRUD (F3, S2).
+// Veterinarian CRUD (F3, S2) with specialties (F4) and services (F5).
 [Area("Admin")]
 [Authorize(Roles = Roles.Admin)]
-public class VeterinariansController(IVeterinarianService veterinarianService) : Controller
+public class VeterinariansController(
+    IVeterinarianService veterinarianService,
+    ISpecialtyService specialtyService,
+    IServiceCatalogService serviceCatalogService) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -27,23 +30,23 @@ public class VeterinariansController(IVeterinarianService veterinarianService) :
     }
 
     [HttpGet]
-    public IActionResult Create() => View(new VeterinarianCreateViewModel());
+    public Task<IActionResult> Create() => FormAsync(new VeterinarianCreateViewModel());
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VeterinarianCreateViewModel model)
     {
         if (!ModelState.IsValid)
-            return View(model);
+            return await FormAsync(model);
 
-        return FormResult(await veterinarianService.CreateAsync(ToEntity(model), model.Password), model);
+        return await FormResultAsync(await veterinarianService.CreateAsync(ToEntity(model), model.Password), model);
     }
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
         var veterinarian = await veterinarianService.GetByIdAsync(id);
-        return veterinarian is null ? NotFound() : View(ToViewModel(veterinarian));
+        return veterinarian is null ? NotFound() : await FormAsync(ToViewModel(veterinarian));
     }
 
     [HttpPost]
@@ -51,9 +54,9 @@ public class VeterinariansController(IVeterinarianService veterinarianService) :
     public async Task<IActionResult> Edit(int id, VeterinarianViewModel model)
     {
         if (!ModelState.IsValid)
-            return View(model);
+            return await FormAsync(model);
 
-        return FormResult(await veterinarianService.UpdateAsync(id, ToEntity(model)), model);
+        return await FormResultAsync(await veterinarianService.UpdateAsync(id, ToEntity(model)), model);
     }
 
     [HttpPost]
@@ -64,8 +67,16 @@ public class VeterinariansController(IVeterinarianService veterinarianService) :
         return result.Succeeded ? RedirectToAction("Index") : NotFound();
     }
 
-    // Service result → HTTP (D51). View(model) = the view named after the current action (Create or Edit).
-    private IActionResult FormResult(ServiceResult result, VeterinarianViewModel model)
+    // Loads the checkbox options, then shows the view named after the current action (Create or Edit).
+    private async Task<IActionResult> FormAsync(VeterinarianViewModel model)
+    {
+        ViewBag.Specialties = await specialtyService.GetAllAsync();
+        ViewBag.Services = (await serviceCatalogService.GetAllAsync()).Where(s => s.IsActive);
+        return View(model);
+    }
+
+    // Service result → HTTP (D51).
+    private async Task<IActionResult> FormResultAsync(ServiceResult result, VeterinarianViewModel model)
     {
         if (result.Succeeded)
             return RedirectToAction("Index");
@@ -75,7 +86,7 @@ public class VeterinariansController(IVeterinarianService veterinarianService) :
 
         foreach (var error in result.Errors)
             ModelState.AddModelError(string.Empty, error);
-        return View(model);
+        return await FormAsync(model);
     }
 
     private static VeterinarianViewModel ToViewModel(Veterinarian veterinarian) => new()
@@ -87,7 +98,12 @@ public class VeterinariansController(IVeterinarianService veterinarianService) :
         PhoneNumber = veterinarian.User.PhoneNumber,
         Title = veterinarian.Title,
         Bio = veterinarian.Bio,
-        IsActive = veterinarian.IsActive
+        IsActive = veterinarian.IsActive,
+        SpecialtyIds = veterinarian.Specialties.Select(s => s.SpecialtyId).ToList(),
+        ServiceIds = veterinarian.ServiceOfferings.Select(o => o.ServiceId).ToList(),
+        SpecialtyNames = veterinarian.Specialties.Select(s => s.Specialty.Name).ToList(),
+        ServiceNames = veterinarian.ServiceOfferings
+            .Select(o => o.Service.IsActive ? o.Service.Name : $"{o.Service.Name} (pasif)").ToList()
     };
 
     private static Veterinarian ToEntity(VeterinarianViewModel model) => new()
@@ -101,6 +117,8 @@ public class VeterinariansController(IVeterinarianService veterinarianService) :
         },
         Title = model.Title,
         Bio = model.Bio,
-        IsActive = model.IsActive
+        IsActive = model.IsActive,
+        Specialties = model.SpecialtyIds.Select(id => new VeterinarianSpecialty { SpecialtyId = id }).ToList(),
+        ServiceOfferings = model.ServiceIds.Select(id => new VeterinarianServiceOffering { ServiceId = id }).ToList()
     };
 }

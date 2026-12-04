@@ -38,6 +38,16 @@ public class VeterinarianViewModel
 
     [Display(Name = "Aktif")]
     public bool IsActive { get; set; } = true;
+
+    // Ids of the checked boxes (F4, F5); nothing checked → empty list.
+    public List<int> SpecialtyIds { get; set; } = [];
+
+    public List<int> ServiceIds { get; set; } = [];
+
+    // Names shown on the details page.
+    public List<string> SpecialtyNames { get; set; } = [];
+
+    public List<string> ServiceNames { get; set; } = [];
 }
 
 // Create form = the same fields + first password (D21). Same password rules as members (D45).
