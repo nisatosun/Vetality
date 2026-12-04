@@ -48,6 +48,26 @@ public class VeterinarianViewModel
     public List<string> SpecialtyNames { get; set; } = [];
 
     public List<string> ServiceNames { get; set; } = [];
+
+    public List<AvailabilityViewModel> Availabilities { get; set; } = [];
+}
+
+// Weekly availability window (F6): row on the details page and the add form.
+// "TimeOnly?" + Required: an empty field gives a message instead of becoming 00:00.
+public class AvailabilityViewModel
+{
+    public int Id { get; set; }
+
+    [Display(Name = "Gün")]
+    public DayOfWeek DayOfWeek { get; set; } = DayOfWeek.Monday;
+
+    [Display(Name = "Başlangıç")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    public TimeOnly? StartTime { get; set; }
+
+    [Display(Name = "Bitiş")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    public TimeOnly? EndTime { get; set; }
 }
 
 // Create form = the same fields + first password (D21). Same password rules as members (D45).

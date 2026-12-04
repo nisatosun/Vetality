@@ -1,3 +1,4 @@
+@using System.Globalization
 @model VeterinarianViewModel
 @{
     ViewData["Title"] = $"{Model.FirstName} {Model.LastName}";
@@ -22,5 +23,38 @@
     <dd class="col-sm-9">@(Model.IsActive ? "Aktif" : "Pasif")</dd>
 </dl>
 
+<h2 class="h5">Müsaitlik</h2>
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Gün</th><th>Başlangıç</th><th>Bitiş</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var availability in Model.Availabilities)
+            {
+                <tr>
+                    <td>@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(availability.DayOfWeek)</td>
+                    <td>@availability.StartTime?.ToString("HH:mm")</td>
+                    <td>@availability.EndTime?.ToString("HH:mm")</td>
+                    <td class="text-end">
+                        <form asp-action="DeleteAvailability" asp-route-id="@Model.Id" asp-route-availabilityId="@availability.Id" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<form asp-action="AddAvailability" asp-route-id="@Model.Id" method="post" class="mb-4">
+    <partial name="_AvailabilityFields" model="new AvailabilityViewModel()" />
+    <button type="submit" class="btn btn-primary">Aralık Ekle</button>
+</form>
+
 <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Düzenle</a>
 <a asp-action="Index" class="btn btn-link">Listeye dön</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

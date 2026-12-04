@@ -1,0 +1,30 @@
+@* Fields of the "add availability" form on the details page. Own model, so that its required
+   times are not validated when the veterinarian form is saved. *@
+@using System.Globalization
+@model AvailabilityViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label asp-for="DayOfWeek" class="form-label"></label>
+        <select asp-for="DayOfWeek" class="form-select">
+            @* 1..7 % 7: Monday first, Sunday (0) last. *@
+            @foreach (var day in Enumerable.Range(1, 7).Select(i => (DayOfWeek)(i % 7)))
+            {
+                <option value="@day">@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day)</option>
+            }
+        </select>
+        <span asp-validation-for="DayOfWeek" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="StartTime" class="form-label"></label>
+        <input asp-for="StartTime" type="time" class="form-control" />
+        <span asp-validation-for="StartTime" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="EndTime" class="form-label"></label>
+        <input asp-for="EndTime" type="time" class="form-control" />
+        <span asp-validation-for="EndTime" class="text-danger small"></span>
+    </div>
+</div>

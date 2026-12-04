@@ -207,3 +207,4 @@
 | 13 | 04.12.2026 | `b5df9e2` Uzmanlık alanları: başlangıç verisi ve yönetim ekranı (F4); metinler serviste kırpılıyor | 04 |
 | 14 | 04.12.2026 | `a7fea70` Hizmet yönetimi: süre, ücret ve randevusu olan hizmeti pasif yapma (F2) | 04 |
 | 15 | 04.12.2026 | `2bb47e8` Veteriner hekim yönetimi: hesap oluşturma, düzenleme ve silme (F3) | 04 |
+| 16 | 04.12.2026 | `8712193` Hekime uzmanlık ve hizmet atama; pasif hizmetin ataması korunuyor (F4, F5, D61) | 04 |

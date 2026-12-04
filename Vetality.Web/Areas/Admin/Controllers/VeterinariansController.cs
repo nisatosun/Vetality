@@ -7,7 +7,7 @@ using Vetality.Web.ViewModels.Admin;
 
 namespace Vetality.Web.Areas.Admin.Controllers;
 
-// Veterinarian CRUD (F3, S2) with specialties (F4) and services (F5).
+// Veterinarian CRUD (F3, S2) with specialties (F4), services (F5) and availability (F6).
 [Area("Admin")]
 [Authorize(Roles = Roles.Admin)]
 public class VeterinariansController(
@@ -67,6 +67,39 @@ public class VeterinariansController(
         return result.Succeeded ? RedirectToAction("Index") : NotFound();
     }
 
+    // The form is on the details page, so errors are shown there.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddAvailability(int id, AvailabilityViewModel model)
+    {
+        if (ModelState.IsValid)
+        {
+            var result = await veterinarianService.AddAvailabilityAsync(new VeterinarianAvailability
+            {
+                VeterinarianId = id,
+                DayOfWeek = model.DayOfWeek,
+                StartTime = model.StartTime!.Value,   // not null: [Required] passed
+                EndTime = model.EndTime!.Value
+            });
+            if (result.Succeeded)
+                return RedirectToAction("Details", new { id });
+
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error);
+        }
+
+        var veterinarian = await veterinarianService.GetByIdAsync(id);
+        return veterinarian is null ? NotFound() : View("Details", ToViewModel(veterinarian));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAvailability(int id, int availabilityId)
+    {
+        var result = await veterinarianService.DeleteAvailabilityAsync(id, availabilityId);
+        return result.Succeeded ? RedirectToAction("Details", new { id }) : NotFound();
+    }
+
     // Loads the checkbox options, then shows the view named after the current action (Create or Edit).
     private async Task<IActionResult> FormAsync(VeterinarianViewModel model)
     {
@@ -103,7 +136,14 @@ public class VeterinariansController(
         ServiceIds = veterinarian.ServiceOfferings.Select(o => o.ServiceId).ToList(),
         SpecialtyNames = veterinarian.Specialties.Select(s => s.Specialty.Name).ToList(),
         ServiceNames = veterinarian.ServiceOfferings
-            .Select(o => o.Service.IsActive ? o.Service.Name : $"{o.Service.Name} (pasif)").ToList()
+            .Select(o => o.Service.IsActive ? o.Service.Name : $"{o.Service.Name} (pasif)").ToList(),
+        Availabilities = veterinarian.Availabilities.Select(a => new AvailabilityViewModel
+        {
+            Id = a.Id,
+            DayOfWeek = a.DayOfWeek,
+            StartTime = a.StartTime,
+            EndTime = a.EndTime
+        }).ToList()
     };
 
     private static Veterinarian ToEntity(VeterinarianViewModel model) => new()

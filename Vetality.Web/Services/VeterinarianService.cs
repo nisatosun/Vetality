@@ -19,6 +19,9 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
             .Include(v => v.User)
             .Include(v => v.Specialties).ThenInclude(s => s.Specialty)
             .Include(v => v.ServiceOfferings).ThenInclude(o => o.Service)
+            // Monday first, as in ClinicService: (day + 6) % 7 makes Monday 0 and Sunday 6.
+            .Include(v => v.Availabilities
+                .OrderBy(a => ((int)a.DayOfWeek + 6) % 7).ThenBy(a => a.StartTime))
             .AsSplitQuery()   // one query per list, instead of one join that repeats the rows
             .SingleOrDefaultAsync(v => v.Id == id);
 
@@ -90,6 +93,49 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
         // One SaveChanges = one transaction: profile and user are deleted together.
         await db.SaveChangesAsync();
         return ServiceResult.Success();
+    }
+
+    // Clinic working hours are not checked here but when an appointment is made (D58).
+    public async Task<ServiceResult> AddAvailabilityAsync(VeterinarianAvailability availability)
+    {
+        // An enum variable can hold any int (e.g. 99); such a day would never match a date.
+        if (!Enum.IsDefined(availability.DayOfWeek))
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Geçerli bir gün seçin.");
+
+        if (availability.StartTime >= availability.EndTime)
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Başlangıç saati bitiş saatinden önce olmalıdır.");
+
+        if (!await db.Veterinarians.AnyAsync(v => v.Id == availability.VeterinarianId))
+            return NotFound();
+
+        // "<=" and ">=" also reject adjacent windows: an appointment must fit in ONE window,
+        // so 09-12 + 12-14 would wrongly refuse 11:45-12:15 (D58).
+        var existing = await db.VeterinarianAvailabilities.AsNoTracking()
+            .Where(a => a.VeterinarianId == availability.VeterinarianId
+                && a.DayOfWeek == availability.DayOfWeek
+                && availability.StartTime <= a.EndTime
+                && availability.EndTime >= a.StartTime)
+            .OrderBy(a => a.StartTime)
+            .FirstOrDefaultAsync();
+        if (existing is not null)
+            return ServiceResult.Failure(
+                ServiceErrorType.Conflict,
+                $"Bu aralık, kayıtlı {existing.StartTime:HH:mm}–{existing.EndTime:HH:mm} aralığıyla çakışıyor veya ona bitişik. " +
+                "Önce onu silin, sonra tek aralık olarak ekleyin.");
+
+        db.VeterinarianAvailabilities.Add(availability);
+        await db.SaveChangesAsync();
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> DeleteAvailabilityAsync(int veterinarianId, int availabilityId)
+    {
+        var deletedRows = await db.VeterinarianAvailabilities
+            .Where(a => a.Id == availabilityId && a.VeterinarianId == veterinarianId)
+            .ExecuteDeleteAsync();
+        return deletedRows == 0
+            ? ServiceResult.Failure(ServiceErrorType.NotFound, "Müsaitlik aralığı bulunamadı.")
+            : ServiceResult.Success();
     }
 
     private Task<Veterinarian?> FindWithUserAsync(int id) =>

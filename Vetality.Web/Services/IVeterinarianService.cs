@@ -10,7 +10,7 @@ public interface IVeterinarianService
     // Active and inactive veterinarians, with User.
     Task<List<Veterinarian>> GetAllAsync();
 
-    // With User, specialties and services; null → not found.
+    // With User, specialties, services and availability; null → not found.
     Task<Veterinarian?> GetByIdAsync(int id);
 
     // User + Veteriner role + profile, all or nothing (D21).
@@ -21,4 +21,9 @@ public interface IVeterinarianService
 
     // Deactivates if there are appointments or vaccinations, otherwise deletes profile + user (D56).
     Task<ServiceResult> DeleteAsync(int id);
+
+    // Weekly availability (F6): add and delete only, no update (D58).
+    Task<ServiceResult> AddAvailabilityAsync(VeterinarianAvailability availability);
+
+    Task<ServiceResult> DeleteAvailabilityAsync(int veterinarianId, int availabilityId);
 }
