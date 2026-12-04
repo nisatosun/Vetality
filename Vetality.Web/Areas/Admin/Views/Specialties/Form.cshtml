@@ -1,0 +1,24 @@
+@model SpecialtyViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Uzmanlık" : "Uzmanlığı Düzenle";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+@* No asp-action: the form posts to the page's own address (Create or Edit/5). *@
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

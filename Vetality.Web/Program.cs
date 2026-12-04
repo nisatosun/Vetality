@@ -67,6 +67,7 @@ builder.Services.AddAuthentication()
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IMcpTokenService, McpTokenService>();
 builder.Services.AddScoped<IClinicService, ClinicService>();
+builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 
 // MCP server (F18) over HTTP. IHttpContextAccessor: lets MCP tools read the signed-in user.
 builder.Services.AddHttpContextAccessor();
@@ -101,6 +102,9 @@ using (var scope = app.Services.CreateScope())
 
     // Every environment: roles + admin account (idempotent, fail-fast).
     await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+
+    // Every environment: initial specialties, only if the table is empty (D55).
+    await SpecialtySeeder.SeedAsync(scope.ServiceProvider);
 
     // Development only: demo accounts (D28, D48). Runs after IdentitySeeder because it needs the Uye role.
     if (app.Environment.IsDevelopment())

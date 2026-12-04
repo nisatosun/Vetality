@@ -23,12 +23,13 @@ public class ClinicService(AppDbContext db) : IClinicService
             return ServiceResult.Failure(ServiceErrorType.Validation, errors);
 
         // Load the existing rows and copy only the editable fields; Ids never change.
+        // Texts are stored without leading/trailing spaces (D60); only Description may be null.
         var currentInfo = await db.ClinicInfos.SingleAsync();
-        currentInfo.Name = info.Name;
-        currentInfo.Address = info.Address;
-        currentInfo.Phone = info.Phone;
-        currentInfo.Email = info.Email;
-        currentInfo.Description = info.Description;
+        currentInfo.Name = info.Name.Trim();
+        currentInfo.Address = info.Address.Trim();
+        currentInfo.Phone = info.Phone.Trim();
+        currentInfo.Email = info.Email.Trim();
+        currentInfo.Description = info.Description?.Trim();
 
         foreach (var current in await db.ClinicWorkingHours.ToListAsync())
         {
