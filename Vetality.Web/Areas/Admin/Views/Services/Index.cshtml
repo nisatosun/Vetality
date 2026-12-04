@@ -1,0 +1,35 @@
+@model List<ServiceViewModel>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Hizmetler</h1>
+    <a asp-action="Create" class="btn btn-primary">Yeni Hizmet</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Hizmet</th><th>Süre</th><th>Ücret</th><th>Durum</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var service in Model)
+            {
+                <tr>
+                    <td>@service.Name</td>
+                    <td>@service.DurationMinutes dk</td>
+                    @* "C" = currency in the request culture (tr-TR, D54): ₺1.250,50 *@
+                    <td>@service.Price?.ToString("C")</td>
+                    <td>@(service.IsActive ? "Aktif" : "Pasif")</td>
+                    <td class="text-end">
+                        <a asp-action="Edit" asp-route-id="@service.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@service.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

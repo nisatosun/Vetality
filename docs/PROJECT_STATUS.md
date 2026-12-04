@@ -200,3 +200,4 @@
 | 10 | 03.12.2026 | `96f7668` MCP whoami denemesi: McpAccessToken + AddMcpAccessToken migration'ı, Bearer token şeması, geçici kimim aracı; Oturum 03 kapanışı (D52–D53) | 03 |
 | 11 | 04.12.2026 | `f60bac0` Sabit tr-TR kültürü ve Türkçe model binding mesajları; Oturum 04 kararları (D54-D60) | 04 |
 | 12 | 04.12.2026 | `aafc97d` Klinik bilgileri ve haftalık çalışma saatleri yönetim ekranı (F1) | 04 |
+| 13 | 04.12.2026 | `b5df9e2` Uzmanlık alanları: başlangıç verisi ve yönetim ekranı (F4); metinler serviste kırpılıyor | 04 |
