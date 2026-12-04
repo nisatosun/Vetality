@@ -187,6 +187,7 @@
 - `kimim` deneme aracı ve `WithTools<WhoAmITool>()` → **Oturum 08'de silinecek** (F18 listesinde yok).
 - MCP token üretme ekranı (profil, bir kez gösterim) ve iptal → Oturum 08 (`IMcpTokenService`'e eklenecek).
 - README'ye demo hesapları (admin + 2 üye) ve MCP Inspector ayarları → Oturum 11 (R2).
+- **Oturum 04, Adım 9 (validation kontrolü, S3):** `Program.cs`'teki Türkçe model binding mesajlarının eksikleri tamamlanacak (ör. elle gönderilen geçersiz günde "The value '7' is invalid.").
 - **Oturum 04+ için hatırlatmalar:** ClinicWorkingHour'da uygulama kodu Id'ye değil `DayOfWeek`'e güvenmeli (D43); `HasData` değerleri değiştirilmez (D38); hekim silmede "referanslı mı?" kontrolü aşıları da saymalı (D40 → Oturum 04); "şimdi" yardımcısı Kind=Unspecified döndürmeli (D42 → Oturum 06); pasif hekim hâlâ giriş yapabilir, Vet sayfalarının servisleri `IsActive` kontrol etmeli (S8 → Oturum 06).
 
 ## Commit günlüğü
@@ -208,3 +209,4 @@
 | 14 | 04.12.2026 | `a7fea70` Hizmet yönetimi: süre, ücret ve randevusu olan hizmeti pasif yapma (F2) | 04 |
 | 15 | 04.12.2026 | `2bb47e8` Veteriner hekim yönetimi: hesap oluşturma, düzenleme ve silme (F3) | 04 |
 | 16 | 04.12.2026 | `8712193` Hekime uzmanlık ve hizmet atama; pasif hizmetin ataması korunuyor (F4, F5, D61) | 04 |
+| 17 | 04.12.2026 | `0a3a92d` Hekim müsaitlik aralıkları: ekleme, silme ve çakışma kontrolü (F6) | 04 |
