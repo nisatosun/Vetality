@@ -102,7 +102,7 @@ Tarih/saat türleri (D29):
 Silme davranışları (D20):
 | Varlık | Davranış |
 |---|---|
-| Service, Veterinarian | Referanslıysa soft delete (`IsActive=false`); FK'ler `Restrict` |
+| Service, Veterinarian | Referanslıysa soft delete (`IsActive=false`), değilse kalıcı silinir; hekim Identity kullanıcısıyla birlikte silinir (D56). Hekimde aşılar da referans sayılır (D40). FK'ler `Restrict` |
 | Specialty | Hard delete; ara tablo (VeterinarianSpecialty) cascade |
 | Pet | Randevusu varsa silme engellenir, neden gösterilir; yoksa Vaccination cascade + fotoğraf dosyası silinir |
 | Appointment | Yalnızca Admin kalıcı siler (D19); ExaminationNote cascade |
@@ -153,14 +153,22 @@ Hekimin o günkü müsaitlik aralığı **sabit 15 dk** adımlarla taranır; her
 ### 5.5 Veteriner hesabı oluşturma (D21)
 Admin hekim formunda ad, soyad, e-posta, ilk şifre (+ unvan, telefon (ApplicationUser.PhoneNumber'a yazılır, Veterinarian'da tutulmaz), uzmanlık, hizmetler) girer. `VeterinarianService` **tek transaction**'da: Identity kullanıcısı → `Veteriner` rolü → `Veterinarian` kaydı. Herhangi bir adım başarısızsa tümü geri alınır.
 
+Uzmanlık ve hizmet atamaları da aynı transaction'da kaydedilir (düzenlemede tek `SaveChanges`). Aktif hizmetlerde formdaki seçim, pasif hizmetlerde mevcut atama geçerlidir; olmayan veya yeni gönderilen pasif hizmet Id'si kaydedilmez (D61).
+
 ### 5.6 Raporlar
 Ciro raporu yalnızca **Completed** randevuları sayar; tutar olarak snapshot `Price` kullanılır (D25, D10).
+
+### 5.7 Hekim müsaitliği (D58)
+Yalnızca ekle/sil. Gün geçerli olmalı, başlangıç < bitiş; aynı hekimin aynı gündeki çakışan **veya bitişik** aralığı reddedilir. Klinik çalışma saatleri burada değil randevuda kontrol edilir (5.1).
+
+### 5.8 Ondalık basamak (D63)
+Ücret en fazla iki ondalık basamak alabilir; servis kontrol eder. Kilo (05) için de aynı kural geçerli.
 
 ## 6. Identity ve seed
 - `--auth Individual` şablonu kullanılmaz; Identity, kendi `AccountController` + ViewModel'lerimizle eklenir (D30).
 - Admin seed (D31): `b241200044@sakarya.edu.tr` / `sau`. Hash `PasswordHasher` ile elle üretilir, `CreateAsync` şifresiz çağrılır, `EmailConfirmed = true`. Üyelerin şifre politikası gevşetilmez (D11).
 - Roller ve admin her ortamda seed edilir; uzmanlıklar da her ortamda, tablo boşsa seed edilir (D22, D55).
-- **Demo verisi yalnızca Development** ortamında (D28) ve oturumlarla büyür: 03 kullanıcılar · 04 hizmet/uzmanlık/hekim/müsaitlik · 05 hayvan/aşı · 06 randevular.
+- **Demo verisi yalnızca Development** ortamında (D28) ve oturumlarla büyür: 03 kullanıcılar · 04 hizmet/uzmanlık/hekim/müsaitlik · 05 hayvan/aşı · 06 randevular. Hizmetler ve hekimler yalnızca hiç hizmet / hiç hekim yoksa eklenir (D62).
 
 ## 7. REST API (taslak — Oturum 07'de kesinleşir)
 | Metot | Uç | Yetki | Kodlar |

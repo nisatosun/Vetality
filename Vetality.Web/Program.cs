@@ -84,6 +84,7 @@ builder.Services.AddControllersWithViews(options =>
     var messages = options.ModelBindingMessageProvider;
     messages.SetValueMustBeANumberAccessor(field => $"{field} sayı olmalıdır.");   // browser side (data-val-number)
     messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"{field} için '{value}' geçerli bir değer değil.");
+    messages.SetValueIsInvalidAccessor(value => $"'{value}' geçerli bir değer değil.");   // e.g. day = 7
     messages.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");            // number/time left empty
 });
 

@@ -5,9 +5,9 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 03 – Identity ve roller (03.12.2026)
-- **Sıradaki oturum:** 04 – Hizmet ve veteriner işlemleri (3–4 Ara)
-- **Sıradaki ilk iş:** Commit günlüğüne #10'un (MCP whoami denemesi) hash'ini ekle (`git log`); ardından Oturum 04'ün ilk kararı: **ondalık sayı / kültür** (açık karar, ücret alanı ilk kez 04'te). Admin ekranları `Areas/Admin` altına, `[Authorize(Roles = Roles.Admin)]` sınıf seviyesinde (D49); servisler `ServiceResult` döndürür (D51).
+- **Son tamamlanan oturum:** 04 – Hizmet ve veteriner işlemleri (05.12.2026)
+- **Sıradaki oturum:** 05 – Hayvan ve aşı işlemleri (5–6 Ara)
+- **Sıradaki ilk iş:** Oturum 04'ün kapanış commit'ini #19 olarak commit günlüğüne işle (`git log`); ardından Oturum 05 planı: sahiplik kontrollü hayvan CRUD (F7, F8, S8). Kilo alanı ücretle aynı çözümü kullanır (D54, D63).
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
@@ -16,7 +16,7 @@
 | 01 | Kurulum ve GitHub: ortam kontrolü, repo, .gitignore, README ile ilk commit (Bölüm A); çözüm + MVC iskeleti, Bootstrap layout (Bölüm B) | G1, R1, S10, G3 | 29 Kas | ✅ |
 | 02 | Veritabanı ve EF Core: Npgsql, User Secrets, entity'ler, Fluent API, ilk migration, ER diyagramı | S10, R2 (ER) | 30 Kas | ✅ |
 | 03 | Identity ve roller: ApplicationUser, 3 rol, admin seed, kayıt/giriş, politikalar, rol bazlı menü, admin paneli iskeleti, demo kullanıcılar; **sonunda 20 dk erken MCP "whoami" denemesi (D33)** | S4, S5, S6, S7, F7 | 2 Ara | ✅ (3 Ara) |
-| 04 | Hizmet ve veteriner işlemleri: klinik bilgisi + çalışma saatleri, hizmet CRUD, veteriner CRUD, uzmanlık, hizmet atama, müsaitlik | F1–F6, S2, S3 | 3–4 Ara | ⏳ |
+| 04 | Hizmet ve veteriner işlemleri: klinik bilgisi + çalışma saatleri, hizmet CRUD, veteriner CRUD, uzmanlık, hizmet atama, müsaitlik | F1–F6, S2, S3 | 3–4 Ara | ✅ (5 Ara) |
 | 05 | Hayvan ve aşı işlemleri: sahiplik kontrollü hayvan CRUD, fotoğraf, aşı CRUD | F7–F9, S2, S3, S8 | 5–6 Ara | ⏳ |
 | 06 | Randevu sistemi: uygun saat, çakışma, snapshot, onay/red/iptal/tamamla, muayene notu, jQuery formu | F6, F10–F14, S2, S3, S8 | 7–9 Ara | ⏳ |
 | 07 | REST API ve LINQ: DTO, filtreler, rapor ucu, HTTP kodları, `.http` testleri | F15–F17, S9 | 10 Ara | ⏳ |
@@ -36,15 +36,15 @@
 | G3 | Parola / anahtar repoda yok | 01 (sürekli) | 🔄 (temiz; bağlantı dizesi User Secrets'ta, her commit'te kontrol. Kodda yalnızca PDF'teki admin şifresi ve demo şifreleri var — D48) |
 | S10a | Code First + Migration (S10'un alt maddesi) | 02 | ✅ (`InitialCreate` + `AddMcpAccessToken` (03, D37) uygulandı; Development'ta açılışta otomatik — D47) |
 | S5 | Kayıt sayfası | 03 | ✅ (`/Account/Register`, yalnızca Uye rolü, tek transaction) |
-| S6 | 3 rol + rol bazlı yetkilendirme | 03 | 🔄 (3 rol seed, `Roles` sabitleri, `[Authorize(Roles)]`, role göre menü, AccessDenied hazır; Veteriner'e özgü yetkiler 06 — D59) |
+| S6 | 3 rol + rol bazlı yetkilendirme | 03 | 🔄 (3 rol seed, `Roles` sabitleri, `[Authorize(Roles)]`, role göre menü, AccessDenied; Oturum 04 yönetim ekranları yalnızca Admin'e açık; Veteriner'e özgü yetkiler 06 — D59) |
 | S7 | Admin: b241200044@sakarya.edu.tr / sau | 03 | ✅ (her ortamda seed, `sau` ile giriş test edildi) |
-| S4 | Admin paneli | 03, 04, 09 | 🔄 (`Areas/Admin` iskeleti, yalnızca Admin; ekranlar 04) |
-| F1 | Klinik bilgisi + çalışma saatleri | 04 | ⏳ |
-| F2 | Hizmet + süre + ücret | 04 | ⏳ |
-| F3 | Veteriner tanımlama | 04 | ⏳ |
-| F4 | Uzmanlık alanları | 04 | ⏳ |
-| F5 | Verebildiği hizmetler | 04 | ⏳ |
-| F6 | Müsaitlik; randevu yalnızca bu aralıkta | 04, 06 | ⏳ |
+| S4 | Admin paneli | 03, 04, 09 | 🔄 (panelden klinik, uzmanlık, hizmet ve hekim ekranlarına bağlantılar; dashboard tasarımı 09) |
+| F1 | Klinik bilgisi + çalışma saatleri | 04 | ✅ (`/Admin/Clinic`: bilgiler + 7 günlük çalışma saatleri) |
+| F2 | Hizmet + süre + ücret | 04 | ✅ (süre, ücret; randevusu olan hizmet pasif olur) |
+| F3 | Veteriner tanımlama | 04 | ✅ (hesap + rol + hekim kaydı tek transaction) |
+| F4 | Uzmanlık alanları | 04 | ✅ (seed + CRUD, hekime atama) |
+| F5 | Verebildiği hizmetler | 04 | ✅ (hekim formunda atama, D61) |
+| F6 | Müsaitlik; randevu yalnızca bu aralıkta | 04, 06 | 🔄 (müsaitlik tanımlama ✅; randevunun yalnızca bu aralıkta alınması 06) |
 | F7 | Üyelik + birden fazla hayvan | 03, 05 | 🔄 (üyelik ✅; hayvanlar 05) |
 | F8 | Tür, ırk, doğum tarihi, kilo, fotoğraf | 05 | ⏳ |
 | F9 | Aşı kaydı (ad, tarih, sonraki doz) | 05 | ⏳ |
@@ -53,8 +53,8 @@
 | F13 | Randevu detayları saklanır | 06 | ⏳ |
 | F14 | Bekliyor → Admin/Vet onay-red | 06 | ⏳ |
 | F10 | Muayene notu | 06 | ⏳ |
-| S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | ⏳ |
-| S3 | İstemci + sunucu validation | 04–06 | 🔄 (kayıt/giriş formlarında istemci + sunucu, Türkçe mesajlar) |
+| S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | 🔄 (Hizmet ✅, Veteriner ✅; Hayvan ve Aşı 05, Randevu 06) |
+| S3 | İstemci + sunucu validation | 04–06 | 🔄 (kayıt/giriş ve Oturum 04 formlarının tümünde istemci + sunucu, Türkçe mesajlar; kalan formlar 05–06) |
 | S8 | ID değiştirerek erişim engeli | 05–08, 10 | ⏳ |
 | F15 | REST API ile DB iletişimi | 07 | ⏳ |
 | F16 / S9 | API'de LINQ filtreleme | 07 | ⏳ |
@@ -64,7 +64,7 @@
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | 🔄 (token şeması + 401 + token → doğru kullanıcı doğrulandı (03); token üretme ekranı ve veri araçları 08) |
 | S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
 | R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md) |
-| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (4/10 gün: 29 Kas, 30 Kas, 1 Ara, 3 Ara) |
+| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (6/10 gün: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
 | T3 | Yüz yüze sunum; açıklanamayan kod puan almaz | 12 (sürekli) | ⏳ |
@@ -165,9 +165,32 @@
 - Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
 - Sıradaki ilk iş: commit #10 hash'i; Oturum 04 – ondalık/kültür kararı, ardından klinik bilgisi + çalışma saatleri.
 
-### Oturum 04 – Hizmet ve veteriner işlemleri (04.12.2026, devam ediyor)
-- Test sonuçları:
-  - Ücret alanında virgül (headless Chrome, en-US emülasyonu; `navigator.language` = en-US): tuşlarla yazılan `12,50` alanda `12,50` görünüyor, formun değeri `12.50`. tr-TR'de sonuç aynı; `12.50` yazmak da iki dilde `12.50` veriyor. Kayıt oluşturulmadı. Mac'in bölge ayarı Türkiye idi; ABD bölge ayarı denenmedi.
+### Oturum 04 – Hizmet ve veteriner işlemleri (04–05.12.2026)
+- Yapılanlar:
+  - **Adım 1:** Sabit tr-TR kültürü, Türkçe model binding mesajları (D54).
+  - **Adım 2:** Klinik bilgileri + haftalık çalışma saatleri ekranı (F1).
+  - **Adım 3:** Uzmanlık seed'i ve CRUD (F4); metinler serviste kırpılıyor (D60).
+  - **Adım 4:** Hizmet CRUD: süre, ücret, pasif yapma (F2).
+  - **Adım 5:** Hekim CRUD: kullanıcı + rol + hekim kaydı tek transaction'da (F3, D21, D56, D57).
+  - **Adım 6:** Hekime uzmanlık ve hizmet atama; pasif hizmetin ataması korunuyor (F4, F5, D61).
+  - **Adım 7:** Hekim detay sayfasında müsaitlik ekleme/silme (F6, D58).
+  - **Adım 8:** Development demo verisi: 5 hizmet, 3 hekim, atamalar, müsaitlikler (D28, D62).
+  - **Adım 9:** Yönetim panelinde ekranlara bağlantılar (S4), geçersiz gün için Türkçe binding mesajı, tüm formlarda validation kontrolü (S3), ücrette iki ondalık basamak kuralı serviste (D63).
+- Eklenen / değişen dosyalar: `Program.cs`; `Services/` (Clinic, Specialty, ServiceCatalog, Veterinarian: arayüz + sınıf); `ViewModels/Admin/` (4 yeni dosya); `Areas/Admin/Controllers/` (Clinic, Specialties, Services, Veterinarians yeni; Dashboard değişti); `Areas/Admin/Views/` (Clinic, Specialties, Services, Veterinarians yeni; Dashboard, `_ViewImports` değişti); `Data/Seed/SpecialtySeeder.cs` (yeni), `Data/Seed/DemoDataSeeder.cs`; `docs/{DECISIONS,ARCHITECTURE,PROJECT_STATUS}.md`. Yeni migration ve paket yok.
+- Alınan teknik kararlar: D54–D63 (DECISIONS.md). Önceki kararlardan D38, D40 ve D43 bu oturumda uygulandı.
+- Test sonuçları (gerçek uygulama + PostgreSQL, tarayıcı testleri headless Chrome; Adım 2'nin ilk testleri bellek içi SQLite ile yapıldı, form Adım 9'da gerçek uygulamada yeniden sınandı):
+  - `dotnet build` her adımda 0 uyarı / 0 hata.
+  - Ücret alanında virgül (en-US emülasyonu; `navigator.language` = en-US): tuşlarla yazılan `12,50` alanda `12,50` görünüyor, formun değeri `12.50`. tr-TR'de sonuç aynı; `12.50` yazmak da iki dilde `12.50` veriyor. Mac'in bölge ayarı Türkiye idi; ABD bölge ayarı denenmedi.
+  - Yetki: yönetim ekranları anonim → giriş, üye → AccessDenied, admin → 200; demo hekim panele giremiyor.
+  - Silme: randevusu olan hizmet, randevusu veya aşısı olan hekim pasif oluyor; referanssızlar kalıcı siliniyor (hekim kullanıcısıyla birlikte). Atanmış uzmanlık silinince ara kayıt da siliniyor, hekim kalıyor.
+  - Transaction: kullanıcı oluştuktan sonra oluşan hatada (rol, atama INSERT'i) ekleme ve düzenleme tümüyle geri alınıyor; kayıtlı e-postada hekim, kullanıcı ve atamalar değişmiyor.
+  - Atama: elle gönderilen olmayan Id ve pasif hizmet Id'si kaydedilmiyor; pasif olan hizmetin ataması korunuyor.
+  - Müsaitlik: ters, çakışan, bitişik aralık ve geçersiz gün (7, 99, -1) reddediliyor; başka hekimin aralığını silme 404.
+  - Demo verisi: ikinci açılışta çoğalmıyor; silinen hekim/hizmet ve değişen ücret yeniden başlatınca geri gelmiyor.
+  - Validation: 5 ekranın tüm formlarında hatalı değeri tarayıcı göndermiyor, elle gönderilince sunucu reddediyor, veritabanı değişmiyor. Bulunan tek sorun (ücrette 12,345'in 12,35'e yuvarlanması) düzeltildi: `12.345` reddediliyor, `12.340` ve `12.34` 12,34 olarak kaydediliyor.
+- **iCloud olayı (04.12.2026):** Proje `~/Desktop/Vetality` klasöründeydi ve Masaüstü iCloud ile eşitleniyordu. iCloud 72 dosyayı (`.git/index`, 47 git nesnesi, bazı proje dosyaları) "dataless" yaptı, `git status` zaman aşımına düştü. Repo GitHub'dan `~/Projeler/Vetality` klasörüne temiz klonlandı, henüz commit edilmemiş Adım 5 dosyaları ile git dışı `CLAUDE.md` ve ödev PDF'i kopyalandı, build doğrulandı. **Kural: proje iCloud ile eşitlenen klasörde tutulmaz.**
+- Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
+- Sıradaki ilk iş: #19'u commit günlüğüne işle; Oturum 05 – hayvan ve aşı işlemleri.
 
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
@@ -186,9 +209,11 @@
 - Şablondan gelen dosyalar CRLF satır sonu kullanıyor: `sed` ile `$` içeren kalıplar eşleşmiyor (Oturum 02, Adım 4'te yaşandı). Bu dosyalarda düzenleme Edit aracıyla yapılmalı. Git repoda LF saklıyor; zararsız.
 - `kimim` deneme aracı ve `WithTools<WhoAmITool>()` → **Oturum 08'de silinecek** (F18 listesinde yok).
 - MCP token üretme ekranı (profil, bir kez gösterim) ve iptal → Oturum 08 (`IMcpTokenService`'e eklenecek).
-- README'ye demo hesapları (admin + 2 üye) ve MCP Inspector ayarları → Oturum 11 (R2).
-- **Oturum 04, Adım 9 (validation kontrolü, S3):** `Program.cs`'teki Türkçe model binding mesajlarının eksikleri tamamlanacak (ör. elle gönderilen geçersiz günde "The value '7' is invalid.").
-- **Oturum 04+ için hatırlatmalar:** ClinicWorkingHour'da uygulama kodu Id'ye değil `DayOfWeek`'e güvenmeli (D43); `HasData` değerleri değiştirilmez (D38); hekim silmede "referanslı mı?" kontrolü aşıları da saymalı (D40 → Oturum 04); "şimdi" yardımcısı Kind=Unspecified döndürmeli (D42 → Oturum 06); pasif hekim hâlâ giriş yapabilir, Vet sayfalarının servisleri `IsActive` kontrol etmeli (S8 → Oturum 06).
+- README'ye demo hesapları (admin + 2 üye + 3 hekim) ve MCP Inspector ayarları → Oturum 11 (R2).
+- Çevrilmemiş model binding mesajları mevcut formlarda görünmüyor; JSON gövdesiyle ilgili olanlar → Oturum 07.
+- Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa 405 döner (zararsız).
+- `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
+- **Oturum 06 için hatırlatmalar:** "şimdi" yardımcısı Kind=Unspecified döndürmeli (D42); pasif hekim hâlâ giriş yapabilir, Vet sayfalarının servisleri `IsActive` kontrol etmeli (S8).
 
 ## Commit günlüğü
 | # | Tarih | Commit mesajı | Oturum |
@@ -210,3 +235,4 @@
 | 15 | 04.12.2026 | `2bb47e8` Veteriner hekim yönetimi: hesap oluşturma, düzenleme ve silme (F3) | 04 |
 | 16 | 04.12.2026 | `8712193` Hekime uzmanlık ve hizmet atama; pasif hizmetin ataması korunuyor (F4, F5, D61) | 04 |
 | 17 | 04.12.2026 | `0a3a92d` Hekim müsaitlik aralıkları: ekleme, silme ve çakışma kontrolü (F6) | 04 |
+| 18 | 05.12.2026 | `686ca83` Development demo verisi: hizmetler, hekimler, atamalar ve müsaitlikler (D28, D62) | 04 |
