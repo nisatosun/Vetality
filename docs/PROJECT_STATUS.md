@@ -36,7 +36,7 @@
 | G3 | Parola / anahtar repoda yok | 01 (sürekli) | 🔄 (temiz; bağlantı dizesi User Secrets'ta, her commit'te kontrol. Kodda yalnızca PDF'teki admin şifresi ve demo şifreleri var — D48) |
 | S10a | Code First + Migration (S10'un alt maddesi) | 02 | ✅ (`InitialCreate` + `AddMcpAccessToken` (03, D37) uygulandı; Development'ta açılışta otomatik — D47) |
 | S5 | Kayıt sayfası | 03 | ✅ (`/Account/Register`, yalnızca Uye rolü, tek transaction) |
-| S6 | 3 rol + rol bazlı yetkilendirme | 03 | 🔄 (3 rol seed, `Roles` sabitleri, `[Authorize(Roles)]`, role göre menü, AccessDenied hazır; Veteriner'e özgü yetkiler 04/06) |
+| S6 | 3 rol + rol bazlı yetkilendirme | 03 | 🔄 (3 rol seed, `Roles` sabitleri, `[Authorize(Roles)]`, role göre menü, AccessDenied hazır; Veteriner'e özgü yetkiler 06 — D59) |
 | S7 | Admin: b241200044@sakarya.edu.tr / sau | 03 | ✅ (her ortamda seed, `sau` ile giriş test edildi) |
 | S4 | Admin paneli | 03, 04, 09 | 🔄 (`Areas/Admin` iskeleti, yalnızca Admin; ekranlar 04) |
 | F1 | Klinik bilgisi + çalışma saatleri | 04 | ⏳ |
@@ -175,7 +175,6 @@
 -->
 
 ## Bilinen sorunlar / açık sorular
-- Ondalık sayı / kültür (ücret, kilo) → Oturum 04 (DECISIONS.md › Açık kararlar).
 - API CSRF koruması ve 401 davranışı → Oturum 07.
 - Eş zamanlı randevu isteği (aynı slot) → Oturum 06.
 - `http` profiliyle çalışırken `HttpsRedirectionMiddleware: Failed to determine the https port for redirect` uyarısı (zararsız; HTTPS portu yok). MCP istemcilerinin HTTP/HTTPS ihtiyacıyla birlikte → **Oturum 08**'de değerlendirilecek.
@@ -184,7 +183,7 @@
 - `kimim` deneme aracı ve `WithTools<WhoAmITool>()` → **Oturum 08'de silinecek** (F18 listesinde yok).
 - MCP token üretme ekranı (profil, bir kez gösterim) ve iptal → Oturum 08 (`IMcpTokenService`'e eklenecek).
 - README'ye demo hesapları (admin + 2 üye) ve MCP Inspector ayarları → Oturum 11 (R2).
-- **Oturum 04+ için hatırlatmalar:** ClinicWorkingHour'da uygulama kodu Id'ye değil `DayOfWeek`'e güvenmeli (D43); `HasData` değerleri değiştirilmez (D38); hekim silmede "referanslı mı?" kontrolü aşıları da saymalı (D40 → Oturum 04); "şimdi" yardımcısı Kind=Unspecified döndürmeli (D42 → Oturum 06).
+- **Oturum 04+ için hatırlatmalar:** ClinicWorkingHour'da uygulama kodu Id'ye değil `DayOfWeek`'e güvenmeli (D43); `HasData` değerleri değiştirilmez (D38); hekim silmede "referanslı mı?" kontrolü aşıları da saymalı (D40 → Oturum 04); "şimdi" yardımcısı Kind=Unspecified döndürmeli (D42 → Oturum 06); pasif hekim hâlâ giriş yapabilir, Vet sayfalarının servisleri `IsActive` kontrol etmeli (S8 → Oturum 06).
 
 ## Commit günlüğü
 | # | Tarih | Commit mesajı | Oturum |
@@ -198,4 +197,4 @@
 | 7 | 03.12.2026 | `d46c1f6` Üye kaydı, giriş/çıkış ve erişim engeli ekranları; ServiceResult ve AccountService (D51) | 03 |
 | 8 | 03.12.2026 | `19cb648` Role göre menü (_LoginPartial) ve yalnızca Admin'e açık yönetim paneli iskeleti (Areas/Admin) | 03 |
 | 9 | 03.12.2026 | `faeada1` Development'a özel demo üyeler (Ayşe Yılmaz, Mehmet Kaya) RegisterMemberAsync ile seed ediliyor | 03 |
-| 10 | 03.12.2026 | *(hash sonraki oturumda eklenecek)* MCP whoami denemesi: McpAccessToken + AddMcpAccessToken migration'ı, Bearer token şeması, geçici kimim aracı; Oturum 03 kapanışı (D52–D53) | 03 |
+| 10 | 03.12.2026 | `96f7668` MCP whoami denemesi: McpAccessToken + AddMcpAccessToken migration'ı, Bearer token şeması, geçici kimim aracı; Oturum 03 kapanışı (D52–D53) | 03 |

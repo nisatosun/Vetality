@@ -73,8 +73,15 @@ builder.Services.AddMcpServer()
     .WithHttpTransport()
     .WithTools<WhoAmITool>();   // trial tool (D33), removed in Session 08
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
+// MVC. Model binding runs BEFORE our validation attributes: if the posted text cannot be converted
+// (e.g. "abc" → decimal), the message comes from here, so the defaults are replaced with Turkish ones (S3).
+builder.Services.AddControllersWithViews(options =>
+{
+    var messages = options.ModelBindingMessageProvider;
+    messages.SetValueMustBeANumberAccessor(field => $"{field} sayı olmalıdır.");   // browser side (data-val-number)
+    messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"{field} için '{value}' geçerli bir değer değil.");
+    messages.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");            // number/time left empty
+});
 
 var app = builder.Build();
 
@@ -110,6 +117,10 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Every request uses Turkish formats (₺1.250,50), whatever the server's or browser's language is (D54).
+app.UseRequestLocalization("tr-TR");
+
 app.UseRouting();
 
 // Order matters: first find out WHO the user is (read the cookie),

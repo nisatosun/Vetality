@@ -38,7 +38,7 @@ Vetality/
    ├─ Areas/Admin/          Admin paneli
    ├─ Areas/Vet/            Veteriner paneli
    ├─ Mcp/                  MCP araçları + token doğrulama
-   ├─ Authorization/        Roles sabit sınıfı (D17), politikalar, yardımcılar
+   ├─ Authorization/        Roles sabit sınıfı (D17), TurkishIdentityErrorDescriber, yardımcılar
    ├─ Views/
    └─ wwwroot/              css, js, lib, uploads/ (git dışı)
 ```
@@ -53,7 +53,7 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 | Klinik bilgisi / çalışma saatleri | ✅ | – | – |
 | Hizmet CRUD (referanslıysa soft delete, D20) | ✅ | – | – |
 | Uzmanlık CRUD (seed + basit CRUD, D22) | ✅ | – | – |
-| Veteriner CRUD (hesap, uzmanlık, hizmet, müsaitlik; D21) | ✅ | Kendi müsaitliğini görür | – |
+| Veteriner CRUD (hesap, uzmanlık, hizmet, müsaitlik; D21) | ✅ | – | – |
 | Evcil hayvan CRUD | Tümünü görür | Kendisiyle Bekliyor/Onaylandı/Tamamlandı randevusu olanları görür (D27) | Yalnızca kendi hayvanları |
 | Aşı kaydı CRUD | ✅ | ✅ (görebildiği hayvanlar, D27) | Görüntüler |
 | Randevu oluşturma | – (D15) | – | ✅ (kendi hayvanına) |
@@ -159,7 +159,7 @@ Ciro raporu yalnızca **Completed** randevuları sayar; tutar olarak snapshot `P
 ## 6. Identity ve seed
 - `--auth Individual` şablonu kullanılmaz; Identity, kendi `AccountController` + ViewModel'lerimizle eklenir (D30).
 - Admin seed (D31): `b241200044@sakarya.edu.tr` / `sau`. Hash `PasswordHasher` ile elle üretilir, `CreateAsync` şifresiz çağrılır, `EmailConfirmed = true`. Üyelerin şifre politikası gevşetilmez (D11).
-- Roller ve admin her ortamda seed edilir; uzmanlıklar seed ile gelir (D22).
+- Roller ve admin her ortamda seed edilir; uzmanlıklar da her ortamda, tablo boşsa seed edilir (D22, D55).
 - **Demo verisi yalnızca Development** ortamında (D28) ve oturumlarla büyür: 03 kullanıcılar · 04 hizmet/uzmanlık/hekim/müsaitlik · 05 hayvan/aşı · 06 randevular.
 
 ## 7. REST API (taslak — Oturum 07'de kesinleşir)
