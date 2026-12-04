@@ -69,6 +69,7 @@ builder.Services.AddScoped<IMcpTokenService, McpTokenService>();
 builder.Services.AddScoped<IClinicService, ClinicService>();
 builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 builder.Services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
+builder.Services.AddScoped<IVeterinarianService, VeterinarianService>();
 
 // MCP server (F18) over HTTP. IHttpContextAccessor: lets MCP tools read the signed-in user.
 builder.Services.AddHttpContextAccessor();

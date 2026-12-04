@@ -165,6 +165,10 @@
 - Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
 - Sıradaki ilk iş: commit #10 hash'i; Oturum 04 – ondalık/kültür kararı, ardından klinik bilgisi + çalışma saatleri.
 
+### Oturum 04 – Hizmet ve veteriner işlemleri (04.12.2026, devam ediyor)
+- Test sonuçları:
+  - Ücret alanında virgül (headless Chrome, en-US emülasyonu; `navigator.language` = en-US): tuşlarla yazılan `12,50` alanda `12,50` görünüyor, formun değeri `12.50`. tr-TR'de sonuç aynı; `12.50` yazmak da iki dilde `12.50` veriyor. Kayıt oluşturulmadı. Mac'in bölge ayarı Türkiye idi; ABD bölge ayarı denenmedi.
+
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
 - Yapılanlar:
@@ -201,3 +205,4 @@
 | 11 | 04.12.2026 | `f60bac0` Sabit tr-TR kültürü ve Türkçe model binding mesajları; Oturum 04 kararları (D54-D60) | 04 |
 | 12 | 04.12.2026 | `aafc97d` Klinik bilgileri ve haftalık çalışma saatleri yönetim ekranı (F1) | 04 |
 | 13 | 04.12.2026 | `b5df9e2` Uzmanlık alanları: başlangıç verisi ve yönetim ekranı (F4); metinler serviste kırpılıyor | 04 |
+| 14 | 04.12.2026 | `a7fea70` Hizmet yönetimi: süre, ücret ve randevusu olan hizmeti pasif yapma (F2) | 04 |

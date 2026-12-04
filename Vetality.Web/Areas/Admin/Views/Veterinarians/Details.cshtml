@@ -1,0 +1,22 @@
+@model VeterinarianViewModel
+@{
+    ViewData["Title"] = $"{Model.FirstName} {Model.LastName}";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Title)</dt>
+    <dd class="col-sm-9">@Model.Title</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Email)</dt>
+    <dd class="col-sm-9">@Model.Email</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.PhoneNumber)</dt>
+    <dd class="col-sm-9">@(Model.PhoneNumber ?? "–")</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Bio)</dt>
+    <dd class="col-sm-9">@(Model.Bio ?? "–")</dd>
+    <dt class="col-sm-3">Durum</dt>
+    <dd class="col-sm-9">@(Model.IsActive ? "Aktif" : "Pasif")</dd>
+</dl>
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Düzenle</a>
+<a asp-action="Index" class="btn btn-link">Listeye dön</a>

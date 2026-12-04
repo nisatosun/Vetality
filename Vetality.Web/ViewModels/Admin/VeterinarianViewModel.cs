@@ -1,0 +1,51 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Vetality.Web.ViewModels.Admin;
+
+// List row, details and edit form (F3). Limits: D60.
+public class VeterinarianViewModel
+{
+    public int Id { get; set; }
+
+    [Display(Name = "Ad")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    [StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string FirstName { get; set; } = string.Empty;
+
+    [Display(Name = "Soyad")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    [StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string LastName { get; set; } = string.Empty;
+
+    [Display(Name = "E-posta")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi girin.")]
+    [StringLength(256, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string Email { get; set; } = string.Empty;
+
+    [Display(Name = "Telefon")]
+    [StringLength(20, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string? PhoneNumber { get; set; }
+
+    [Display(Name = "Unvan")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    [StringLength(100, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string Title { get; set; } = string.Empty;
+
+    [Display(Name = "Biyografi")]
+    [StringLength(1000, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string? Bio { get; set; }
+
+    [Display(Name = "Aktif")]
+    public bool IsActive { get; set; } = true;
+}
+
+// Create form = the same fields + first password (D21). Same password rules as members (D45).
+public class VeterinarianCreateViewModel : VeterinarianViewModel
+{
+    [Display(Name = "İlk şifre")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "{0} en az {2}, en fazla {1} karakter olmalıdır.")]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = string.Empty;
+}

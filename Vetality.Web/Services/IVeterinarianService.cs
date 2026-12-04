@@ -1,0 +1,23 @@
+using Vetality.Web.Models.Entities;
+
+namespace Vetality.Web.Services;
+
+// Veterinarian business rules (F3). A veterinarian = Identity user + Veterinarian profile;
+// names, e-mail and phone are on Veterinarian.User.
+public interface IVeterinarianService
+{
+    // Active and inactive veterinarians, with User.
+    Task<List<Veterinarian>> GetAllAsync();
+
+    // With User; null → not found.
+    Task<Veterinarian?> GetByIdAsync(int id);
+
+    // User + Veteriner role + profile, all or nothing (D21).
+    Task<ServiceResult> CreateAsync(Veterinarian veterinarian, string password);
+
+    // The password is not changed here (D57).
+    Task<ServiceResult> UpdateAsync(int id, Veterinarian updated);
+
+    // Deactivates if there are appointments or vaccinations, otherwise deletes profile + user (D56).
+    Task<ServiceResult> DeleteAsync(int id);
+}

@@ -1,0 +1,35 @@
+@model List<VeterinarianViewModel>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Veteriner Hekimler</h1>
+    <a asp-action="Create" class="btn btn-primary">Yeni Hekim</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Ad soyad</th><th>Unvan</th><th>E-posta</th><th>Durum</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var veterinarian in Model)
+            {
+                <tr>
+                    <td>@veterinarian.FirstName @veterinarian.LastName</td>
+                    <td>@veterinarian.Title</td>
+                    <td>@veterinarian.Email</td>
+                    <td>@(veterinarian.IsActive ? "Aktif" : "Pasif")</td>
+                    <td class="text-end">
+                        <a asp-action="Details" asp-route-id="@veterinarian.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                        <a asp-action="Edit" asp-route-id="@veterinarian.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@veterinarian.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

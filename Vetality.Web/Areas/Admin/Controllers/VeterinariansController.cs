@@ -1,0 +1,106 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Vetality.Web.Authorization;
+using Vetality.Web.Models.Entities;
+using Vetality.Web.Services;
+using Vetality.Web.ViewModels.Admin;
+
+namespace Vetality.Web.Areas.Admin.Controllers;
+
+// Veterinarian CRUD (F3, S2).
+[Area("Admin")]
+[Authorize(Roles = Roles.Admin)]
+public class VeterinariansController(IVeterinarianService veterinarianService) : Controller
+{
+    [HttpGet]
+    public async Task<IActionResult> Index()
+    {
+        var veterinarians = await veterinarianService.GetAllAsync();
+        return View(veterinarians.Select(ToViewModel).ToList());
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var veterinarian = await veterinarianService.GetByIdAsync(id);
+        return veterinarian is null ? NotFound() : View(ToViewModel(veterinarian));
+    }
+
+    [HttpGet]
+    public IActionResult Create() => View(new VeterinarianCreateViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(VeterinarianCreateViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        return FormResult(await veterinarianService.CreateAsync(ToEntity(model), model.Password), model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var veterinarian = await veterinarianService.GetByIdAsync(id);
+        return veterinarian is null ? NotFound() : View(ToViewModel(veterinarian));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, VeterinarianViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        return FormResult(await veterinarianService.UpdateAsync(id, ToEntity(model)), model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await veterinarianService.DeleteAsync(id);
+        return result.Succeeded ? RedirectToAction("Index") : NotFound();
+    }
+
+    // Service result → HTTP (D51). View(model) = the view named after the current action (Create or Edit).
+    private IActionResult FormResult(ServiceResult result, VeterinarianViewModel model)
+    {
+        if (result.Succeeded)
+            return RedirectToAction("Index");
+
+        if (result.ErrorType == ServiceErrorType.NotFound)
+            return NotFound();
+
+        foreach (var error in result.Errors)
+            ModelState.AddModelError(string.Empty, error);
+        return View(model);
+    }
+
+    private static VeterinarianViewModel ToViewModel(Veterinarian veterinarian) => new()
+    {
+        Id = veterinarian.Id,
+        FirstName = veterinarian.User.FirstName,
+        LastName = veterinarian.User.LastName,
+        Email = veterinarian.User.Email!,
+        PhoneNumber = veterinarian.User.PhoneNumber,
+        Title = veterinarian.Title,
+        Bio = veterinarian.Bio,
+        IsActive = veterinarian.IsActive
+    };
+
+    private static Veterinarian ToEntity(VeterinarianViewModel model) => new()
+    {
+        User = new ApplicationUser
+        {
+            FirstName = model.FirstName,
+            LastName = model.LastName,
+            Email = model.Email,
+            PhoneNumber = model.PhoneNumber
+        },
+        Title = model.Title,
+        Bio = model.Bio,
+        IsActive = model.IsActive
+    };
+}
