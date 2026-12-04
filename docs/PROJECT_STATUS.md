@@ -198,3 +198,4 @@
 | 8 | 03.12.2026 | `19cb648` Role göre menü (_LoginPartial) ve yalnızca Admin'e açık yönetim paneli iskeleti (Areas/Admin) | 03 |
 | 9 | 03.12.2026 | `faeada1` Development'a özel demo üyeler (Ayşe Yılmaz, Mehmet Kaya) RegisterMemberAsync ile seed ediliyor | 03 |
 | 10 | 03.12.2026 | `96f7668` MCP whoami denemesi: McpAccessToken + AddMcpAccessToken migration'ı, Bearer token şeması, geçici kimim aracı; Oturum 03 kapanışı (D52–D53) | 03 |
+| 11 | 04.12.2026 | `f60bac0` Sabit tr-TR kültürü ve Türkçe model binding mesajları; Oturum 04 kararları (D54-D60) | 04 |

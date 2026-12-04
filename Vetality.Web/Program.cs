@@ -66,6 +66,7 @@ builder.Services.AddAuthentication()
 // Business services (Services/): one instance per HTTP request, like AppDbContext they use.
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IMcpTokenService, McpTokenService>();
+builder.Services.AddScoped<IClinicService, ClinicService>();
 
 // MCP server (F18) over HTTP. IHttpContextAccessor: lets MCP tools read the signed-in user.
 builder.Services.AddHttpContextAccessor();

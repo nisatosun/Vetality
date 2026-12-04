@@ -1,0 +1,86 @@
+@using System.Globalization
+@model ClinicEditViewModel
+@{
+    ViewData["Title"] = "Klinik Bilgileri";
+}
+
+<h1 class="h3 mb-3">Klinik Bilgileri</h1>
+
+<form asp-action="Index" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Address" class="form-label"></label>
+            <input asp-for="Address" class="form-control" />
+            <span asp-validation-for="Address" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Phone" class="form-label"></label>
+            <input asp-for="Phone" class="form-control" />
+            <span asp-validation-for="Phone" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" />
+            <span asp-validation-for="Email" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+
+    <h2 class="h5">Çalışma Saatleri</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Gün</th><th>Kapalı</th><th>Açılış</th><th>Kapanış</th></tr>
+            </thead>
+            <tbody>
+                @* "for" with an index (not foreach): produces names like WorkingHours[0].OpenTime,
+                   which model binding turns back into a list. *@
+                @for (var i = 0; i < Model.WorkingHours.Count; i++)
+                {
+                    var day = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(Model.WorkingHours[i].DayOfWeek);
+                    <tr>
+                        <td>
+                            @day
+                            <input asp-for="WorkingHours[i].DayOfWeek" type="hidden" />
+                        </td>
+                        <td>
+                            <input asp-for="WorkingHours[i].IsClosed" class="form-check-input js-closed" aria-label="@day kapalı" />
+                        </td>
+                        <td>
+                            <input asp-for="WorkingHours[i].OpenTime" type="time" class="form-control" aria-label="@day açılış" data-msg-required="Saat zorunludur." />
+                            <span asp-validation-for="WorkingHours[i].OpenTime" class="text-danger small"></span>
+                        </td>
+                        <td>
+                            <input asp-for="WorkingHours[i].CloseTime" type="time" class="form-control" aria-label="@day kapanış" data-msg-required="Saat zorunludur." />
+                            <span asp-validation-for="WorkingHours[i].CloseTime" class="text-danger small"></span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Closed day: hours are disabled, so the browser does not send them. Open day: hours are required.
+        $(".js-closed").on("change", function () {
+            $(this).closest("tr").find("input[type=time]").prop({ disabled: this.checked, required: !this.checked });
+        }).trigger("change");
+    </script>
+}
