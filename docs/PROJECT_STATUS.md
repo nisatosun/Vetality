@@ -236,3 +236,4 @@
 | 16 | 04.12.2026 | `8712193` Hekime uzmanlık ve hizmet atama; pasif hizmetin ataması korunuyor (F4, F5, D61) | 04 |
 | 17 | 04.12.2026 | `0a3a92d` Hekim müsaitlik aralıkları: ekleme, silme ve çakışma kontrolü (F6) | 04 |
 | 18 | 05.12.2026 | `686ca83` Development demo verisi: hizmetler, hekimler, atamalar ve müsaitlikler (D28, D62) | 04 |
+| 19 | 05.12.2026 | `e5053f0` Yönetim paneli bağlantıları, ücrette ondalık basamak kontrolü; Oturum 04 kapanışı (S3, S4, D63) | 04 |

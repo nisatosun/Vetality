@@ -1,13 +1,15 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Vetality.Web.Models.Enums;
 
 // Pet species. Stored as string in the database (D32), e.g. "Cat".
-// Turkish display names (Kedi, Köpek ...) are added in the UI sessions.
+// [Display] = Turkish name on screen (D68): used by Html.GetEnumSelectList and GetDisplayName().
 public enum Species
 {
-    Cat,
-    Dog,
-    Bird,
-    Rodent,
-    Reptile,
-    Other
+    [Display(Name = "Kedi")] Cat,
+    [Display(Name = "Köpek")] Dog,
+    [Display(Name = "Kuş")] Bird,
+    [Display(Name = "Kemirgen")] Rodent,
+    [Display(Name = "Sürüngen")] Reptile,
+    [Display(Name = "Diğer")] Other
 }

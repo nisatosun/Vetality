@@ -12,6 +12,14 @@
             </li>
         }
 
+        @* Members only (F7): their own pets. PetsController checks the role itself. *@
+        @if (User.IsInRole(Roles.Uye))
+        {
+            <li class="nav-item">
+                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlarım</a>
+            </li>
+        }
+
         @* User name = e-mail (D46). *@
         <li class="nav-item">
             <span class="nav-link text-muted">@User.Identity.Name</span>

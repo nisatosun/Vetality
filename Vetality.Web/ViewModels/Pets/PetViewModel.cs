@@ -1,0 +1,35 @@
+using System.ComponentModel.DataAnnotations;
+using Vetality.Web.Models.Enums;
+
+namespace Vetality.Web.ViewModels.Pets;
+
+// List row, details and create/edit form (F8). Limits: D67.
+// No OwnerId: the owner is always the signed-in member (overposting, S8).
+public class PetViewModel
+{
+    public int Id { get; set; }   // 0 = new record
+
+    [Display(Name = "Ad")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    [StringLength(50, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string Name { get; set; } = string.Empty;
+
+    // Nullable + [Required] (as in Session 04): "Seçin" (empty) gives the same message on both sides.
+    [Display(Name = "Tür")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    public Species? Species { get; set; }
+
+    [Display(Name = "Irk")]
+    [StringLength(100, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    public string? Breed { get; set; }
+
+    // "Not in the future" is checked by the service (ClinicClock.Today) and by the form's max attribute.
+    [Display(Name = "Doğum tarihi")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    public DateOnly? BirthDate { get; set; }
+
+    [Display(Name = "Kilo (kg)")]
+    [Required(ErrorMessage = "{0} zorunludur.")]
+    [Range(0.01, 999.99, ErrorMessage = "{0} 0,01 ile 999,99 arasında olmalıdır.")]   // DB column: numeric(5,2)
+    public decimal? WeightKg { get; set; }
+}

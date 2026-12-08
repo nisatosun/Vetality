@@ -1,0 +1,41 @@
+@model List<PetViewModel>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Hayvanlarım</h1>
+    <a asp-action="Create" class="btn btn-primary">Yeni Hayvan</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Henüz kayıtlı hayvanınız yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Ad</th><th>Tür</th><th>Irk</th><th>Doğum tarihi</th><th>Kilo</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var pet in Model)
+                {
+                    <tr>
+                        <td>@pet.Name</td>
+                        <td>@pet.Species?.GetDisplayName()</td>
+                        <td>@pet.Breed</td>
+                        @* "d" = short date in the request culture (tr-TR, D54): 05.01.2024 *@
+                        <td>@pet.BirthDate?.ToString("d")</td>
+                        <td>@pet.WeightKg?.ToString("0.##") kg</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                            <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

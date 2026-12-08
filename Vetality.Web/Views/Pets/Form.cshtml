@@ -1,0 +1,65 @@
+@model PetViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Hayvan" : "Hayvanı Düzenle";
+
+    // Same "today" as the server-side check in PetService (D67): Istanbul date, yyyy-MM-dd like the date input.
+    var today = Vetality.Web.Services.ClinicClock.Today.ToString("yyyy-MM-dd");
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Species" class="form-label"></label>
+            @* Options from the [Display] names on the enum (D68). *@
+            <select asp-for="Species" asp-items="Html.GetEnumSelectList<Species>()" class="form-select">
+                <option value="">Seçin</option>
+            </select>
+            <span asp-validation-for="Species" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Breed" class="form-label"></label>
+            <input asp-for="Breed" class="form-control" />
+            <span asp-validation-for="Breed" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="BirthDate" class="form-label"></label>
+            @* type="date" must be written: asp-for renders DateOnly as a text box.
+               max: jQuery Validation compares yyyy-MM-dd values as text, which equals date order (D67). *@
+            <input asp-for="BirthDate" type="date" class="form-control" max="@today" data-msg-max="Doğum tarihi bugünden sonra olamaz." />
+            <span asp-validation-for="BirthDate" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="WeightKg" class="form-label"></label>
+            @* type="number" must be written: decimal would become a text box by default (D54). *@
+            <input asp-for="WeightKg" type="number" step="0.01" class="form-control" data-msg-step="En fazla iki ondalık basamak girilebilir." />
+            <span asp-validation-for="WeightKg" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    @if (Model.Id == 0)
+    {
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    }
+    else
+    {
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
+    }
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
