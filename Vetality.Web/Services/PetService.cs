@@ -4,8 +4,13 @@ using Vetality.Web.Models.Entities;
 
 namespace Vetality.Web.Services;
 
-public class PetService(AppDbContext db) : IPetService
+public class PetService(AppDbContext db, IWebHostEnvironment environment) : IPetService
 {
+    private const long MaxPhotoBytes = 2 * 1024 * 1024;   // 2 MB (D64)
+
+    // Outside wwwroot, so a photo is only reachable through the ownership-checked Photo action (D64, S8).
+    private string PhotoFolder => Path.Combine(environment.ContentRootPath, "App_Data", "uploads");
+
     public Task<List<Pet>> GetOwnedAsync(string ownerId) =>
         db.Pets.AsNoTracking()
             .Where(p => p.OwnerId == ownerId)
@@ -61,8 +66,113 @@ public class PetService(AppDbContext db) : IPetService
         db.Pets.Remove(pet);
         await db.SaveChangesAsync();
 
-        // Step 3: delete the photo file here, after SaveChanges (D64, D69).
+        // After SaveChanges: if the delete had failed, the record would still need its file (D64, D69).
+        TryDeleteFile(pet.PhotoPath);
         return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> SetPhotoAsync(string ownerId, int id, IFormFile? photo)
+    {
+        var pet = await db.Pets.SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId);
+        if (pet is null)
+            return ServiceResult.Failure(ServiceErrorType.NotFound, "Hayvan bulunamadı.");
+
+        if (photo is null || photo.Length == 0)
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Bir fotoğraf dosyası seçin.");
+        if (photo.Length > MaxPhotoBytes)
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Fotoğraf en fazla 2 MB olabilir.");
+
+        // The user's file name and Content-Type are never used: both can be anything.
+        var extension = await DetectImageExtensionAsync(photo);
+        if (extension is null)
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Yalnızca JPEG veya PNG fotoğraf yüklenebilir.");
+
+        // Random name (D9): no user text reaches the path, and names cannot be guessed.
+        var fileName = Guid.NewGuid().ToString("N") + extension;
+        Directory.CreateDirectory(PhotoFolder);   // does nothing if it already exists
+        await using (var file = new FileStream(Path.Combine(PhotoFolder, fileName), FileMode.CreateNew))
+        {
+            await photo.CopyToAsync(file);   // opens a new read stream, from the first byte
+        }
+
+        // Order (D64): new file first, then the record, then the old file.
+        var oldFileName = pet.PhotoPath;
+        pet.PhotoPath = fileName;
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            TryDeleteFile(fileName);   // the record does not point to it → remove it
+            throw;
+        }
+
+        TryDeleteFile(oldFileName);
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> RemovePhotoAsync(string ownerId, int id)
+    {
+        var pet = await db.Pets.SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId);
+        if (pet is null)
+            return ServiceResult.Failure(ServiceErrorType.NotFound, "Hayvan bulunamadı.");
+
+        var fileName = pet.PhotoPath;
+        if (fileName is null)
+            return ServiceResult.Success();
+
+        // Record first, then the file: the database never points to a missing file.
+        pet.PhotoPath = null;
+        await db.SaveChangesAsync();
+        TryDeleteFile(fileName);
+        return ServiceResult.Success();
+    }
+
+    public async Task<PetPhoto?> GetPhotoAsync(string ownerId, int id)
+    {
+        var fileName = await db.Pets
+            .Where(p => p.Id == id && p.OwnerId == ownerId)
+            .Select(p => p.PhotoPath)
+            .SingleOrDefaultAsync();
+        if (fileName is null)
+            return null;
+
+        var path = Path.Combine(PhotoFolder, fileName);
+        if (!File.Exists(path))
+            return null;
+
+        // The extension was decided from the file's own bytes when it was saved.
+        return new PetPhoto(path, fileName.EndsWith(".png") ? "image/png" : "image/jpeg");
+    }
+
+    // Reads the "magic number" at the start of the file: the real type, whatever its name says.
+    // JPEG: FF D8 FF · PNG: 89 50 4E 47 0D 0A 1A 0A. Anything else → null.
+    private static async Task<string?> DetectImageExtensionAsync(IFormFile photo)
+    {
+        var header = new byte[8];
+        await using var stream = photo.OpenReadStream();
+        var read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false);
+
+        if (read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
+            return ".jpg";
+        if (read == 8 && header.SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
+            return ".png";
+        return null;
+    }
+
+    // A file that cannot be deleted does not make the operation fail (D64): at worst an unused file remains.
+    private void TryDeleteFile(string? fileName)
+    {
+        if (fileName is null)
+            return;
+        try
+        {
+            File.Delete(Path.Combine(PhotoFolder, fileName));   // no error if it does not exist
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     // Rules that must hold for MVC, API and MCP alike (D4, D67). Messages match the form's.

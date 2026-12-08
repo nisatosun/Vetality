@@ -486,8 +486,8 @@ $RECYCLE.BIN/
 .DS_Store
 # Ödev PDF'i herkese açık repoya girmez (D13)
 docs/*.pdf
-# Kullanıcıların yüklediği fotoğraflar (D9)
-Vetality.Web/wwwroot/uploads/
+# Kullanıcıların yüklediği fotoğraflar (D9; D64: wwwroot dışında, sahiplik kontrollü aksiyonla sunulur)
+Vetality.Web/App_Data/uploads/
 # Ortam değişkeni / parola dosyası (G3)
 .env
 

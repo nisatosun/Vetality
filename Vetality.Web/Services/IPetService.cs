@@ -19,6 +19,19 @@ public interface IPetService
     // The owner is never changed.
     Task<ServiceResult> UpdateAsync(string ownerId, int id, Pet updated);
 
-    // Refused (Conflict) if the pet has any appointment; vaccinations are deleted with it (D20, D69).
+    // Refused (Conflict) if the pet has any appointment; vaccinations and the photo file are deleted with it (D20, D69).
     Task<ServiceResult> DeleteAsync(string ownerId, int id);
+
+    // Photo (F8, D64): upload or replace. JPEG/PNG up to 2 MB, type decided by the file's first bytes.
+    // IFormFile: only MVC uploads photos (not the API or MCP), so this ASP.NET type costs nothing here.
+    Task<ServiceResult> SetPhotoAsync(string ownerId, int id, IFormFile? photo);
+
+    // Succeeds also when there is no photo.
+    Task<ServiceResult> RemovePhotoAsync(string ownerId, int id);
+
+    // null → no such pet, another member's pet (D14), or no photo.
+    Task<PetPhoto?> GetPhotoAsync(string ownerId, int id);
 }
+
+// A photo to send to the browser: full path on disk + MIME type (for PhysicalFile).
+public record PetPhoto(string FilePath, string ContentType);

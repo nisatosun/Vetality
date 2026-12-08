@@ -73,15 +73,45 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     public async Task<IActionResult> Delete(int id)
     {
         var result = await petService.DeleteAsync(UserId, id);
-        if (result.Succeeded)
-            return RedirectToAction("Index");
-        if (result.ErrorType == ServiceErrorType.NotFound)
-            return NotFound();
+        return result.Succeeded ? RedirectToAction("Index") : await DetailsErrorsAsync(id, result);
+    }
 
-        // Conflict (has appointments): show the reason on the details page, as in Session 04's availability errors.
-        var pet = await petService.GetOwnedByIdAsync(UserId, id);
+    // ---------- Photo (F8, D64) ----------
+
+    // The only way to a photo: files are outside wwwroot. Another member's pet → 404 (S8, D14).
+    // The "v" query value in the <img> URL is only for the browser cache and is ignored here.
+    [HttpGet]
+    public async Task<IActionResult> Photo(int id)
+    {
+        var photo = await petService.GetPhotoAsync(UserId, id);
+        return photo is null ? NotFound() : PhysicalFile(photo.FilePath, photo.ContentType);
+    }
+
+    // "photo" = name of the file input in the upload form (multipart/form-data).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadPhoto(int id, IFormFile? photo)
+    {
+        var result = await petService.SetPhotoAsync(UserId, id, photo);
+        return result.Succeeded ? RedirectToAction("Details", new { id }) : await DetailsErrorsAsync(id, result);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemovePhoto(int id)
+    {
+        var result = await petService.RemovePhotoAsync(UserId, id);
+        return result.Succeeded ? RedirectToAction("Details", new { id }) : await DetailsErrorsAsync(id, result);
+    }
+
+    // Failed action started from the details page (delete, photo): NotFound → 404, otherwise the
+    // details page is drawn again with the reason, as in Session 04's availability errors.
+    private async Task<IActionResult> DetailsErrorsAsync(int id, ServiceResult result)
+    {
+        var pet = result.ErrorType == ServiceErrorType.NotFound ? null : await petService.GetOwnedByIdAsync(UserId, id);
         if (pet is null)
             return NotFound();
+
         foreach (var error in result.Errors)
             ModelState.AddModelError(string.Empty, error);
         return View("Details", ToViewModel(pet));
@@ -105,7 +135,8 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
         Species = pet.Species,
         Breed = pet.Breed,
         BirthDate = pet.BirthDate,
-        WeightKg = pet.WeightKg
+        WeightKg = pet.WeightKg,
+        PhotoPath = pet.PhotoPath
     };
 
     // Called only after ModelState.IsValid: [Required] guarantees the values are not null.

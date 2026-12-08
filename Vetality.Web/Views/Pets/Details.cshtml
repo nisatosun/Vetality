@@ -17,6 +17,36 @@
 @* Service errors, e.g. "has appointments" when deleting (D69). *@
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
+@* Photo (F8, D64). src = the ownership-checked Photo action; v = file name, which changes with every
+   upload, so the browser asks for the new image instead of showing the cached one. *@
+<div class="mb-4">
+    @if (Model.PhotoPath is not null)
+    {
+        <img src="@Url.Action("Photo", new { id = Model.Id, v = Model.PhotoPath })" alt="@Model.Name fotoğrafı"
+             class="img-thumbnail mb-2 d-block" style="max-width: 320px;" />
+    }
+    else
+    {
+        <p class="text-muted">Fotoğraf yok.</p>
+    }
+
+    <div class="d-flex flex-wrap gap-2 align-items-start">
+        @* multipart/form-data: required to send a file. accept only filters the browser's file picker;
+           the type and the 2 MB limit are checked on the server (D64). *@
+        <form asp-action="UploadPhoto" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="d-flex gap-2">
+            <input type="file" name="photo" accept="image/jpeg,image/png" class="form-control form-control-sm" />
+            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Fotoğraf yükle</button>
+        </form>
+        @if (Model.PhotoPath is not null)
+        {
+            <form asp-action="RemovePhoto" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">Fotoğrafı kaldır</button>
+            </form>
+        }
+    </div>
+    <div class="form-text">JPEG veya PNG, en fazla 2 MB.</div>
+</div>
+
 <dl class="row">
     <dt class="col-sm-3">Tür</dt>
     <dd class="col-sm-9">@Model.Species?.GetDisplayName()</dd>

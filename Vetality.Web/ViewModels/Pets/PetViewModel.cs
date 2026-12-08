@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Vetality.Web.Models.Enums;
 
 namespace Vetality.Web.ViewModels.Pets;
@@ -32,4 +33,9 @@ public class PetViewModel
     [Required(ErrorMessage = "{0} zorunludur.")]
     [Range(0.01, 999.99, ErrorMessage = "{0} 0,01 ile 999,99 arasında olmalıdır.")]   // DB column: numeric(5,2)
     public decimal? WeightKg { get; set; }
+
+    // Display only: photo file name (<guid>.jpg), used as a version in the image URL so that
+    // a new photo is not taken from the browser cache. [BindNever]: never read from a form (D64).
+    [BindNever]
+    public string? PhotoPath { get; set; }
 }
