@@ -1,0 +1,55 @@
+@model VaccinationViewModel
+@{
+    ViewData["Title"] = (Model.Id == 0 ? "Yeni Aşı" : "Aşıyı Düzenle") + " – " + ViewBag.PetName;
+
+    // Same "today" as the server-side check in VaccinationService (D67).
+    var today = Vetality.Web.Services.ClinicClock.Today.ToString("yyyy-MM-dd");
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+@* Posts to the current URL, so petId (query string) and id (route) come from the address, not from the form. *@
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="VaccineName" class="form-label"></label>
+        <input asp-for="VaccineName" class="form-control" />
+        <span asp-validation-for="VaccineName" class="text-danger small"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="AdministeredDate" class="form-label"></label>
+            @* type="date" must be written: asp-for renders DateOnly as a text box. *@
+            <input asp-for="AdministeredDate" type="date" class="form-control" max="@today" data-msg-max="Yapılış tarihi bugünden sonra olamaz." />
+            <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="NextDoseDate" class="form-label"></label>
+            <input asp-for="NextDoseDate" type="date" class="form-control" />
+            <span asp-validation-for="NextDoseDate" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="VeterinarianId" class="form-label"></label>
+        <select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians" class="form-select">
+            <option value="">Başka klinik / belirtilmemiş</option>
+        </select>
+        <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-controller="Pets" asp-action="Details" asp-route-id="@ViewBag.PetId" class="btn btn-link">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

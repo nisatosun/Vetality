@@ -29,4 +29,8 @@
     <dd class="col-sm-9">@Model.WeightKg?.ToString("0.##") kg</dd>
 </dl>
 
+@* Admin enters vaccinations here (D65): the partial draws the add/edit/delete buttons. *@
+@{ ViewData["Editable"] = true; }
+<partial name="_Vaccinations" />
+
 <a asp-action="Index" class="btn btn-link px-0">← Hayvanlar</a>

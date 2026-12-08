@@ -18,8 +18,9 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment) : IPet
             .ToListAsync();
 
     // Id AND owner in the same query: another member's pet is simply "not found" (D14).
+    // With the vaccinations: members see them only through this ownership-checked method (D65).
     public Task<Pet?> GetOwnedByIdAsync(string ownerId, int id) =>
-        db.Pets.AsNoTracking()
+        WithVaccinations(db.Pets.AsNoTracking())
             .SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId);
 
     public async Task<ServiceResult<int>> CreateAsync(string ownerId, Pet pet)
@@ -144,9 +145,16 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment) : IPet
             .ToListAsync();
 
     public Task<Pet?> GetByIdForAdminAsync(int id) =>
-        db.Pets.AsNoTracking()
+        WithVaccinations(db.Pets.AsNoTracking())
             .Include(p => p.Owner)
             .SingleOrDefaultAsync(p => p.Id == id);
+
+    // Vaccinations (F9) newest first, with the veterinarian's name; used by both details queries.
+    private static IQueryable<Pet> WithVaccinations(IQueryable<Pet> pets) =>
+        pets.Include(p => p.Vaccinations
+                .OrderByDescending(v => v.AdministeredDate).ThenByDescending(v => v.Id))
+            .ThenInclude(v => v.Veterinarian!)
+            .ThenInclude(v => v.User);
 
     public async Task<PetPhoto?> GetPhotoForAdminAsync(int id) =>
         ToPhoto(await db.Pets

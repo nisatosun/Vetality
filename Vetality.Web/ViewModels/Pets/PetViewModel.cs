@@ -47,6 +47,10 @@ public class PetViewModel
     [BindNever]
     public string? OwnerEmail { get; set; }
 
+    // Details pages (F9, D65): newest first, as ordered by the PetService query.
+    [BindNever]
+    public List<VaccinationViewModel> Vaccinations { get; set; } = [];
+
     // Entity → view model, shared by the member and Admin controllers.
     // Owner is filled only when the query loaded it (Include); otherwise pet.Owner is null.
     public static PetViewModel FromEntity(Pet pet) => new()
@@ -59,6 +63,7 @@ public class PetViewModel
         WeightKg = pet.WeightKg,
         PhotoPath = pet.PhotoPath,
         OwnerName = pet.Owner is null ? null : $"{pet.Owner.FirstName} {pet.Owner.LastName}",
-        OwnerEmail = pet.Owner?.Email
+        OwnerEmail = pet.Owner?.Email,
+        Vaccinations = pet.Vaccinations.Select(VaccinationViewModel.FromEntity).ToList()   // empty if not loaded
     };
 }

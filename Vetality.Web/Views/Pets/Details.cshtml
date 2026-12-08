@@ -61,4 +61,7 @@
     <dd class="col-sm-9">@Model.WeightKg?.ToString("0.##") kg</dd>
 </dl>
 
+@* Read-only for members (D6, D65). *@
+<partial name="_Vaccinations" />
+
 <a asp-action="Index" class="btn btn-link px-0">← Hayvanlarım</a>

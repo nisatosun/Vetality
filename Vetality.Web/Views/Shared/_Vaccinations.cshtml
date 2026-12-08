@@ -1,0 +1,52 @@
+@model PetViewModel
+@* Vaccination history of a pet (F9). Shared by the member's details (read-only, D6)
+   and the Admin details, which sets ViewData["Editable"] = true to draw the buttons (D65). *@
+@{
+    var editable = ViewData["Editable"] is true;
+}
+
+<div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+    <h2 class="h5 mb-0">Aşılar</h2>
+    @if (editable)
+    {
+        <a asp-area="Admin" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-primary">Aşı ekle</a>
+    }
+</div>
+
+@if (Model.Vaccinations.Count == 0)
+{
+    <p class="text-muted">Kayıtlı aşı yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Aşı</th><th>Yapılış tarihi</th><th>Sonraki doz</th><th>Hekim</th><th>Not</th>@if (editable) { <th></th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var vaccination in Model.Vaccinations)
+                {
+                    <tr>
+                        <td>@vaccination.VaccineName</td>
+                        <td>@vaccination.AdministeredDate?.ToString("d")</td>
+                        <td>@(vaccination.NextDoseDate?.ToString("d") ?? "—")</td>
+                        <td>@(vaccination.VeterinarianName ?? "Başka klinik / belirtilmemiş")</td>
+                        <td>@vaccination.Notes</td>
+                        @if (editable)
+                        {
+                            <td class="text-end text-nowrap">
+                                <a asp-area="Admin" asp-controller="Vaccinations" asp-action="Edit"
+                                   asp-route-id="@vaccination.Id" asp-route-petId="@Model.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                                <form asp-area="Admin" asp-controller="Vaccinations" asp-action="Delete"
+                                      asp-route-id="@vaccination.Id" asp-route-petId="@Model.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
