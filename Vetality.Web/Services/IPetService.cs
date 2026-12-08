@@ -32,7 +32,9 @@ public interface IPetService
     // null → no such pet, another member's pet (D14), or no photo.
     Task<PetPhoto?> GetPhotoAsync(string ownerId, int id);
 
-    // ---------- Admin only (D66): NO ownership check. Called only by Areas/Admin PetsController ----------
+    // ---------- Admin only (D66): NO ownership check ----------
+    // Callers: Areas/Admin controllers (behind the Admin role) and the Development demo seed
+    // (DemoDataSeeder: trusted server code, no user input). Never called with a member's request data.
     // Kept separate on purpose: no member method ever runs without its ownerId filter (S8).
 
     // With Owner; ordered by owner name, then pet name.
