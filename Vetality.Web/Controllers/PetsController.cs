@@ -67,6 +67,26 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
             : FormErrors(result, model);
     }
 
+    // No confirmation page (D69). The button is on the details page.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await petService.DeleteAsync(UserId, id);
+        if (result.Succeeded)
+            return RedirectToAction("Index");
+        if (result.ErrorType == ServiceErrorType.NotFound)
+            return NotFound();
+
+        // Conflict (has appointments): show the reason on the details page, as in Session 04's availability errors.
+        var pet = await petService.GetOwnedByIdAsync(UserId, id);
+        if (pet is null)
+            return NotFound();
+        foreach (var error in result.Errors)
+            ModelState.AddModelError(string.Empty, error);
+        return View("Details", ToViewModel(pet));
+    }
+
     // Service result → HTTP (D51): NotFound → 404, other errors → back to the form.
     private IActionResult FormErrors(ServiceResult result, PetViewModel model)
     {

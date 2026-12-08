@@ -47,6 +47,24 @@ public class PetService(AppDbContext db) : IPetService
         return ServiceResult.Success();
     }
 
+    public async Task<ServiceResult> DeleteAsync(string ownerId, int id)
+    {
+        var pet = await db.Pets.SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId);
+        if (pet is null)
+            return ServiceResult.Failure(ServiceErrorType.NotFound, "Hayvan bulunamadı.");
+
+        // Any status counts: appointment history is a medical record (D20).
+        if (await db.Appointments.AnyAsync(a => a.PetId == id))
+            return ServiceResult.Failure(ServiceErrorType.Conflict, "Bu hayvanın randevu kayıtları olduğu için silinemez.");
+
+        // The database deletes the vaccinations (ON DELETE CASCADE), no need to load them.
+        db.Pets.Remove(pet);
+        await db.SaveChangesAsync();
+
+        // Step 3: delete the photo file here, after SaveChanges (D64, D69).
+        return ServiceResult.Success();
+    }
+
     // Rules that must hold for MVC, API and MCP alike (D4, D67). Messages match the form's.
     private static string? Validate(Pet pet)
     {

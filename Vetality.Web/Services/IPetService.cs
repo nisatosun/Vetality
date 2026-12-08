@@ -18,4 +18,7 @@ public interface IPetService
 
     // The owner is never changed.
     Task<ServiceResult> UpdateAsync(string ownerId, int id, Pet updated);
+
+    // Refused (Conflict) if the pet has any appointment; vaccinations are deleted with it (D20, D69).
+    Task<ServiceResult> DeleteAsync(string ownerId, int id);
 }
