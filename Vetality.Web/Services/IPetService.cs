@@ -31,6 +31,18 @@ public interface IPetService
 
     // null → no such pet, another member's pet (D14), or no photo.
     Task<PetPhoto?> GetPhotoAsync(string ownerId, int id);
+
+    // ---------- Admin only (D66): NO ownership check. Called only by Areas/Admin PetsController ----------
+    // Kept separate on purpose: no member method ever runs without its ownerId filter (S8).
+
+    // With Owner; ordered by owner name, then pet name.
+    Task<List<Pet>> GetAllForAdminAsync();
+
+    // With Owner; null → not found.
+    Task<Pet?> GetByIdForAdminAsync(int id);
+
+    // null → not found or no photo.
+    Task<PetPhoto?> GetPhotoForAdminAsync(int id);
 }
 
 // A photo to send to the browser: full path on disk + MIME type (for PhysicalFile).

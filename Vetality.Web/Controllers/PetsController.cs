@@ -21,14 +21,14 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     public async Task<IActionResult> Index()
     {
         var pets = await petService.GetOwnedAsync(UserId);
-        return View(pets.Select(ToViewModel).ToList());
+        return View(pets.Select(PetViewModel.FromEntity).ToList());
     }
 
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
         var pet = await petService.GetOwnedByIdAsync(UserId, id);
-        return pet is null ? NotFound() : View(ToViewModel(pet));   // another member's pet → 404 (D14)
+        return pet is null ? NotFound() : View(PetViewModel.FromEntity(pet));   // another member's pet → 404 (D14)
     }
 
     [HttpGet]
@@ -51,7 +51,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     public async Task<IActionResult> Edit(int id)
     {
         var pet = await petService.GetOwnedByIdAsync(UserId, id);
-        return pet is null ? NotFound() : View("Form", ToViewModel(pet));
+        return pet is null ? NotFound() : View("Form", PetViewModel.FromEntity(pet));
     }
 
     [HttpPost]
@@ -114,7 +114,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
 
         foreach (var error in result.Errors)
             ModelState.AddModelError(string.Empty, error);
-        return View("Details", ToViewModel(pet));
+        return View("Details", PetViewModel.FromEntity(pet));
     }
 
     // Service result → HTTP (D51): NotFound → 404, other errors → back to the form.
@@ -127,17 +127,6 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
             ModelState.AddModelError(string.Empty, error);
         return View("Form", model);
     }
-
-    private static PetViewModel ToViewModel(Pet pet) => new()
-    {
-        Id = pet.Id,
-        Name = pet.Name,
-        Species = pet.Species,
-        Breed = pet.Breed,
-        BirthDate = pet.BirthDate,
-        WeightKg = pet.WeightKg,
-        PhotoPath = pet.PhotoPath
-    };
 
     // Called only after ModelState.IsValid: [Required] guarantees the values are not null.
     // Id and OwnerId are not copied: the service takes them from the URL and the signed-in user.

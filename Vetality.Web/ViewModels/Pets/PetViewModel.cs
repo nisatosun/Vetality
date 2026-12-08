@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Vetality.Web.Models.Entities;
 using Vetality.Web.Models.Enums;
 
 namespace Vetality.Web.ViewModels.Pets;
@@ -38,4 +39,26 @@ public class PetViewModel
     // a new photo is not taken from the browser cache. [BindNever]: never read from a form (D64).
     [BindNever]
     public string? PhotoPath { get; set; }
+
+    // Admin screens only (D66); empty on member screens, whose queries do not load the owner.
+    [BindNever]
+    public string? OwnerName { get; set; }
+
+    [BindNever]
+    public string? OwnerEmail { get; set; }
+
+    // Entity → view model, shared by the member and Admin controllers.
+    // Owner is filled only when the query loaded it (Include); otherwise pet.Owner is null.
+    public static PetViewModel FromEntity(Pet pet) => new()
+    {
+        Id = pet.Id,
+        Name = pet.Name,
+        Species = pet.Species,
+        Breed = pet.Breed,
+        BirthDate = pet.BirthDate,
+        WeightKg = pet.WeightKg,
+        PhotoPath = pet.PhotoPath,
+        OwnerName = pet.Owner is null ? null : $"{pet.Owner.FirstName} {pet.Owner.LastName}",
+        OwnerEmail = pet.Owner?.Email
+    };
 }

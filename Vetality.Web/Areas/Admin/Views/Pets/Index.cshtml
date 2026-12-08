@@ -1,0 +1,38 @@
+@model List<PetViewModel>
+@{
+    ViewData["Title"] = "Hayvanlar";
+}
+
+<h1 class="h3 mb-3">Hayvanlar</h1>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Kayıtlı hayvan yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Sahip</th><th>Ad</th><th>Tür</th><th>Irk</th><th>Doğum tarihi</th><th>Kilo</th><th></th></tr>
+            </thead>
+            <tbody>
+                @* Ordered by owner name, then pet name (PetService.GetAllForAdminAsync). *@
+                @foreach (var pet in Model)
+                {
+                    <tr>
+                        <td>@pet.OwnerName<div class="small text-muted">@pet.OwnerEmail</div></td>
+                        <td>@pet.Name</td>
+                        <td>@pet.Species?.GetDisplayName()</td>
+                        <td>@pet.Breed</td>
+                        <td>@pet.BirthDate?.ToString("d")</td>
+                        <td>@pet.WeightKg?.ToString("0.##") kg</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

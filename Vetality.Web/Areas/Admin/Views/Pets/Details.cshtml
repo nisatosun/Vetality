@@ -1,0 +1,32 @@
+@model PetViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<h1 class="h3 mb-3">@Model.Name</h1>
+
+@* Read-only (D66): no upload/remove forms. src = Admin Photo action; v = file name (browser cache, D64). *@
+@if (Model.PhotoPath is not null)
+{
+    <img src="@Url.Action("Photo", new { id = Model.Id, v = Model.PhotoPath })" alt="@Model.Name fotoğrafı"
+         class="img-thumbnail mb-3 d-block" style="max-width: 320px;" />
+}
+
+<dl class="row">
+    <dt class="col-sm-3">Sahip</dt>
+    <dd class="col-sm-9">@Model.OwnerName (@Model.OwnerEmail)</dd>
+
+    <dt class="col-sm-3">Tür</dt>
+    <dd class="col-sm-9">@Model.Species?.GetDisplayName()</dd>
+
+    <dt class="col-sm-3">Irk</dt>
+    <dd class="col-sm-9">@(string.IsNullOrEmpty(Model.Breed) ? "—" : Model.Breed)</dd>
+
+    <dt class="col-sm-3">Doğum tarihi</dt>
+    <dd class="col-sm-9">@Model.BirthDate?.ToString("d")</dd>
+
+    <dt class="col-sm-3">Kilo</dt>
+    <dd class="col-sm-9">@Model.WeightKg?.ToString("0.##") kg</dd>
+</dl>
+
+<a asp-action="Index" class="btn btn-link px-0">← Hayvanlar</a>

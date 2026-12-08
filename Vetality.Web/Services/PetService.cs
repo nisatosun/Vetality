@@ -129,12 +129,35 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment) : IPet
         return ServiceResult.Success();
     }
 
-    public async Task<PetPhoto?> GetPhotoAsync(string ownerId, int id)
-    {
-        var fileName = await db.Pets
+    public async Task<PetPhoto?> GetPhotoAsync(string ownerId, int id) =>
+        ToPhoto(await db.Pets
             .Where(p => p.Id == id && p.OwnerId == ownerId)
             .Select(p => p.PhotoPath)
-            .SingleOrDefaultAsync();
+            .SingleOrDefaultAsync());
+
+    // ---------- Admin only (D66): no ownership check ----------
+
+    public Task<List<Pet>> GetAllForAdminAsync() =>
+        db.Pets.AsNoTracking()
+            .Include(p => p.Owner)
+            .OrderBy(p => p.Owner.FirstName).ThenBy(p => p.Owner.LastName).ThenBy(p => p.Name)
+            .ToListAsync();
+
+    public Task<Pet?> GetByIdForAdminAsync(int id) =>
+        db.Pets.AsNoTracking()
+            .Include(p => p.Owner)
+            .SingleOrDefaultAsync(p => p.Id == id);
+
+    public async Task<PetPhoto?> GetPhotoForAdminAsync(int id) =>
+        ToPhoto(await db.Pets
+            .Where(p => p.Id == id)
+            .Select(p => p.PhotoPath)
+            .SingleOrDefaultAsync());
+
+    // Shared by the member and Admin photo methods: file name → full path + MIME type.
+    // null when there is no photo or the file is missing on disk.
+    private PetPhoto? ToPhoto(string? fileName)
+    {
         if (fileName is null)
             return null;
 
