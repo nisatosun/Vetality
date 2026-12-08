@@ -5,9 +5,9 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 04 – Hizmet ve veteriner işlemleri (05.12.2026)
-- **Sıradaki oturum:** 05 – Hayvan ve aşı işlemleri (5–6 Ara)
-- **Sıradaki ilk iş:** Oturum 04'ün kapanış commit'ini #19 olarak commit günlüğüne işle (`git log`); ardından Oturum 05 planı: sahiplik kontrollü hayvan CRUD (F7, F8, S8). Kilo alanı ücretle aynı çözümü kullanır (D54, D63).
+- **Son tamamlanan oturum:** 05 – Hayvan ve aşı işlemleri (08.12.2026)
+- **Sıradaki oturum:** 06 – Randevu sistemi
+- **Sıradaki ilk iş:** Oturum 05'in kapanış commit'ini #26 olarak commit günlüğüne işle (`git log`); ardından randevu sisteminin açık kararları (eş zamanlı istek dahil).
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
@@ -17,7 +17,7 @@
 | 02 | Veritabanı ve EF Core: Npgsql, User Secrets, entity'ler, Fluent API, ilk migration, ER diyagramı | S10, R2 (ER) | 30 Kas | ✅ |
 | 03 | Identity ve roller: ApplicationUser, 3 rol, admin seed, kayıt/giriş, politikalar, rol bazlı menü, admin paneli iskeleti, demo kullanıcılar; **sonunda 20 dk erken MCP "whoami" denemesi (D33)** | S4, S5, S6, S7, F7 | 2 Ara | ✅ (3 Ara) |
 | 04 | Hizmet ve veteriner işlemleri: klinik bilgisi + çalışma saatleri, hizmet CRUD, veteriner CRUD, uzmanlık, hizmet atama, müsaitlik | F1–F6, S2, S3 | 3–4 Ara | ✅ (5 Ara) |
-| 05 | Hayvan ve aşı işlemleri: sahiplik kontrollü hayvan CRUD, fotoğraf, aşı CRUD | F7–F9, S2, S3, S8 | 5–6 Ara | ⏳ |
+| 05 | Hayvan ve aşı işlemleri: sahiplik kontrollü hayvan CRUD, fotoğraf, aşı CRUD | F7–F9, S2, S3, S8 | 5–6 Ara | ✅ (8 Ara) |
 | 06 | Randevu sistemi: uygun saat, çakışma, snapshot, onay/red/iptal/tamamla, muayene notu, jQuery formu | F6, F10–F14, S2, S3, S8 | 7–9 Ara | ⏳ |
 | 07 | REST API ve LINQ: DTO, filtreler, rapor ucu, HTTP kodları, `.http` testleri | F15–F17, S9 | 10 Ara | ⏳ |
 | 08 | MCP: token yetkisi, 3+ araç, MCP Inspector testi | F18–F20 | 11–12 Ara | ⏳ |
@@ -38,24 +38,24 @@
 | S5 | Kayıt sayfası | 03 | ✅ (`/Account/Register`, yalnızca Uye rolü, tek transaction) |
 | S6 | 3 rol + rol bazlı yetkilendirme | 03 | 🔄 (3 rol seed, `Roles` sabitleri, `[Authorize(Roles)]`, role göre menü, AccessDenied; Oturum 04 yönetim ekranları yalnızca Admin'e açık; Veteriner'e özgü yetkiler 06 — D59) |
 | S7 | Admin: b241200044@sakarya.edu.tr / sau | 03 | ✅ (her ortamda seed, `sau` ile giriş test edildi) |
-| S4 | Admin paneli | 03, 04, 09 | 🔄 (panelden klinik, uzmanlık, hizmet ve hekim ekranlarına bağlantılar; dashboard tasarımı 09) |
+| S4 | Admin paneli | 03, 04, 09 | 🔄 (panelden klinik, uzmanlık, hizmet, hekim ve hayvanlar ekranlarına bağlantılar; dashboard tasarımı 09) |
 | F1 | Klinik bilgisi + çalışma saatleri | 04 | ✅ (`/Admin/Clinic`: bilgiler + 7 günlük çalışma saatleri) |
 | F2 | Hizmet + süre + ücret | 04 | ✅ (süre, ücret; randevusu olan hizmet pasif olur) |
 | F3 | Veteriner tanımlama | 04 | ✅ (hesap + rol + hekim kaydı tek transaction) |
 | F4 | Uzmanlık alanları | 04 | ✅ (seed + CRUD, hekime atama) |
 | F5 | Verebildiği hizmetler | 04 | ✅ (hekim formunda atama, D61) |
 | F6 | Müsaitlik; randevu yalnızca bu aralıkta | 04, 06 | 🔄 (müsaitlik tanımlama ✅; randevunun yalnızca bu aralıkta alınması 06) |
-| F7 | Üyelik + birden fazla hayvan | 03, 05 | 🔄 (üyelik ✅; hayvanlar 05) |
-| F8 | Tür, ırk, doğum tarihi, kilo, fotoğraf | 05 | ⏳ |
-| F9 | Aşı kaydı (ad, tarih, sonraki doz) | 05 | ⏳ |
+| F7 | Üyelik + birden fazla hayvan | 03, 05 | ✅ (üye kendi hayvanlarını ekler, listeler, düzenler, siler) |
+| F8 | Tür, ırk, doğum tarihi, kilo, fotoğraf | 05 | ✅ (fotoğraf dahil: JPEG/PNG, 2 MB, imza kontrolü — D64) |
+| F9 | Aşı kaydı (ad, tarih, sonraki doz) | 05, 06 | ✅ (Admin girer, üye görüntüler; Veteriner girişi 06'da — D65) |
 | F11 | Randevu: hayvan + hizmet + hekim seçimi | 06 | ⏳ |
 | F12 | Müsaitlik + çakışma, süre dahil, uyarı | 06 | ⏳ |
 | F13 | Randevu detayları saklanır | 06 | ⏳ |
 | F14 | Bekliyor → Admin/Vet onay-red | 06 | ⏳ |
 | F10 | Muayene notu | 06 | ⏳ |
-| S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | 🔄 (Hizmet ✅, Veteriner ✅; Hayvan ve Aşı 05, Randevu 06) |
-| S3 | İstemci + sunucu validation | 04–06 | 🔄 (kayıt/giriş ve Oturum 04 formlarının tümünde istemci + sunucu, Türkçe mesajlar; kalan formlar 05–06) |
-| S8 | ID değiştirerek erişim engeli | 05–08, 10 | ⏳ |
+| S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | 🔄 (Hizmet ✅, Veteriner ✅, Hayvan ✅, Aşı ✅; Randevu 06) |
+| S3 | İstemci + sunucu validation | 04–06 | 🔄 (kayıt/giriş, Oturum 04 ve Oturum 05 formlarının (hayvan, fotoğraf, aşı) tümünde istemci + sunucu, Türkçe mesajlar; randevu formları 06) |
+| S8 | ID değiştirerek erişim engeli | 05–08, 10 | 🔄 (hayvan, aşı ve fotoğraf ✅: başkasının kaydı 404, üye Admin sayfalarında AccessDenied; randevu 06, API 07, MCP 08) |
 | F15 | REST API ile DB iletişimi | 07 | ⏳ |
 | F16 / S9 | API'de LINQ filtreleme | 07 | ⏳ |
 | F17 | DTO + doğru HTTP kodları | 07 | ⏳ |
@@ -64,7 +64,7 @@
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | 🔄 (token şeması + 401 + token → doğru kullanıcı doğrulandı (03); token üretme ekranı ve veri araçları 08) |
 | S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
 | R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md) |
-| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (6/10 gün: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara) |
+| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (7/10 gün: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara, 8 Ara) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
 | T3 | Yüz yüze sunum; açıklanamayan kod puan almaz | 12 (sürekli) | ⏳ |
@@ -192,6 +192,26 @@
 - Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
 - Sıradaki ilk iş: #19'u commit günlüğüne işle; Oturum 05 – hayvan ve aşı işlemleri.
 
+### Oturum 05 – Hayvan ve aşı işlemleri (08.12.2026)
+- Yapılanlar:
+  - **Adım 1:** Üye hayvan listesi, ekleme, detay ve düzenleme; sahiplik kontrolü `PetService`'te, başkasının hayvanı 404 (F7, F8, S8). Tür adları `[Display]` + `GetDisplayName()` (D68); "bugün" `Services/ClinicClock.Today` (Europe/Istanbul, D67).
+  - **Adım 2:** Hayvan silme: randevusu varsa engelleniyor, aşılar cascade, fotoğraf dosyası kayıttan sonra siliniyor (S2, D20, D69).
+  - **Adım 3:** Fotoğraf yükleme/değiştirme/kaldırma: JPEG/PNG, 2 MB, imza kontrolü, `Guid` adı, `App_Data/uploads` + sahiplik kontrollü `Photo` aksiyonu (F8, D64). `.gitignore` yeni klasöre göre güncellendi.
+  - **Adım 4:** Yönetim paneli "Hayvanlar": tüm hayvanları sahipleriyle listeleme ve salt okunur detay, Admin fotoğraf aksiyonu (S4, D66). Eşleme `PetViewModel.FromEntity`'ye taşındı (D70).
+  - **Adım 5:** Aşı kayıtları: Admin ekler/düzenler/siler, üye kendi hayvanının aşılarını görür (F9, S2, D65, D67).
+  - **Adım 6:** Development demo verisi: Ayşe'ye Pamuk ve Karabaş, Mehmet'e Boncuk ve Fındık; aşılar bugüne göre tarihleniyor (D28, D62).
+  - **Adım 7:** S8 ve validation taraması; dokümanlar (D9 güncellemesi, D70, ARCHITECTURE §2/§3/§4/§5.9).
+- Eklenen / değişen dosyalar: `.gitignore`, `Program.cs`; `Services/` (`ClinicClock`, `IPetService`, `PetService`, `IVaccinationService`, `VaccinationService` yeni); `Models/Enums/{Species,EnumExtensions}.cs`; `ViewModels/Pets/{PetViewModel,VaccinationViewModel}.cs` (yeni); `Controllers/PetsController.cs` (yeni); `Views/Pets/{Index,Form,Details}.cshtml`, `Views/Shared/_Vaccinations.cshtml` (yeni); `Views/Shared/_LoginPartial.cshtml`, `Views/_ViewImports.cshtml`; `Areas/Admin/Controllers/{Pets,Vaccinations}Controller.cs` (yeni); `Areas/Admin/Views/{Pets/Index,Pets/Details,Vaccinations/Form}.cshtml` (yeni); `Areas/Admin/Views/{Dashboard/Index,_ViewImports}.cshtml`; `Data/Seed/DemoDataSeeder.cs`; `docs/{DECISIONS,ARCHITECTURE,PROJECT_STATUS}.md`. Yeni migration ve paket yok.
+- Alınan teknik kararlar: D64–D70 (DECISIONS.md); D9'a klasör güncellemesi.
+- Test sonuçları (gerçek uygulama + PostgreSQL, tarayıcı testleri headless Chrome):
+  - `dotnet build` her adımda 0 uyarı / 0 hata.
+  - **S8:** Ayşe → Boncuk/Fındık, Mehmet → Pamuk/Karabaş ve olmayan Id için Details, Edit GET/POST, Delete, Photo, UploadPhoto, RemovePhoto: 35 denemenin hepsi **404** (fotoğraflı hayvanda da; geçici fotoğraflar sahiplerince yüklenip kaldırıldı). Ayşe → `/Admin/Pets`, Admin detay/fotoğraf, aşı Create/Edit GET+POST, Delete: 8 denemenin hepsi **AccessDenied**. Her denemeden önce ve sonra `Pets` + `Vaccinations` + uploads klasörü özeti aynı. Aşıyı başka hayvanın Id'siyle düzenleme → 404.
+  - **Validation (S3):** hayvan ekle/düzenle (ad boş, doğum tarihi yarın, kilo 0 / 1000 / üç ondalık) ve aşı ekle/düzenle (ad boş, yapılış tarihi yarın) tarayıcıda gönderilmiyor, Türkçe mesaj; aynı değerler curl ile sunucuda reddediliyor, veri değişmiyor. Sunucuda ayrıca listede olmayan tür, "sonraki doz ≤ yapılış", `.png` adlı metin dosyası, 2 MB + 1 bayt ve boş dosya reddediliyor. Fotoğraf girişinde `accept="image/jpeg,image/png"`.
+  - Panel "Hayvanlar" bağlantısı `/Admin/Pets`'i açıyor (4 hayvan).
+  - Temizlik: testlerden sonra Pets 4, Vaccinations 6, fotoğraflı hayvan 0, kullanıcı 7; uploads klasörü boş.
+- Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
+- Sıradaki ilk iş: #26'yı commit günlüğüne işle; Oturum 06 – randevu sistemi açık kararları.
+
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
 - Yapılanlar:
@@ -213,7 +233,13 @@
 - Çevrilmemiş model binding mesajları mevcut formlarda görünmüyor; JSON gövdesiyle ilgili olanlar → Oturum 07.
 - Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa 405 döner (zararsız).
 - `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
-- **Oturum 06 için hatırlatmalar:** "şimdi" yardımcısı Kind=Unspecified döndürmeli (D42); pasif hekim hâlâ giriş yapabilir, Vet sayfalarının servisleri `IsActive` kontrol etmeli (S8).
+- **Oturum 06 için hatırlatmalar:** `ClinicClock`'a `Now` eklenecek, Kind=Unspecified döndürmeli (D42); pasif hekim hâlâ giriş yapabilir, Vet sayfalarının servisleri `IsActive` kontrol etmeli (S8); Veteriner'in aşı girişi D27 erişim kontrolüyle yapılacak (`VaccinationService`'te sahiplik/erişim kontrolü yok, çağıran yapar — D65).
+- Hayvan silmede randevu kontrolü ile silme arasına giren randevu → FK Restrict, kullanıcı 500 görür; 06'daki eş zamanlı istek kararıyla değerlendirilecek.
+- Kestrel'in 30 MB istek sınırını aşan dosyada Türkçe mesaj yerine hata sayfası görünür (2–30 MB arası servis mesajı verir).
+- Development'ta olmayan adrese POST 405 döner (`MapStaticAssets` yedek uç noktası); zararsız.
+- Doğum tarihi için alt sınır yok; "aşı tarihi ≥ doğum tarihi" kontrolü yok (PDF istemiyor, D67).
+- "Sonraki doz > yapılış tarihi" kuralı yalnızca sunucuda (D67, D45 emsali).
+- Demo hayvanlarında fotoğraf yok; README'de (Oturum 11, R2) "fotoğraf detay sayfasından elle yüklenir" notu.
 
 ## Commit günlüğü
 | # | Tarih | Commit mesajı | Oturum |
@@ -237,3 +263,9 @@
 | 17 | 04.12.2026 | `0a3a92d` Hekim müsaitlik aralıkları: ekleme, silme ve çakışma kontrolü (F6) | 04 |
 | 18 | 05.12.2026 | `686ca83` Development demo verisi: hizmetler, hekimler, atamalar ve müsaitlikler (D28, D62) | 04 |
 | 19 | 05.12.2026 | `e5053f0` Yönetim paneli bağlantıları, ücrette ondalık basamak kontrolü; Oturum 04 kapanışı (S3, S4, D63) | 04 |
+| 20 | 08.12.2026 | `8990007` Üye hayvan listesi, ekleme, detay ve düzenleme; sahiplik kontrolü serviste (F7, F8, S8, D64-D69) | 05 |
+| 21 | 08.12.2026 | `b4e3df2` Hayvan silme: randevusu olan hayvan silinemiyor, aşılar birlikte siliniyor (S2, D20, D69) | 05 |
+| 22 | 08.12.2026 | `14fefcd` Hayvan fotoğrafı: yükleme, değiştirme, kaldırma; imza kontrolü ve sahiplik kontrollü sunum (F8, D64) | 05 |
+| 23 | 08.12.2026 | `e45fe39` Yönetim paneli: tüm hayvanları listeleme ve salt okunur detay, Admin fotoğraf aksiyonu (S4, D66) | 05 |
+| 24 | 08.12.2026 | `203855a` Aşı kayıtları: Admin ekler, düzenler, siler; üye kendi hayvanının aşılarını görür (F9, S2, D65, D67) | 05 |
+| 25 | 08.12.2026 | `dacefe7` Development demo verisi: Ayşe ve Mehmet'e hayvanlar ve bugüne göre tarihlenen aşılar (D28, D62) | 05 |

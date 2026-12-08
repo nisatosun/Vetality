@@ -40,7 +40,8 @@ Vetality/
    ├─ Mcp/                  MCP araçları + token doğrulama
    ├─ Authorization/        Roles sabit sınıfı (D17), TurkishIdentityErrorDescriber, yardımcılar
    ├─ Views/
-   └─ wwwroot/              css, js, lib, uploads/ (git dışı)
+   ├─ App_Data/uploads/     hayvan fotoğrafları (git dışı, D64)
+   └─ wwwroot/              css, js, lib
 ```
 
 Migration komutu: `dotnet ef migrations add <Ad> --project Vetality.Web --output-dir Data/Migrations` (D18).
@@ -54,8 +55,8 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 | Hizmet CRUD (referanslıysa soft delete, D20) | ✅ | – | – |
 | Uzmanlık CRUD (seed + basit CRUD, D22) | ✅ | – | – |
 | Veteriner CRUD (hesap, uzmanlık, hizmet, müsaitlik; D21) | ✅ | – | – |
-| Evcil hayvan CRUD | Tümünü görür | Kendisiyle Bekliyor/Onaylandı/Tamamlandı randevusu olanları görür (D27) | Yalnızca kendi hayvanları |
-| Aşı kaydı CRUD | ✅ | ✅ (görebildiği hayvanlar, D27) | Görüntüler |
+| Evcil hayvan CRUD | Tümünü listeler ve detay görür, düzenlemez (D66) | Kendisiyle Bekliyor/Onaylandı/Tamamlandı randevusu olanları görür (D27) | Yalnızca kendi hayvanları |
+| Aşı kaydı CRUD | ✅ | 06'da (D27, D65) | Görüntüler |
 | Randevu oluşturma | – (D15) | – | ✅ (kendi hayvanına) |
 | Randevu düzenleme (hizmet/hekim/tarih) | – | – | ✅ (kendi, yalnızca Bekliyor; D19) |
 | Randevu kalıcı silme | ✅ (D19) | – | – |
@@ -78,7 +79,7 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 - **VeterinarianSpecialty**: VeterinarianId + SpecialtyId (M:N)
 - **VeterinarianServiceOffering**: VeterinarianId + ServiceId (M:N — hekimin verebildiği hizmetler; ad D41)
 - **VeterinarianAvailability**: Id, VeterinarianId, DayOfWeek, StartTime, EndTime (haftalık tekrar eden)
-- **Pet**: Id, OwnerId (FK → AspNetUsers), Name, Species (enum), Breed, BirthDate, WeightKg, PhotoPath?
+- **Pet**: Id, OwnerId (FK → AspNetUsers), Name, Species (enum), Breed, BirthDate, WeightKg, PhotoPath? (yalnızca dosya adı `<guid>.jpg/.png`; dosya `App_Data/uploads`'ta, D64)
 - **Vaccination**: Id, PetId, VaccineName, AdministeredDate, NextDoseDate?, VeterinarianId?, Notes
 - **Appointment**: Id, PetId, VeterinarianId, ServiceId, StartTime, EndTime, DurationMinutes*, Price*, Status, OwnerNote, RejectionReason, CreatedAt, DecidedAt
   (*snapshot: hizmet ücreti/süresi sonradan değişse de randevu ve ciro raporu bozulmaz)
@@ -97,7 +98,7 @@ Tarih/saat türleri (D29):
 | Pet.BirthDate, Vaccination tarihleri | `DateOnly` | `date` | Saatsiz tarih |
 | Müsaitlik / çalışma saatleri | `TimeOnly` | `time` | Haftalık tekrar eden saat |
 
-"Şimdi" sunucunun saat diliminden bağımsız olarak **Europe/Istanbul** üzerinden hesaplanır (tek bir yardımcı/servis).
+"Şimdi" sunucunun saat diliminden bağımsız olarak **Europe/Istanbul** üzerinden hesaplanır (tek bir yardımcı/servis: `Services/ClinicClock` — 05: `Today`, 06: `Now`; D67, D42).
 
 Silme davranışları (D20):
 | Varlık | Davranış |
@@ -163,6 +164,13 @@ Yalnızca ekle/sil. Gün geçerli olmalı, başlangıç < bitiş; aynı hekimin 
 
 ### 5.8 Ondalık basamak (D63)
 Ücret en fazla iki ondalık basamak alabilir; servis kontrol eder. Kilo (05) için de aynı kural geçerli.
+
+### 5.9 Hayvan ve aşı (D64–D69)
+- Sahiplik kontrolü `PetService`'te: üye metotları `ownerId` alır, başkasının hayvanı "bulunamadı" (404) olur; Admin için ayrı, yalnızca okuyan metotlar vardır (D66).
+- Fotoğraf: JPEG/PNG, en fazla 2 MB; tür dosyanın imzasından belirlenir, ad `Guid`; dosya `App_Data/uploads`'ta, yalnızca sahiplik kontrollü aksiyonla sunulur (D64).
+- Hayvan silme: randevusu varsa engellenir; aşılar cascade, fotoğraf dosyası kayıttan sonra silinir (D69).
+- Aşı: yalnızca Admin girer (Veteriner 06'da); servis aşının URL'deki hayvana ait olduğunu kontrol eder (D65).
+- Validation: tarihler gelecekte olamaz (`ClinicClock.Today`), kilo 0,01–999,99 ve iki ondalık; "sonraki doz > yapılış" yalnızca sunucuda (D67).
 
 ## 6. Identity ve seed
 - `--auth Individual` şablonu kullanılmaz; Identity, kendi `AccountController` + ViewModel'lerimizle eklenir (D30).
