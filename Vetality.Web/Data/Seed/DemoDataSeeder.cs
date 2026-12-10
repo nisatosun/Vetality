@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Models.Enums;
 using Vetality.Web.Services;
@@ -89,12 +90,53 @@ public static class DemoDataSeeder
         new("mehmet.kaya@example.com", "Fındık", Species.Rodent, "Hamster", new DateOnly(2024, 2, 10), 0.15m, [])
     ];
 
+    // ---------- Appointments (Session 06, D79) ----------
+    // Day: n-th working day of the veterinarian AFTER today (n > 0) or BEFORE today (n < 0); today is never used,
+    // so "start > now" holds at any hour. Times fit the veterinarian's windows on every one of their days:
+    // Zeynep weekdays 9–12 / 13–17 · Can Mon/Wed/Fri 10–18 · Deniz Tue/Thu 9–18, Sat 9–13.
+    private record DemoNote(string Diagnosis, string? Treatment, string? Notes);
+
+    private record DemoAppointment(
+        string OwnerEmail, string PetName, string VeterinarianEmail, string ServiceName,
+        int Day, int Hour, int Minute, AppointmentStatus Status,
+        string? OwnerNote = null, string? RejectionReason = null, DemoNote? Note = null);
+
+    private const string Ayse = "ayse.yilmaz@example.com", Mehmet = "mehmet.kaya@example.com";
+    private const string Zeynep = "zeynep.demir@example.com", Can = "can.arslan@example.com", Deniz = "deniz.sahin@example.com";
+
+    // Every status; two members; three veterinarians. D27 for the presentation: Zeynep sees Pamuk, but not
+    // Karabaş (only Rejected + Cancelled with her). Completed in three services for the revenue report (D25).
+    private static readonly DemoAppointment[] DemoAppointments =
+    [
+        // Future: through AppointmentService, as a member would book (D4).
+        new(Ayse, "Pamuk", Zeynep, "Muayene", 1, 10, 0, AppointmentStatus.Pending, OwnerNote: "Son günlerde iştahı az."),
+        new(Ayse, "Pamuk", Zeynep, "Tıraş ve Bakım", 2, 14, 0, AppointmentStatus.Approved),
+        new(Ayse, "Karabaş", Zeynep, "Muayene", 1, 14, 0, AppointmentStatus.Rejected,
+            RejectionReason: "Bu saat acil vakalar için ayrıldı, lütfen başka bir saat seçin."),
+        new(Ayse, "Karabaş", Zeynep, "Aşı", 3, 9, 0, AppointmentStatus.Cancelled),
+        new(Mehmet, "Boncuk", Deniz, "Muayene", 1, 10, 0, AppointmentStatus.Approved),
+        new(Mehmet, "Fındık", Deniz, "Muayene", 2, 11, 0, AppointmentStatus.Pending),
+        new(Ayse, "Karabaş", Can, "Kısırlaştırma", 1, 10, 0, AppointmentStatus.Pending),
+
+        // Past, Completed: written directly (the service refuses past times), following its rules (D79).
+        new(Ayse, "Pamuk", Zeynep, "Muayene", -3, 10, 0, AppointmentStatus.Completed,
+            Note: new("Dış kulak iltihabı (otitis externa)", "Kulak damlası, günde 2 kez, 7 gün", "Bir hafta sonra kontrol önerildi.")),
+        new(Ayse, "Karabaş", Can, "Diş Temizliği", -2, 14, 0, AppointmentStatus.Completed,
+            Note: new("Orta düzey diş taşı", "Ultrasonik diş temizliği yapıldı", null)),
+        new(Mehmet, "Boncuk", Deniz, "Aşı", -1, 10, 0, AppointmentStatus.Completed,
+            Note: new("Rutin aşı kontrolü, genel durum iyi", "Aşı uygulandı", null)),
+        new(Mehmet, "Fındık", Deniz, "Muayene", -2, 11, 0, AppointmentStatus.Completed,
+            Note: new("Tırnak uzaması", "Tırnaklar kesildi", "Kafes zemini için öneri verildi.")),
+        new(Ayse, "Pamuk", Zeynep, "Aşı", -1, 9, 0, AppointmentStatus.Completed)   // no note: entered live in the presentation
+    ];
+
     public static async Task SeedAsync(IServiceProvider services)
     {
         await SeedMembersAsync(services);
         await SeedServicesAsync(services);
         await SeedVeterinariansAsync(services);   // needs the services and specialties
-        await SeedPetsAsync(services);            // last: needs the members and veterinarians
+        await SeedPetsAsync(services);            // needs the members and veterinarians
+        await SeedAppointmentsAsync(services);    // last: needs pets, veterinarians and services
     }
 
     private static async Task SeedMembersAsync(IServiceProvider services)
@@ -214,6 +256,117 @@ public static class DemoDataSeeder
                 EnsureSucceeded(result, $"{demo.Name} – {vaccination.Name}");
             }
         }
+    }
+
+    private static async Task SeedAppointmentsAsync(IServiceProvider services)
+    {
+        var db = services.GetRequiredService<AppDbContext>();
+        if (await db.Appointments.AnyAsync())   // only if there are no appointments at all (D62, D79)
+            return;
+
+        var appointmentService = services.GetRequiredService<IAppointmentService>();
+        var today = ClinicClock.Today;   // read once: every date is relative to the same day
+
+        // Read-only lookups. Missing, renamed or inactive → that demo appointment is skipped (as pets without owner).
+        var openDays = (await db.ClinicWorkingHours.AsNoTracking()
+            .Where(h => !h.IsClosed).Select(h => h.DayOfWeek).ToListAsync()).ToHashSet();
+        var veterinarians = await db.Veterinarians.AsNoTracking()
+            .Include(v => v.User).Include(v => v.Availabilities)
+            .Where(v => v.IsActive).ToListAsync();
+        var clinicServices = await db.Services.AsNoTracking().Where(s => s.IsActive).ToListAsync();
+        var pets = await db.Pets.AsNoTracking().Include(p => p.Owner).ToListAsync();
+
+        // Past ones first and saved on their own: the service below uses the same DbContext, and its
+        // SaveChanges must not pick up entities added here.
+        var ordered = DemoAppointments.OrderBy(d => d.Status == AppointmentStatus.Completed ? 0 : 1);
+        foreach (var demo in ordered)
+        {
+            var pet = pets.FirstOrDefault(p => p.Owner.Email == demo.OwnerEmail && p.Name == demo.PetName);
+            var veterinarian = veterinarians.FirstOrDefault(v => v.User.Email == demo.VeterinarianEmail);
+            var service = clinicServices.FirstOrDefault(s => s.Name == demo.ServiceName);
+            if (pet is null || veterinarian is null || service is null)
+                continue;
+
+            // Working days = the veterinarian's availability days on which the clinic is open (Sunday is closed).
+            var days = veterinarian.Availabilities.Select(a => a.DayOfWeek).Where(openDays.Contains).ToHashSet();
+            if (days.Count == 0)
+                continue;
+
+            var start = FindWorkingDay(today, days, demo.Day).ToDateTime(new TimeOnly(demo.Hour, demo.Minute));
+            var label = $"{demo.PetName} – {demo.ServiceName} {start:dd.MM HH:mm}";
+
+            if (demo.Status == AppointmentStatus.Completed)
+            {
+                await AddCompletedAsync(db, demo, pet, veterinarian, service, start);
+                continue;
+            }
+
+            // Future: the member's booking path (rules 1–6, D71) and the status transitions of §5.2 (D4),
+            // so DecidedAt and the rejection reason are filled exactly as in the panels.
+            var created = await appointmentService.CreateAsync(
+                pet.OwnerId, pet.Id, service.Id, veterinarian.Id, start, demo.OwnerNote);
+            EnsureSucceeded(created, label);
+
+            ServiceResult? change = demo.Status switch
+            {
+                AppointmentStatus.Approved or AppointmentStatus.Rejected => await appointmentService
+                    .ChangeStatusByVeterinarianAsync(veterinarian.UserId, created.Value, demo.Status, demo.RejectionReason),
+                AppointmentStatus.Cancelled => await appointmentService.CancelByOwnerAsync(pet.OwnerId, created.Value),
+                _ => null   // Pending
+            };
+            if (change is not null)
+                EnsureSucceeded(change, label);
+        }
+    }
+
+    // A past Completed appointment as the service would have left it (D79): snapshot from the service (D10),
+    // EndTime = StartTime + duration, created and approved before it took place (UTC, D29).
+    // Saved immediately: SeedAppointmentsAsync orders the Completed ones first.
+    private static async Task AddCompletedAsync(
+        AppDbContext db, DemoAppointment demo, Pet pet, Veterinarian veterinarian, Service service, DateTime start)
+    {
+        var end = start.AddMinutes(service.DurationMinutes);
+        db.Appointments.Add(new Appointment
+        {
+            PetId = pet.Id,
+            VeterinarianId = veterinarian.Id,
+            ServiceId = service.Id,
+            StartTime = start,
+            EndTime = end,
+            DurationMinutes = service.DurationMinutes,
+            Price = service.Price,
+            Status = AppointmentStatus.Completed,
+            CreatedAt = ClinicClock.ToUtc(start.AddDays(-5)),
+            DecidedAt = ClinicClock.ToUtc(start.AddDays(-4)),
+            ExaminationNote = demo.Note is { } note
+                ? new ExaminationNote
+                {
+                    Diagnosis = note.Diagnosis,
+                    Treatment = note.Treatment,
+                    Notes = note.Notes,
+                    CreatedAt = ClinicClock.ToUtc(end)
+                }
+                : null
+        });
+        await db.SaveChangesAsync();
+    }
+
+    // n > 0: the n-th day AFTER today that is in "days"; n < 0: the n-th day BEFORE today. Today is never returned.
+    // Public only so the calculation can be checked for any weekday (test script, Session 06 Step 7).
+    public static DateOnly FindWorkingDay(DateOnly today, IReadOnlySet<DayOfWeek> days, int n)
+    {
+        if (n == 0 || days.Count == 0)
+            throw new ArgumentOutOfRangeException(nameof(n), "n sıfır olamaz ve en az bir çalışma günü gerekir.");
+
+        var step = Math.Sign(n);
+        var date = today;
+        for (var found = 0; found < Math.Abs(n);)
+        {
+            date = date.AddDays(step);
+            if (days.Contains(date.DayOfWeek))
+                found++;
+        }
+        return date;
     }
 
     private static void EnsureSucceeded(ServiceResult result, string record)

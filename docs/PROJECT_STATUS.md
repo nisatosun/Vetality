@@ -243,6 +243,7 @@
 - Doğum tarihi için alt sınır yok; "aşı tarihi ≥ doğum tarihi" kontrolü yok (PDF istemiyor, D67).
 - "Sonraki doz > yapılış tarihi" kuralı yalnızca sunucuda (D67, D45 emsali).
 - Demo hayvanlarında fotoğraf yok; README'de (Oturum 11, R2) "fotoğraf detay sayfasından elle yüklenir" notu.
+- **Oturum 11/12 için:** demo randevu tarihleri seed anındaki güne göre **bir kez** yazılır (D79); günler geçtikçe "gelecek" randevular geçmişte kalır. Sunumdan önce randevular silinir (komutu geliştirici çalıştırır: `docker exec vetality-postgres psql -U vetality -d vetality -c 'DELETE FROM "ExaminationNotes"; DELETE FROM "Appointments"'`) ve uygulama Development'ta yeniden başlatılır; seed randevuları bugüne göre yeniden oluşturur. README demo bölümüne de yazılacak (R2).
 
 ## Commit günlüğü
 | # | Tarih | Commit mesajı | Oturum |

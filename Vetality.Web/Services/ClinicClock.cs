@@ -16,4 +16,9 @@ public static class ClinicClock
     // A UTC audit time (CreatedAt, DecidedAt — timestamptz, D29) shown as clinic time.
     public static DateTime ToClinicTime(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Istanbul);
+
+    // The reverse: a clinic time → UTC, for audit times of records written with a past date
+    // (demo Completed appointments, D79).
+    public static DateTime ToUtc(DateTime clinicTime) =>
+        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(clinicTime, DateTimeKind.Unspecified), Istanbul);
 }
