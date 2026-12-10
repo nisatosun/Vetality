@@ -223,7 +223,7 @@
 
 ## Bilinen sorunlar / açık sorular
 - API CSRF koruması ve 401 davranışı → Oturum 07.
-- Eş zamanlı randevu isteği (aynı slot): karar verildi (D71, serializable transaction); uygulama ve eş zamanlı istek testi Oturum 06, Adım 1 ve 8.
+- Eş zamanlı randevu isteği (D71): oluşturmada uygulandı ve test edildi (Oturum 06, Adım 1); düzenleme (Adım 2) aynı metodu kullanacak.
 - `http` profiliyle çalışırken `HttpsRedirectionMiddleware: Failed to determine the https port for redirect` uyarısı (zararsız; HTTPS portu yok). MCP istemcilerinin HTTP/HTTPS ihtiyacıyla birlikte → **Oturum 08**'de değerlendirilecek.
 - `itsm-postgres` (başka proje) Docker Desktop yeniden başlatılınca otomatik başlamıyor (restart politikası yok). Vetality'yi etkilemez; o projede çalışırken elle başlatılmalı.
 - Şablondan gelen dosyalar CRLF satır sonu kullanıyor: `sed` ile `$` içeren kalıplar eşleşmiyor (Oturum 02, Adım 4'te yaşandı). Bu dosyalarda düzenleme Edit aracıyla yapılmalı. Git repoda LF saklıyor; zararsız.
@@ -234,7 +234,6 @@
 - Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa 405 döner (zararsız).
 - `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
 - **Oturum 06 için hatırlatmalar:** `ClinicClock`'a `Now` eklenecek, Kind=Unspecified döndürmeli (D42); pasif hekim hâlâ giriş yapabilir, Vet sayfalarının servisleri `IsActive` kontrol etmeli (S8); Veteriner'in aşı girişi D27 erişim kontrolüyle yapılacak (`VaccinationService`'te sahiplik/erişim kontrolü yok, çağıran yapar — D65).
-- Hayvan silmede randevu kontrolü ile silme arasına giren randevu: karar verildi (D71, `23503` → Conflict, D69 mesajı); `PetService.DeleteAsync`'e Oturum 06'da uygulanacak.
 - Kestrel'in 30 MB istek sınırını aşan dosyada Türkçe mesaj yerine hata sayfası görünür (2–30 MB arası servis mesajı verir).
 - Development'ta olmayan adrese POST 405 döner (`MapStaticAssets` yedek uç noktası); zararsız.
 - Doğum tarihi için alt sınır yok; "aşı tarihi ≥ doğum tarihi" kontrolü yok (PDF istemiyor, D67).

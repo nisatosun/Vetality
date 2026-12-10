@@ -1,0 +1,81 @@
+@model Vetality.Web.ViewModels.Appointments.AppointmentCreateViewModel
+@{
+    ViewData["Title"] = "Yeni Randevu";
+
+    // Same "today" as the server (ClinicClock, D67); yyyy-MM-dd like the date input.
+    var today = Vetality.Web.Services.ClinicClock.Today.ToString("yyyy-MM-dd");
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+
+@if (Model.Pets.Count == 0)
+{
+    <div class="alert alert-info">Randevu alabilmek için önce <a asp-controller="Pets" asp-action="Create">bir hayvan ekleyin</a>.</div>
+}
+
+@* data-* addresses and selected values are read by appointment-create.js (D72). *@
+<form method="post" id="appointment-form"
+      data-veterinarians-url="@Url.Action("Veterinarians")"
+      data-slots-url="@Url.Action("Slots")">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="PetId" class="form-label"></label>
+        <select asp-for="PetId" asp-items="Model.Pets" class="form-select">
+            <option value="">Seçin</option>
+        </select>
+        <span asp-validation-for="PetId" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ServiceId" class="form-label"></label>
+        <select asp-for="ServiceId" asp-items="Model.Services" class="form-select">
+            <option value="">Seçin</option>
+        </select>
+        <span asp-validation-for="ServiceId" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="VeterinarianId" class="form-label"></label>
+        <select asp-for="VeterinarianId" class="form-select" data-selected="@Model.VeterinarianId">
+            <option value="">Önce hizmet seçin</option>
+        </select>
+        <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Date" class="form-label"></label>
+            @* type="date" must be written (DateOnly renders as text). min: compared as yyyy-MM-dd text (D67). *@
+            <input asp-for="Date" type="date" class="form-control" min="@today" data-msg-min="Geçmiş bir tarihe randevu alınamaz." />
+            <span asp-validation-for="Date" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label asp-for="Time" class="form-label"></label>
+            <select asp-for="Time" class="form-select" data-selected="@Model.Time?.ToString("HH:mm")">
+                <option value="">Önce hekim ve tarih seçin</option>
+            </select>
+            <span asp-validation-for="Time" class="text-danger small"></span>
+            <div id="slot-message" class="form-text"></div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="OwnerNote" class="form-label"></label>
+        <textarea asp-for="OwnerNote" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="OwnerNote" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Randevu talep et</button>
+    <a asp-controller="Pets" asp-action="Index" class="btn btn-link">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/appointment-create.js" asp-append-version="true"></script>
+}

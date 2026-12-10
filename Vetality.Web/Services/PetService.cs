@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Vetality.Web.Data;
 using Vetality.Web.Models.Entities;
 
@@ -61,11 +62,21 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment) : IPet
 
         // Any status counts: appointment history is a medical record (D20).
         if (await db.Appointments.AnyAsync(a => a.PetId == id))
-            return ServiceResult.Failure(ServiceErrorType.Conflict, "Bu hayvanın randevu kayıtları olduğu için silinemez.");
+            return HasAppointments();
 
         // The database deletes the vaccinations (ON DELETE CASCADE), no need to load them.
         db.Pets.Remove(pet);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        // An appointment was booked between the check above and this DELETE: the Restrict FK
+        // refuses it (23503) → same message as the check (D71, D69).
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            db.ChangeTracker.Clear();
+            return HasAppointments();
+        }
 
         // After SaveChanges: if the delete had failed, the record would still need its file (D64, D69).
         TryDeleteFile(pet.PhotoPath);
@@ -193,6 +204,9 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment) : IPet
     }
 
     // A file that cannot be deleted does not make the operation fail (D64): at worst an unused file remains.
+    private static ServiceResult HasAppointments() =>
+        ServiceResult.Failure(ServiceErrorType.Conflict, "Bu hayvanın randevu kayıtları olduğu için silinemez.");
+
     private void TryDeleteFile(string? fileName)
     {
         if (fileName is null)
