@@ -14,7 +14,8 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
-@* No pet link yet: the veterinarian's pet page comes in Step 6 (D27). *@
+@* Pet name → the veterinarian's pet page (D27, D77). *@
+@{ ViewData["PetLinkArea"] = "Vet"; }
 <partial name="_AppointmentDetails" model="Model" />
 
 @* Only the transitions §5.2 allows this veterinarian now (CanVeterinarianChangeTo). POST + antiforgery. No delete (D19). *@

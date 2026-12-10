@@ -369,6 +369,13 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
             .Include(a => a.Pet).ThenInclude(p => p.Owner)
             .SingleOrDefaultAsync(a => a.Id == id);
 
+    public Task<List<Appointment>> GetForPetByVeterinarianAsync(string userId, int petId) =>
+        WithDetails(OwnForVeterinarian(userId))
+            .Include(a => a.Pet).ThenInclude(p => p.Owner)   // FromEntity reads it; the pet page does not show it
+            .Where(a => a.PetId == petId)
+            .OrderByDescending(a => a.StartTime)
+            .ToListAsync();
+
     public bool CanVeterinarianChangeTo(Appointment appointment, AppointmentStatus newStatus) =>
         CheckTransition(appointment, newStatus, Actor.Veterinarian) is null;
 

@@ -45,7 +45,31 @@ public interface IPetService
 
     // null → not found or no photo.
     Task<PetPhoto?> GetPhotoForAdminAsync(int id);
+
+    // ---------- Veterinarian panel (D27, D76, D77) ----------
+    // A veterinarian sees a pet only while they are active and has a Pending, Approved or Completed
+    // appointment with it (D27, D80a). Otherwise the pet is "not found" (D14, S8): same for every method.
+    // userId comes from the signed-in user (controller), never from a form.
+
+    // With the vaccinations (D77); null → not visible to this veterinarian.
+    Task<VeterinarianPetAccess?> GetByIdForVeterinarianAsync(string userId, int id);
+
+    // null → not visible, or no photo.
+    Task<PetPhoto?> GetPhotoForVeterinarianAsync(string userId, int id);
+
+    // D27 + D76: only a record of this pet entered for this veterinarian; null otherwise (edit form).
+    Task<Vaccination?> GetOwnVaccinationForVeterinarianAsync(string userId, int petId, int id);
+
+    // The veterinarian (D76) and the pet always come from the signed-in user and the URL, never from the form.
+    // The vaccination rules (D67) are IVaccinationService's, unchanged (D4).
+    Task<ServiceResult> AddVaccinationByVeterinarianAsync(string userId, int petId, Vaccination vaccination);
+    Task<ServiceResult> UpdateVaccinationByVeterinarianAsync(string userId, int petId, int id, Vaccination updated);
+    Task<ServiceResult> DeleteVaccinationByVeterinarianAsync(string userId, int petId, int id);
 }
+
+// The pet a veterinarian may see + who is asking: VeterinarianId marks their own vaccinations (D76),
+// VeterinarianName is shown on the vaccination form instead of a choice.
+public record VeterinarianPetAccess(Pet Pet, int VeterinarianId, string VeterinarianName);
 
 // A photo to send to the browser: full path on disk + MIME type (for PhysicalFile).
 public record PetPhoto(string FilePath, string ContentType);

@@ -4,7 +4,7 @@ using Vetality.Web.Models.Entities;
 
 namespace Vetality.Web.ViewModels.Pets;
 
-// Vaccination table row and Admin create/edit form (F9). Limits: D67.
+// Vaccination table row and the Admin / Veterinarian create/edit form (F9). Limits: D67.
 // No PetId: the pet comes from the URL (petId), never from the form.
 public class VaccinationViewModel
 {
@@ -35,6 +35,21 @@ public class VaccinationViewModel
     // Display only.
     [BindNever]
     public string? VeterinarianName { get; set; }
+
+    // Table row buttons: Admin → every row; Veterinarian → only their own records (D76); member → none.
+    [BindNever]
+    public bool CanEdit { get; set; }
+
+    // Form → entity, after ModelState.IsValid ([Required] guarantees AdministeredDate).
+    // Id and PetId are not copied: the service takes them from the URL.
+    public Vaccination ToEntity() => new()
+    {
+        VaccineName = VaccineName,
+        AdministeredDate = AdministeredDate!.Value,
+        NextDoseDate = NextDoseDate,
+        VeterinarianId = VeterinarianId,
+        Notes = Notes
+    };
 
     // Veterinarian name is filled when the query loaded Veterinarian.User (PetService details).
     public static VaccinationViewModel FromEntity(Vaccination vaccination) => new()

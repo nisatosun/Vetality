@@ -10,7 +10,9 @@ namespace Vetality.Web.Areas.Admin.Controllers;
 
 // Vaccination CRUD (F9, S2), entered by Admin from the pet's details page (D6, D65).
 // Addresses: /Admin/Vaccinations/Create?petId=10, /Admin/Vaccinations/Edit/5?petId=10, Delete/5?petId=10.
-// Create and Edit share the same view (Form.cshtml). After success → back to the pet's details.
+// [FromQuery]/[FromRoute]: by default a form field (e.g. PetId=31 in the body) would win over the
+// address; these attributes make petId and id come from the URL only (S8, overposting).
+// Create and Edit share the same view (Views/Shared/VaccinationForm.cshtml, also used by the Veterinarian panel). After success → back to the pet's details.
 [Area("Admin")]
 [Authorize(Roles = Roles.Admin)]
 public class VaccinationsController(
@@ -19,20 +21,20 @@ public class VaccinationsController(
     IVeterinarianService veterinarianService) : Controller
 {
     [HttpGet]
-    public Task<IActionResult> Create(int petId) => FormAsync(petId, new VaccinationViewModel());
+    public Task<IActionResult> Create([FromQuery] int petId) => FormAsync(petId, new VaccinationViewModel());
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(int petId, VaccinationViewModel model)
+    public async Task<IActionResult> Create([FromQuery] int petId, VaccinationViewModel model)
     {
         if (!ModelState.IsValid)
             return await FormAsync(petId, model);
 
-        return await FormResultAsync(petId, await vaccinationService.CreateAsync(petId, ToEntity(model)), model);
+        return await FormResultAsync(petId, await vaccinationService.CreateAsync(petId, model.ToEntity()), model);
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int petId, int id)
+    public async Task<IActionResult> Edit([FromQuery] int petId, [FromRoute] int id)
     {
         var vaccination = await vaccinationService.GetByIdAsync(petId, id);
         return vaccination is null ? NotFound() : await FormAsync(petId, VaccinationViewModel.FromEntity(vaccination));
@@ -40,17 +42,17 @@ public class VaccinationsController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int petId, int id, VaccinationViewModel model)
+    public async Task<IActionResult> Edit([FromQuery] int petId, [FromRoute] int id, VaccinationViewModel model)
     {
         if (!ModelState.IsValid)
             return await FormAsync(petId, model);
 
-        return await FormResultAsync(petId, await vaccinationService.UpdateAsync(petId, id, ToEntity(model)), model);
+        return await FormResultAsync(petId, await vaccinationService.UpdateAsync(petId, id, model.ToEntity()), model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int petId, int id)
+    public async Task<IActionResult> Delete([FromQuery] int petId, [FromRoute] int id)
     {
         var result = await vaccinationService.DeleteAsync(petId, id);
         return result.Succeeded ? PetDetails(petId) : NotFound();
@@ -71,7 +73,7 @@ public class VaccinationsController(
             .Select(v => new SelectListItem(
                 $"{v.User.FirstName} {v.User.LastName}{(v.IsActive ? "" : " (pasif)")}", v.Id.ToString()))
             .ToList();
-        return View("Form", model);
+        return View("VaccinationForm", model);
     }
 
     // Service result → HTTP (D51): NotFound → 404, other errors → back to the form.
@@ -89,15 +91,4 @@ public class VaccinationsController(
     }
 
     private IActionResult PetDetails(int petId) => RedirectToAction("Details", "Pets", new { id = petId });
-
-    // Called only after ModelState.IsValid: [Required] guarantees AdministeredDate is not null.
-    // Id and PetId are not copied: the service takes them from the URL.
-    private static Vaccination ToEntity(VaccinationViewModel model) => new()
-    {
-        VaccineName = model.VaccineName,
-        AdministeredDate = model.AdministeredDate!.Value,
-        NextDoseDate = model.NextDoseDate,
-        VeterinarianId = model.VeterinarianId,
-        Notes = model.Notes
-    };
 }

@@ -60,6 +60,10 @@ public interface IAppointmentService
 
     Task<List<Appointment>> GetAllForVeterinarianAsync(string userId);
     Task<Appointment?> GetByIdForVeterinarianAsync(string userId, int id);
+
+    // The pet page (D77): this pet's appointments with THIS veterinarian only (any status), with their notes.
+    // Other veterinarians' appointments and notes are never included. Empty for an inactive veterinarian (D80a).
+    Task<List<Appointment>> GetForPetByVeterinarianAsync(string userId, int petId);
     Task<ServiceResult> ChangeStatusByVeterinarianAsync(string userId, int id, AppointmentStatus newStatus, string? rejectionReason);
     bool CanVeterinarianChangeTo(Appointment appointment, AppointmentStatus newStatus);
 

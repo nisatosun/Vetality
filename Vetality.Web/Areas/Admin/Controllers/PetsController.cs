@@ -24,7 +24,13 @@ public class PetsController(IPetService petService) : Controller
     public async Task<IActionResult> Details(int id)
     {
         var pet = await petService.GetByIdForAdminAsync(id);
-        return pet is null ? NotFound() : View(PetViewModel.FromEntity(pet));
+        if (pet is null)
+            return NotFound();
+
+        // Admin edits every vaccination record (D65).
+        var model = PetViewModel.FromEntity(pet);
+        model.Vaccinations.ForEach(v => v.CanEdit = true);
+        return View(model);
     }
 
     // Photos are outside wwwroot (D64); the "v" query value is only for the browser cache.

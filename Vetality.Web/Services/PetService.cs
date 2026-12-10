@@ -2,11 +2,16 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Vetality.Web.Data;
 using Vetality.Web.Models.Entities;
+using Vetality.Web.Models.Enums;
 
 namespace Vetality.Web.Services;
 
-public class PetService(AppDbContext db, IWebHostEnvironment environment) : IPetService
+public class PetService(AppDbContext db, IWebHostEnvironment environment, IVaccinationService vaccinationService) : IPetService
 {
+    // D27: a Rejected or Cancelled appointment does not open the pet's record.
+    private static readonly AppointmentStatus[] VisibleStatuses =
+        [AppointmentStatus.Pending, AppointmentStatus.Approved, AppointmentStatus.Completed];
+
     private const long MaxPhotoBytes = 2 * 1024 * 1024;   // 2 MB (D64)
 
     // Outside wwwroot, so a photo is only reachable through the ownership-checked Photo action (D64, S8).
@@ -172,6 +177,81 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment) : IPet
             .Where(p => p.Id == id)
             .Select(p => p.PhotoPath)
             .SingleOrDefaultAsync());
+
+    // ---------- Veterinarian panel (D27, D76) ----------
+
+    // The one D27 check used by every Veterinarian method: the signed-in user's veterinarian profile,
+    // only if it is active (D80a) and has a visible appointment with this pet. null → "not found".
+    private Task<VeterinarianRef?> GetVeterinarianWithAccessAsync(string userId, int petId) =>
+        db.Veterinarians
+            .Where(v => v.UserId == userId && v.IsActive
+                && v.Appointments.Any(a => a.PetId == petId && VisibleStatuses.Contains(a.Status)))
+            .Select(v => new VeterinarianRef(v.Id, v.User.FirstName + " " + v.User.LastName))
+            .SingleOrDefaultAsync();
+
+    private sealed record VeterinarianRef(int Id, string Name);
+
+    public async Task<VeterinarianPetAccess?> GetByIdForVeterinarianAsync(string userId, int id)
+    {
+        var veterinarian = await GetVeterinarianWithAccessAsync(userId, id);
+        if (veterinarian is null)
+            return null;
+
+        // No Owner: the pet page shows no owner details (D77, D84).
+        var pet = await WithVaccinations(db.Pets.AsNoTracking()).SingleOrDefaultAsync(p => p.Id == id);
+        return pet is null ? null : new VeterinarianPetAccess(pet, veterinarian.Id, veterinarian.Name);
+    }
+
+    public async Task<PetPhoto?> GetPhotoForVeterinarianAsync(string userId, int id) =>
+        await GetVeterinarianWithAccessAsync(userId, id) is null ? null : await GetPhotoForAdminAsync(id);
+
+    public async Task<Vaccination?> GetOwnVaccinationForVeterinarianAsync(string userId, int petId, int id)
+    {
+        var veterinarian = await GetVeterinarianWithAccessAsync(userId, petId);
+        if (veterinarian is null)
+            return null;
+
+        // GetByIdAsync matches Id AND petId: a record of another pet is null (D65).
+        var vaccination = await vaccinationService.GetByIdAsync(petId, id);
+        return vaccination?.VeterinarianId == veterinarian.Id ? vaccination : null;   // D76
+    }
+
+    public async Task<ServiceResult> AddVaccinationByVeterinarianAsync(string userId, int petId, Vaccination vaccination)
+    {
+        var veterinarian = await GetVeterinarianWithAccessAsync(userId, petId);
+        if (veterinarian is null)
+            return PetNotFound();
+
+        // Overposting (S8): whatever the form sent, the record is this veterinarian's and this pet's.
+        vaccination.VeterinarianId = veterinarian.Id;
+        vaccination.PetId = petId;
+        return await vaccinationService.CreateAsync(petId, vaccination);
+    }
+
+    public async Task<ServiceResult> UpdateVaccinationByVeterinarianAsync(string userId, int petId, int id, Vaccination updated)
+    {
+        var existing = await GetOwnVaccinationForVeterinarianAsync(userId, petId, id);
+        if (existing is null)
+            return VaccinationNotFound();   // not visible, another pet's or another veterinarian's record (D14, D76)
+
+        updated.VeterinarianId = existing.VeterinarianId;   // = this veterinarian; cannot be handed to another
+        updated.PetId = petId;
+        return await vaccinationService.UpdateAsync(petId, id, updated);
+    }
+
+    public async Task<ServiceResult> DeleteVaccinationByVeterinarianAsync(string userId, int petId, int id)
+    {
+        if (await GetOwnVaccinationForVeterinarianAsync(userId, petId, id) is null)
+            return VaccinationNotFound();
+
+        return await vaccinationService.DeleteAsync(petId, id);
+    }
+
+    private static ServiceResult PetNotFound() =>
+        ServiceResult.Failure(ServiceErrorType.NotFound, "Hayvan bulunamadı.");
+
+    private static ServiceResult VaccinationNotFound() =>
+        ServiceResult.Failure(ServiceErrorType.NotFound, "Aşı kaydı bulunamadı.");
 
     // Shared by the member and Admin photo methods: file name → full path + MIME type.
     // null when there is no photo or the file is missing on disk.

@@ -32,13 +32,22 @@
         </div>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="VeterinarianId" class="form-label"></label>
-        <select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians" class="form-select">
-            <option value="">Başka klinik / belirtilmemiş</option>
-        </select>
-        <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
-    </div>
+    @* Admin chooses the veterinarian (ViewBag.Veterinarians). The Veterinarian panel sends no list:
+       the record is always the signed-in veterinarian's, set by the service (D76), so no field is drawn. *@
+    @if (ViewBag.Veterinarians is not null)
+    {
+        <div class="mb-3">
+            <label asp-for="VeterinarianId" class="form-label"></label>
+            <select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians" class="form-select">
+                <option value="">Başka klinik / belirtilmemiş</option>
+            </select>
+            <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+        </div>
+    }
+    else
+    {
+        <p class="mb-3"><span class="fw-semibold">Hekim:</span> @ViewBag.VeterinarianName (siz)</p>
+    }
 
     <div class="mb-3">
         <label asp-for="Notes" class="form-label"></label>

@@ -1,15 +1,18 @@
 @model PetViewModel
-@* Vaccination history of a pet (F9). Shared by the member's details (read-only, D6)
-   and the Admin details, which sets ViewData["Editable"] = true to draw the buttons (D65). *@
+@* Vaccination history of a pet (F9). Shared by the member's details (read-only, D6), the Admin
+   details (D65) and the Veterinarian's pet page (D76). ViewData["Editable"] = true draws "Aşı ekle"
+   and the actions column; each row's buttons follow its CanEdit flag (Admin: all, Veterinarian: own).
+   ViewData["VaccinationArea"]: area of the Vaccinations controller ("Admin" when not set). *@
 @{
     var editable = ViewData["Editable"] is true;
+    var area = ViewData["VaccinationArea"] as string ?? "Admin";
 }
 
 <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
     <h2 class="h5 mb-0">Aşılar</h2>
     @if (editable)
     {
-        <a asp-area="Admin" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-primary">Aşı ekle</a>
+        <a asp-area="@area" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-primary">Aşı ekle</a>
     }
 </div>
 
@@ -36,12 +39,15 @@ else
                         @if (editable)
                         {
                             <td class="text-end text-nowrap">
-                                <a asp-area="Admin" asp-controller="Vaccinations" asp-action="Edit"
-                                   asp-route-id="@vaccination.Id" asp-route-petId="@Model.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
-                                <form asp-area="Admin" asp-controller="Vaccinations" asp-action="Delete"
-                                      asp-route-id="@vaccination.Id" asp-route-petId="@Model.Id" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                                </form>
+                                @if (vaccination.CanEdit)
+                                {
+                                    <a asp-area="@area" asp-controller="Vaccinations" asp-action="Edit"
+                                       asp-route-id="@vaccination.Id" asp-route-petId="@Model.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                                    <form asp-area="@area" asp-controller="Vaccinations" asp-action="Delete"
+                                          asp-route-id="@vaccination.Id" asp-route-petId="@Model.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                    </form>
+                                }
                             </td>
                         }
                     </tr>
