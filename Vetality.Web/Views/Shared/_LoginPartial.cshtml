@@ -12,6 +12,14 @@
             </li>
         }
 
+        @* Veterinarian panel (S6): own appointments. The area checks the role itself. *@
+        @if (User.IsInRole(Roles.Veteriner))
+        {
+            <li class="nav-item">
+                <a class="nav-link text-dark" asp-area="Vet" asp-controller="Appointments" asp-action="Index">Hekim Paneli</a>
+            </li>
+        }
+
         @* Members only (F7, F11): their own pets and appointments. The controllers check the role themselves. *@
         @if (User.IsInRole(Roles.Uye))
         {

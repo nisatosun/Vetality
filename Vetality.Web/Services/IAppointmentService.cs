@@ -55,4 +55,11 @@ public interface IAppointmentService
 
     // For the buttons; reads the same transition table.
     bool CanAdminChangeTo(Appointment appointment, AppointmentStatus newStatus);
+
+    // ---------- Veterinarian: own appointments only; inactive veterinarian → empty / NotFound (D80a) ----------
+
+    Task<List<Appointment>> GetAllForVeterinarianAsync(string userId);
+    Task<Appointment?> GetByIdForVeterinarianAsync(string userId, int id);
+    Task<ServiceResult> ChangeStatusByVeterinarianAsync(string userId, int id, AppointmentStatus newStatus, string? rejectionReason);
+    bool CanVeterinarianChangeTo(Appointment appointment, AppointmentStatus newStatus);
 }

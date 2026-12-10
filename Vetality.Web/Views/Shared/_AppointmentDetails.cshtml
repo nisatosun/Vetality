@@ -1,7 +1,7 @@
 @model Vetality.Web.ViewModels.Appointments.AppointmentViewModel
 @using Vetality.Web.Models.Enums
 @* Appointment details + examination note, shared by the member, Admin and Veterinarian pages.
-   Owner and audit rows only when the page filled them (Admin, D66). *@
+   Owner, contact and audit rows follow the model's Show* flags, set from the viewer's role (D84). *@
 @* Stored details (F13): duration and price are the snapshot taken at booking (D10, D83). *@
 <dl class="row">
     <dt class="col-sm-3">Durum</dt>
@@ -20,10 +20,17 @@
         }
     </dd>
 
-    @if (Model.OwnerName is not null)
+    @if (Model.ShowOwner)
     {
         <dt class="col-sm-3">Sahibi</dt>
-        <dd class="col-sm-9">@Model.OwnerName (@Model.OwnerEmail)</dd>
+        @if (Model.ShowOwnerContact)
+        {
+            <dd class="col-sm-9">@Model.OwnerName (@Model.OwnerEmail)</dd>
+        }
+        else
+        {
+            <dd class="col-sm-9">@Model.OwnerName</dd>
+        }
     }
 
     <dt class="col-sm-3">Hizmet</dt>
@@ -43,14 +50,14 @@
 
     @if (Model.OwnerNote is not null)
     {
-        <dt class="col-sm-3">@(Model.OwnerName is null ? "Notunuz" : "Sahibin notu")</dt>
+        <dt class="col-sm-3">@(Model.ShowOwner ? "Sahibin notu" : "Notunuz")</dt>
         <dd class="col-sm-9" style="white-space: pre-line">@Model.OwnerNote</dd>
     }
 
-    @if (Model.OwnerName is not null)
+    @if (Model.ShowAuditTimes)
     {
         <dt class="col-sm-3">Oluşturulma</dt>
-        <dd class="col-sm-9">@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+        <dd class="col-sm-9">@Model.CreatedAt?.ToString("dd.MM.yyyy HH:mm")</dd>
         @if (Model.DecidedAt is { } decidedAt)
         {
             <dt class="col-sm-3">Karar zamanı</dt>

@@ -18,7 +18,7 @@ public class AppointmentsController(IAppointmentService appointmentService) : Co
     public async Task<IActionResult> Index()
     {
         var appointments = await appointmentService.GetAllForAdminAsync();
-        return View(appointments.Select(AppointmentViewModel.FromEntity).ToList());
+        return View(appointments.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Admin)).ToList());
     }
 
     [HttpGet]
@@ -95,7 +95,7 @@ public class AppointmentsController(IAppointmentService appointmentService) : Co
         if (appointment is null)
             return NotFound();
 
-        var model = AppointmentViewModel.FromEntity(appointment);
+        var model = AppointmentViewModel.FromEntity(appointment, AppointmentViewer.Admin);
         model.CanApprove = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Approved);
         model.CanReject = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Rejected);
         model.CanCancel = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Cancelled);

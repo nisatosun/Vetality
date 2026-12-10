@@ -4,6 +4,14 @@ using Vetality.Web.Services;
 
 namespace Vetality.Web.ViewModels.Appointments;
 
+// Who is looking at the appointment: decides what is shown (D84), not whether a field happens to be empty.
+public enum AppointmentViewer
+{
+    Member,         // own appointment: no owner or audit rows
+    Admin,          // owner name + e-mail, audit times
+    Veterinarian    // owner name only (least information, D84), audit times
+}
+
 // List row and details page (F13). Shared by the member, Admin (Step 3) and Veterinarian (Step 4)
 // screens, so the mapping lives here (D70). Display only: never bound from a form.
 public class AppointmentViewModel
@@ -21,12 +29,17 @@ public class AppointmentViewModel
     public string? OwnerNote { get; set; }
     public string? RejectionReason { get; set; }   // shown to the member when rejected (D23)
 
-    // Admin screens only: filled when the query loaded Pet.Owner (as PetViewModel, D66).
+    // What the page shows, set by FromEntity from the viewer (D84).
+    public bool ShowOwner { get; set; }
+    public bool ShowOwnerContact { get; set; }
+    public bool ShowAuditTimes { get; set; }
+
+    // Filled only when shown: the Veterinarian's model never carries the e-mail (D84).
     public string? OwnerName { get; set; }
     public string? OwnerEmail { get; set; }
 
     // Audit times, already converted to clinic time for display (D29).
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
     public DateTime? DecidedAt { get; set; }
 
     // Examination note (F10): filled in Step 5; null until then.
@@ -41,27 +54,38 @@ public class AppointmentViewModel
     public bool CanReject { get; set; }
     public bool CanComplete { get; set; }
 
-    // Needs Pet, Service, Veterinarian.User (and ExaminationNote when loaded).
-    public static AppointmentViewModel FromEntity(Appointment a) => new()
+    // Needs Pet, Service, Veterinarian.User (and ExaminationNote when loaded);
+    // Pet.Owner for the Admin and Veterinarian viewers.
+    public static AppointmentViewModel FromEntity(Appointment a, AppointmentViewer viewer)
     {
-        Id = a.Id,
-        PetId = a.PetId,
-        PetName = a.Pet.Name,
-        ServiceName = a.Service.Name,
-        VeterinarianName = $"{a.Veterinarian.User.FirstName} {a.Veterinarian.User.LastName}",
-        StartTime = a.StartTime,
-        EndTime = a.EndTime,
-        DurationMinutes = a.DurationMinutes,
-        Price = a.Price,
-        Status = a.Status,
-        OwnerNote = a.OwnerNote,
-        RejectionReason = a.RejectionReason,
-        OwnerName = a.Pet.Owner is { } owner ? $"{owner.FirstName} {owner.LastName}" : null,
-        OwnerEmail = a.Pet.Owner?.Email,
-        CreatedAt = ClinicClock.ToClinicTime(a.CreatedAt),
-        DecidedAt = a.DecidedAt is { } decidedAt ? ClinicClock.ToClinicTime(decidedAt) : null,
-        Diagnosis = a.ExaminationNote?.Diagnosis,
-        Treatment = a.ExaminationNote?.Treatment,
-        ExaminationNotes = a.ExaminationNote?.Notes
-    };
+        var showOwner = viewer is AppointmentViewer.Admin or AppointmentViewer.Veterinarian;
+        var showOwnerContact = viewer is AppointmentViewer.Admin;
+        var showAuditTimes = viewer is AppointmentViewer.Admin or AppointmentViewer.Veterinarian;
+
+        return new AppointmentViewModel
+        {
+            Id = a.Id,
+            PetId = a.PetId,
+            PetName = a.Pet.Name,
+            ServiceName = a.Service.Name,
+            VeterinarianName = $"{a.Veterinarian.User.FirstName} {a.Veterinarian.User.LastName}",
+            StartTime = a.StartTime,
+            EndTime = a.EndTime,
+            DurationMinutes = a.DurationMinutes,
+            Price = a.Price,
+            Status = a.Status,
+            OwnerNote = a.OwnerNote,
+            RejectionReason = a.RejectionReason,
+            ShowOwner = showOwner,
+            ShowOwnerContact = showOwnerContact,
+            ShowAuditTimes = showAuditTimes,
+            OwnerName = showOwner ? $"{a.Pet.Owner.FirstName} {a.Pet.Owner.LastName}" : null,
+            OwnerEmail = showOwnerContact ? a.Pet.Owner.Email : null,
+            CreatedAt = showAuditTimes ? ClinicClock.ToClinicTime(a.CreatedAt) : null,
+            DecidedAt = showAuditTimes && a.DecidedAt is { } decidedAt ? ClinicClock.ToClinicTime(decidedAt) : null,
+            Diagnosis = a.ExaminationNote?.Diagnosis,
+            Treatment = a.ExaminationNote?.Treatment,
+            ExaminationNotes = a.ExaminationNote?.Notes
+        };
+    }
 }

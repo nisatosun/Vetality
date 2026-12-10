@@ -141,6 +141,14 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
+// Veterinarian panel (S6): no dashboard (design is Session 09), so /Vet opens the appointment list.
+// Mapped before the general area route, whose default controller (Dashboard) exists only in Admin.
+app.MapAreaControllerRoute(
+    name: "vet",
+    areaName: "Vet",
+    pattern: "Vet/{controller=Appointments}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
 // Area route (S4): /Admin/Dashboard/Index → Areas/Admin/Controllers/DashboardController.
 // {area:exists} matches only area names that really exist. Mapped BEFORE the default route
 // so that the link generator also prefers /Admin/... URLs for area links.

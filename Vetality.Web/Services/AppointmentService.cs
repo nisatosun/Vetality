@@ -349,6 +349,43 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
             : ServiceResult.Success();
     }
 
+    // ---------- Veterinarian (S6, D27, D80a) ----------
+
+    // The one filter for every Veterinarian method: only the signed-in veterinarian's own appointments
+    // (another's → not found, D14), and nothing at all for an inactive veterinarian (D80a).
+    // userId comes from the authentication cookie; Veterinarian.UserId links the account to the profile.
+    private IQueryable<Appointment> OwnForVeterinarian(string userId) =>
+        db.Appointments.AsNoTracking().Where(a => a.Veterinarian.UserId == userId && a.Veterinarian.IsActive);
+
+    public Task<List<Appointment>> GetAllForVeterinarianAsync(string userId) =>
+        WithDetails(OwnForVeterinarian(userId))
+            .Include(a => a.Pet).ThenInclude(p => p.Owner)   // owner's name only on screen (D84)
+            .OrderByDescending(a => a.StartTime)
+            .ToListAsync();
+
+    public Task<Appointment?> GetByIdForVeterinarianAsync(string userId, int id) =>
+        WithDetails(OwnForVeterinarian(userId))
+            .Include(a => a.Pet).ThenInclude(p => p.Owner)
+            .SingleOrDefaultAsync(a => a.Id == id);
+
+    public bool CanVeterinarianChangeTo(Appointment appointment, AppointmentStatus newStatus) =>
+        CheckTransition(appointment, newStatus, Actor.Veterinarian) is null;
+
+    public async Task<ServiceResult> ChangeStatusByVeterinarianAsync(string userId, int id, AppointmentStatus newStatus, string? rejectionReason)
+    {
+        if (!Enum.IsDefined(newStatus))
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Geçersiz durum.");
+
+        var appointment = await OwnForVeterinarian(userId)
+            .Include(a => a.Service)
+            .Include(a => a.Veterinarian)   // D80b conditions read IsActive
+            .SingleOrDefaultAsync(a => a.Id == id);
+        if (appointment is null)
+            return ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+
+        return await TransitionAsync(appointment, newStatus, Actor.Veterinarian, rejectionReason);
+    }
+
     // ---------- helpers ----------
 
     private static IQueryable<Appointment> WithDetails(IQueryable<Appointment> query) =>

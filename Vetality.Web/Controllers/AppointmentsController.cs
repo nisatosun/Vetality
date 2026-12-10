@@ -25,7 +25,7 @@ public class AppointmentsController(
     public async Task<IActionResult> Index()
     {
         var appointments = await appointmentService.GetOwnedAsync(UserId);
-        return View(appointments.Select(AppointmentViewModel.FromEntity).ToList());
+        return View(appointments.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Member)).ToList());
     }
 
     [HttpGet]
@@ -35,7 +35,7 @@ public class AppointmentsController(
         if (appointment is null)
             return NotFound();   // another member's appointment (D14)
 
-        var model = AppointmentViewModel.FromEntity(appointment);
+        var model = AppointmentViewModel.FromEntity(appointment, AppointmentViewer.Member);
         model.CanEdit = appointmentService.CanOwnerEdit(appointment);
         model.CanCancel = appointmentService.CanOwnerCancel(appointment);
         return View(model);

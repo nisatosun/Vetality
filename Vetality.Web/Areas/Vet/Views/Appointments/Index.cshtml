@@ -1,0 +1,37 @@
+@model List<Vetality.Web.ViewModels.Appointments.AppointmentViewModel>
+@{
+    ViewData["Title"] = "Randevularım (Hekim)";
+}
+
+<h1 class="h3 mb-3">Randevularım</h1>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Size ait randevu yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                @* Owner: name only (D84). *@
+                <tr><th>Tarih</th><th>Hayvan</th><th>Sahibi</th><th>Hizmet</th><th>Durum</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var appointment in Model)
+                {
+                    <tr>
+                        <td>@appointment.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@appointment.PetName</td>
+                        <td>@appointment.OwnerName</td>
+                        <td>@appointment.ServiceName</td>
+                        <td>@appointment.Status.GetDisplayName()</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
