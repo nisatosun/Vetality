@@ -31,6 +31,11 @@
             <button type="submit" class="btn btn-primary">Tamamlandı</button>
         </form>
     }
+    @if (Model.CanWriteNote)
+    {
+        @* F10, D75: add or edit; no delete. *@
+        <a asp-action="ExaminationNote" asp-route-id="@Model.Id" class="btn btn-outline-primary">@(Model.Diagnosis is null ? "Muayene notu ekle" : "Muayene notunu düzenle")</a>
+    }
     @if (Model.CanCancel)
     {
         <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">

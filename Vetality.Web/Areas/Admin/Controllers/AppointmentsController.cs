@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Vetality.Web.Authorization;
+using Vetality.Web.Models.Entities;
 using Vetality.Web.Models.Enums;
 using Vetality.Web.Services;
 using Vetality.Web.ViewModels.Appointments;
@@ -68,6 +69,68 @@ public class AppointmentsController(IAppointmentService appointmentService) : Co
         return RedirectToAction(nameof(Index));
     }
 
+    // ---------- examination note (F10, D75): add or edit, Completed only ----------
+
+    [HttpGet]
+    public async Task<IActionResult> ExaminationNote(int id)
+    {
+        var appointment = await appointmentService.GetByIdForAdminAsync(id);
+        if (appointment is null)
+            return NotFound();
+
+        if (!appointmentService.CanWriteExaminationNote(appointment))
+        {
+            TempData["Error"] = "Muayene notu yalnızca tamamlanmış randevuya girilebilir.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var model = NoteModel(appointment, new ExaminationNoteViewModel
+        {
+            Diagnosis = appointment.ExaminationNote?.Diagnosis,
+            Treatment = appointment.ExaminationNote?.Treatment,
+            Notes = appointment.ExaminationNote?.Notes
+        });
+        return View("ExaminationNote", model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ExaminationNote(int id, ExaminationNoteViewModel model)
+    {
+        // 404 first for a missing / not-own appointment (D14), before any form error.
+        var appointment = await appointmentService.GetByIdForAdminAsync(id);
+        if (appointment is null)
+            return NotFound();
+        NoteModel(appointment, model);
+
+        if (!ModelState.IsValid)
+            return View("ExaminationNote", model);
+
+        var result = await appointmentService.SaveExaminationNoteByAdminAsync(id, model.Diagnosis, model.Treatment, model.Notes);
+        if (result.ErrorType == ServiceErrorType.NotFound)
+            return NotFound();
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error);
+            return View("ExaminationNote", model);
+        }
+
+        TempData["Success"] = "Muayene notu kaydedildi.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // Summary fields shown above the form.
+    private static ExaminationNoteViewModel NoteModel(Appointment appointment, ExaminationNoteViewModel model)
+    {
+        model.AppointmentId = appointment.Id;
+        model.PetName = appointment.Pet.Name;
+        model.ServiceName = appointment.Service.Name;
+        model.StartTime = appointment.StartTime;
+        model.IsNew = appointment.ExaminationNote is null;
+        return model;
+    }
+
     // ---------- helpers ----------
 
     private async Task<IActionResult> ChangeStatusAsync(int id, AppointmentStatus newStatus, string successMessage)
@@ -100,6 +163,7 @@ public class AppointmentsController(IAppointmentService appointmentService) : Co
         model.CanReject = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Rejected);
         model.CanCancel = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Cancelled);
         model.CanComplete = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Completed);
+        model.CanWriteNote = appointmentService.CanWriteExaminationNote(appointment);
         ViewData["RejectModel"] = rejectModel;
         return View("Details", model);
     }

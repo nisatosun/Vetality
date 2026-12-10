@@ -62,4 +62,11 @@ public interface IAppointmentService
     Task<Appointment?> GetByIdForVeterinarianAsync(string userId, int id);
     Task<ServiceResult> ChangeStatusByVeterinarianAsync(string userId, int id, AppointmentStatus newStatus, string? rejectionReason);
     bool CanVeterinarianChangeTo(Appointment appointment, AppointmentStatus newStatus);
+
+    // ---------- examination note (F10, D75): add if none, else edit; Completed only ----------
+
+    // Veterinarian: own + active filter (another's → NotFound). Admin: any appointment.
+    Task<ServiceResult> SaveExaminationNoteByVeterinarianAsync(string userId, int appointmentId, string? diagnosis, string? treatment, string? notes);
+    Task<ServiceResult> SaveExaminationNoteByAdminAsync(int appointmentId, string? diagnosis, string? treatment, string? notes);
+    bool CanWriteExaminationNote(Appointment appointment);
 }

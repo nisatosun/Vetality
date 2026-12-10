@@ -1,0 +1,36 @@
+@model Vetality.Web.ViewModels.Appointments.ExaminationNoteViewModel
+@{
+    ViewData["Title"] = Model.IsNew ? "Muayene Notu Ekle" : "Muayene Notunu Düzenle";
+}
+@* Shared by the Veterinarian and Admin panels (area views also look in Views/Shared).
+   asp-action posts to the current area's controller; antiforgery token added by the form tag helper. *@
+
+<h1 class="h3 mb-1">@ViewData["Title"]</h1>
+<p class="text-muted">@Model.PetName · @Model.ServiceName · @Model.StartTime.ToString("dd.MM.yyyy HH:mm")</p>
+
+<form asp-action="ExaminationNote" asp-route-id="@Model.AppointmentId" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Diagnosis" class="form-label"></label>
+        <textarea asp-for="Diagnosis" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Diagnosis" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Treatment" class="form-label"></label>
+        <textarea asp-for="Treatment" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Treatment" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Notes" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-link">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

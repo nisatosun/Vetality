@@ -53,6 +53,7 @@ public class AppointmentViewModel
     public bool CanApprove { get; set; }
     public bool CanReject { get; set; }
     public bool CanComplete { get; set; }
+    public bool CanWriteNote { get; set; }   // Veterinarian/Admin, Completed only (F10)
 
     // Needs Pet, Service, Veterinarian.User (and ExaminationNote when loaded);
     // Pet.Owner for the Admin and Veterinarian viewers.

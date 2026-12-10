@@ -13,6 +13,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     private const int SlotStepMinutes = 15;      // fixed grid (D16)
     private const int OwnerNoteMaxLength = 500;  // column length (D60)
     private const int RejectionReasonMaxLength = 500;
+    private const int ExaminationNoteMaxLength = 2000;   // column length of all three fields (D60)
 
     private const string PetNotFound = "Hayvan bulunamadı.";
     private const string AppointmentNotFound = "Randevu bulunamadı.";
@@ -385,6 +386,85 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
 
         return await TransitionAsync(appointment, newStatus, Actor.Veterinarian, rejectionReason);
     }
+
+    // ---------- examination note (F10, D75) ----------
+    // Here and not in a separate service: who may write it comes from the appointment's own rules
+    // (own + active veterinarian, Admin, Completed only), so those filters are reused, not copied (D4).
+
+    public bool CanWriteExaminationNote(Appointment appointment) =>
+        appointment.Status == AppointmentStatus.Completed;   // §5.2: only for a completed appointment
+
+    public async Task<ServiceResult> SaveExaminationNoteByVeterinarianAsync(
+        string userId, int appointmentId, string? diagnosis, string? treatment, string? notes)
+    {
+        // Same filter as the rest of the panel: another veterinarian's or an inactive one's → not found.
+        var appointment = await OwnForVeterinarian(userId).SingleOrDefaultAsync(a => a.Id == appointmentId);
+        return await SaveExaminationNoteAsync(appointment, diagnosis, treatment, notes);
+    }
+
+    public async Task<ServiceResult> SaveExaminationNoteByAdminAsync(
+        int appointmentId, string? diagnosis, string? treatment, string? notes)
+    {
+        var appointment = await db.Appointments.AsNoTracking().SingleOrDefaultAsync(a => a.Id == appointmentId);
+        return await SaveExaminationNoteAsync(appointment, diagnosis, treatment, notes);
+    }
+
+    // Adds the note if there is none, otherwise edits it (D75: add + edit, no delete).
+    private async Task<ServiceResult> SaveExaminationNoteAsync(Appointment? appointment, string? diagnosis, string? treatment, string? notes)
+    {
+        if (appointment is null)
+            return ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+
+        if (!CanWriteExaminationNote(appointment))
+            return ServiceResult.Failure(ServiceErrorType.Conflict, "Muayene notu yalnızca tamamlanmış randevuya girilebilir.");
+
+        diagnosis = TrimToNull(diagnosis);   // D60
+        treatment = TrimToNull(treatment);
+        notes = TrimToNull(notes);
+        if (diagnosis is null)
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Tanı zorunludur.");
+        var tooLong = new[] { ("Tanı", diagnosis), ("Tedavi", treatment), ("Notlar", notes) }
+            .Where(f => f.Item2?.Length > ExaminationNoteMaxLength)
+            .Select(f => $"{f.Item1} en fazla {ExaminationNoteMaxLength} karakter olabilir.")
+            .ToArray();
+        if (tooLong.Length > 0)
+            return ServiceResult.Failure(ServiceErrorType.Validation, tooLong);
+
+        var note = await db.ExaminationNotes.SingleOrDefaultAsync(n => n.AppointmentId == appointment.Id);
+        if (note is null)
+        {
+            note = new ExaminationNote { AppointmentId = appointment.Id, CreatedAt = DateTime.UtcNow };
+            db.ExaminationNotes.Add(note);
+        }
+        // Editing: CreatedAt stays as it was (D75).
+        note.Diagnosis = diagnosis;
+        note.Treatment = treatment;
+        note.Notes = notes;
+
+        try
+        {
+            await db.SaveChangesAsync();
+            return ServiceResult.Success();
+        }
+        // Editing an existing note while the appointment is deleted: the note goes with it (cascade),
+        // so the UPDATE affects 0 rows. EF reports that as a concurrency error, not a PostgreSQL error.
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+        }
+        catch (DbUpdateException ex) when (FindPostgresError(ex) is PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation)
+        {
+            db.ChangeTracker.Clear();
+            // 23505: someone else added the note meanwhile (AppointmentId is unique, 1:1).
+            // 23503: the appointment was deleted meanwhile.
+            return FindPostgresError(ex) == PostgresErrorCodes.UniqueViolation
+                ? ServiceResult.Failure(ServiceErrorType.Conflict, "Bu randevu için az önce başka bir muayene notu kaydedildi, sayfayı yenileyin.")
+                : ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+        }
+    }
+
+    private static string? TrimToNull(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     // ---------- helpers ----------
 
