@@ -1,5 +1,6 @@
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Models.Enums;
+using Vetality.Web.Services;
 
 namespace Vetality.Web.ViewModels.Appointments;
 
@@ -20,6 +21,14 @@ public class AppointmentViewModel
     public string? OwnerNote { get; set; }
     public string? RejectionReason { get; set; }   // shown to the member when rejected (D23)
 
+    // Admin screens only: filled when the query loaded Pet.Owner (as PetViewModel, D66).
+    public string? OwnerName { get; set; }
+    public string? OwnerEmail { get; set; }
+
+    // Audit times, already converted to clinic time for display (D29).
+    public DateTime CreatedAt { get; set; }
+    public DateTime? DecidedAt { get; set; }
+
     // Examination note (F10): filled in Step 5; null until then.
     public string? Diagnosis { get; set; }
     public string? Treatment { get; set; }
@@ -28,6 +37,9 @@ public class AppointmentViewModel
     // Which buttons to show; decided by AppointmentService (the rule is in one place).
     public bool CanEdit { get; set; }
     public bool CanCancel { get; set; }
+    public bool CanApprove { get; set; }
+    public bool CanReject { get; set; }
+    public bool CanComplete { get; set; }
 
     // Needs Pet, Service, Veterinarian.User (and ExaminationNote when loaded).
     public static AppointmentViewModel FromEntity(Appointment a) => new()
@@ -44,6 +56,10 @@ public class AppointmentViewModel
         Status = a.Status,
         OwnerNote = a.OwnerNote,
         RejectionReason = a.RejectionReason,
+        OwnerName = a.Pet.Owner is { } owner ? $"{owner.FirstName} {owner.LastName}" : null,
+        OwnerEmail = a.Pet.Owner?.Email,
+        CreatedAt = ClinicClock.ToClinicTime(a.CreatedAt),
+        DecidedAt = a.DecidedAt is { } decidedAt ? ClinicClock.ToClinicTime(decidedAt) : null,
         Diagnosis = a.ExaminationNote?.Diagnosis,
         Treatment = a.ExaminationNote?.Treatment,
         ExaminationNotes = a.ExaminationNote?.Notes

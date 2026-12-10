@@ -1,5 +1,4 @@
 @model Vetality.Web.ViewModels.Appointments.AppointmentViewModel
-@using Vetality.Web.Models.Enums
 @{
     ViewData["Title"] = "Randevu Detayı";
 }
@@ -15,68 +14,8 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
-@* Stored details (F13): duration and price are the snapshot taken at booking (D10, D83). *@
-<dl class="row">
-    <dt class="col-sm-3">Durum</dt>
-    <dd class="col-sm-9">@Model.Status.GetDisplayName()</dd>
-
-    <dt class="col-sm-3">Hayvan</dt>
-    <dd class="col-sm-9"><a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId">@Model.PetName</a></dd>
-
-    <dt class="col-sm-3">Hizmet</dt>
-    <dd class="col-sm-9">@Model.ServiceName</dd>
-
-    <dt class="col-sm-3">Hekim</dt>
-    <dd class="col-sm-9">@Model.VeterinarianName</dd>
-
-    <dt class="col-sm-3">Tarih / saat</dt>
-    <dd class="col-sm-9">@Model.StartTime.ToString("dd.MM.yyyy HH:mm") – @Model.EndTime.ToString("HH:mm")</dd>
-
-    <dt class="col-sm-3">Süre</dt>
-    <dd class="col-sm-9">@Model.DurationMinutes dk</dd>
-
-    <dt class="col-sm-3">Ücret</dt>
-    <dd class="col-sm-9">@Model.Price.ToString("C")</dd>
-
-    @if (Model.OwnerNote is not null)
-    {
-        <dt class="col-sm-3">Notunuz</dt>
-        <dd class="col-sm-9" style="white-space: pre-line">@Model.OwnerNote</dd>
-    }
-
-    @if (Model.Status == AppointmentStatus.Rejected && Model.RejectionReason is not null)
-    {
-        <dt class="col-sm-3">Red nedeni</dt>
-        <dd class="col-sm-9" style="white-space: pre-line">@Model.RejectionReason</dd>
-    }
-</dl>
-
-@* Examination note (F10): entered by the veterinarian/Admin in Step 5; only for completed appointments. *@
-@if (Model.Status == AppointmentStatus.Completed)
-{
-    <h2 class="h5 mt-4">Muayene notu</h2>
-    @if (Model.Diagnosis is null)
-    {
-        <p class="text-muted">Muayene notu henüz girilmedi.</p>
-    }
-    else
-    {
-        <dl class="row">
-            <dt class="col-sm-3">Tanı</dt>
-            <dd class="col-sm-9" style="white-space: pre-line">@Model.Diagnosis</dd>
-            @if (Model.Treatment is not null)
-            {
-                <dt class="col-sm-3">Tedavi</dt>
-                <dd class="col-sm-9" style="white-space: pre-line">@Model.Treatment</dd>
-            }
-            @if (Model.ExaminationNotes is not null)
-            {
-                <dt class="col-sm-3">Notlar</dt>
-                <dd class="col-sm-9" style="white-space: pre-line">@Model.ExaminationNotes</dd>
-            }
-        </dl>
-    }
-}
+@{ ViewData["PetLinkArea"] = ""; }
+<partial name="_AppointmentDetails" model="Model" view-data="ViewData" />
 
 <div class="d-flex gap-2 mt-3">
     @if (Model.CanEdit)

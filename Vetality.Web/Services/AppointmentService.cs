@@ -12,6 +12,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
 {
     private const int SlotStepMinutes = 15;      // fixed grid (D16)
     private const int OwnerNoteMaxLength = 500;  // column length (D60)
+    private const int RejectionReasonMaxLength = 500;
 
     private const string PetNotFound = "Hayvan bulunamadı.";
     private const string AppointmentNotFound = "Randevu bulunamadı.";
@@ -208,17 +209,39 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
 
     private enum Actor { Owner, Veterinarian, Admin }
 
-    // Allowed transitions: who, and an optional condition that returns the reason when it fails.
-    // Step 3 adds the rest of §5.2 here; anything not in the table is refused.
+    // Allowed transitions (§5.2, D23): one row per actor, with an optional condition that returns
+    // the reason when it fails. Anything not in the table is refused. "The related veterinarian"
+    // is checked when the appointment is loaded (another's → not found), not here.
     private sealed record Transition(AppointmentStatus From, AppointmentStatus To, Actor Actor, Func<Appointment, string?>? Condition = null);
 
     private static readonly Transition[] Transitions =
     [
+        // Approve: service and veterinarian must still be active (D80b, §5.1/2). No time condition (D81).
+        new(AppointmentStatus.Pending, AppointmentStatus.Approved, Actor.Veterinarian, BothActive),
+        new(AppointmentStatus.Pending, AppointmentStatus.Approved, Actor.Admin, BothActive),
+        // Reject: the reason is required (checked in TransitionAsync, D23).
+        new(AppointmentStatus.Pending, AppointmentStatus.Rejected, Actor.Veterinarian),
+        new(AppointmentStatus.Pending, AppointmentStatus.Rejected, Actor.Admin),
         new(AppointmentStatus.Pending, AppointmentStatus.Cancelled, Actor.Owner),
+        new(AppointmentStatus.Pending, AppointmentStatus.Cancelled, Actor.Admin),
         // D74: a member cancels an approved appointment only before it starts.
         new(AppointmentStatus.Approved, AppointmentStatus.Cancelled, Actor.Owner,
-            a => a.StartTime > ClinicClock.Now ? null : "Başlamış veya geçmiş bir randevu iptal edilemez.")
+            a => a.StartTime > ClinicClock.Now ? null : "Başlamış veya geçmiş bir randevu iptal edilemez."),
+        new(AppointmentStatus.Approved, AppointmentStatus.Cancelled, Actor.Veterinarian),
+        new(AppointmentStatus.Approved, AppointmentStatus.Cancelled, Actor.Admin),
+        // D74: completed only once the appointment time has come.
+        new(AppointmentStatus.Approved, AppointmentStatus.Completed, Actor.Veterinarian, HasStarted),
+        new(AppointmentStatus.Approved, AppointmentStatus.Completed, Actor.Admin, HasStarted)
     ];
+
+    // Needs Service and Veterinarian loaded (Include).
+    private static string? BothActive(Appointment a) =>
+        !a.Service.IsActive ? "Hizmet pasif olduğu için randevu onaylanamaz."
+        : !a.Veterinarian.IsActive ? "Hekim pasif olduğu için randevu onaylanamaz."
+        : null;
+
+    private static string? HasStarted(Appointment a) =>
+        a.StartTime <= ClinicClock.Now ? null : "Randevu saati gelmeden tamamlanamaz.";
 
     public async Task<ServiceResult> CancelByOwnerAsync(string ownerId, int id)
     {
@@ -227,7 +250,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         if (appointment is null)
             return ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
 
-        return await TransitionAsync(appointment, AppointmentStatus.Cancelled, Actor.Owner);
+        return await TransitionAsync(appointment, AppointmentStatus.Cancelled, Actor.Owner, rejectionReason: null);
     }
 
     private static string? CheckTransition(Appointment appointment, AppointmentStatus to, Actor actor)
@@ -247,19 +270,82 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         _ => "bu işlem yapılamaz"
     };
 
-    // The UPDATE only succeeds if the status is still the one we checked: if someone changed it
-    // meanwhile (e.g. the veterinarian approved while the member cancels), 0 rows → Conflict.
-    private async Task<ServiceResult> TransitionAsync(Appointment appointment, AppointmentStatus to, Actor actor)
+    // Order: allowed in the table? → condition → rejection reason. The UPDATE only succeeds if the
+    // status is still the one we checked: if someone changed it meanwhile (e.g. two admins approve and
+    // reject at the same time), 0 rows → Conflict.
+    private async Task<ServiceResult> TransitionAsync(Appointment appointment, AppointmentStatus to, Actor actor, string? rejectionReason)
     {
         var error = CheckTransition(appointment, to, actor);
         if (error is not null)
             return ServiceResult.Failure(ServiceErrorType.Conflict, error);
 
+        if (to == AppointmentStatus.Rejected)
+        {
+            rejectionReason = rejectionReason?.Trim();   // D60
+            if (string.IsNullOrEmpty(rejectionReason))
+                return ServiceResult.Failure(ServiceErrorType.Validation, "Red nedeni zorunludur.");
+            if (rejectionReason.Length > RejectionReasonMaxLength)
+                return ServiceResult.Failure(ServiceErrorType.Validation, $"Red nedeni en fazla {RejectionReasonMaxLength} karakter olabilir.");
+        }
+
+        // DecidedAt only for approve/reject (D78), UTC (D29).
+        var decided = to is AppointmentStatus.Approved or AppointmentStatus.Rejected;
+        var now = DateTime.UtcNow;
         var updatedRows = await db.Appointments
             .Where(a => a.Id == appointment.Id && a.Status == appointment.Status)
-            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, to));
+            .ExecuteUpdateAsync(s =>
+            {
+                s.SetProperty(a => a.Status, to);
+                if (decided)
+                    s.SetProperty(a => a.DecidedAt, now);
+                if (to == AppointmentStatus.Rejected)
+                    s.SetProperty(a => a.RejectionReason, rejectionReason);
+            });
         return updatedRows == 0
             ? ServiceResult.Failure(ServiceErrorType.Conflict, StatusChanged)
+            : ServiceResult.Success();
+    }
+
+    // ---------- Admin (D15, D19, D66 pattern) ----------
+    // No ownership filter: these methods are safe only behind [Authorize(Roles = Admin)].
+    // Separate methods, so a forgotten parameter can never mean "everyone's appointments" (D66).
+
+    public Task<List<Appointment>> GetAllForAdminAsync() =>
+        WithDetails(db.Appointments.AsNoTracking())
+            .Include(a => a.Pet).ThenInclude(p => p.Owner)
+            .OrderByDescending(a => a.StartTime)
+            .ToListAsync();
+
+    public Task<Appointment?> GetByIdForAdminAsync(int id) =>
+        WithDetails(db.Appointments.AsNoTracking())
+            .Include(a => a.Pet).ThenInclude(p => p.Owner)
+            .SingleOrDefaultAsync(a => a.Id == id);
+
+    public bool CanAdminChangeTo(Appointment appointment, AppointmentStatus newStatus) =>
+        CheckTransition(appointment, newStatus, Actor.Admin) is null;
+
+    public async Task<ServiceResult> ChangeStatusByAdminAsync(int id, AppointmentStatus newStatus, string? rejectionReason)
+    {
+        // An undefined value (e.g. 99) is bad input, not a state problem (D51, as D67's Enum.IsDefined).
+        if (!Enum.IsDefined(newStatus))
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Geçersiz durum.");
+
+        var appointment = await db.Appointments.AsNoTracking()
+            .Include(a => a.Service)
+            .Include(a => a.Veterinarian)   // D80b conditions read IsActive
+            .SingleOrDefaultAsync(a => a.Id == id);
+        if (appointment is null)
+            return ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+
+        return await TransitionAsync(appointment, newStatus, Actor.Admin, rejectionReason);
+    }
+
+    // D19: any status. The examination note goes with it (ON DELETE CASCADE, D20).
+    public async Task<ServiceResult> DeleteByAdminAsync(int id)
+    {
+        var deletedRows = await db.Appointments.Where(a => a.Id == id).ExecuteDeleteAsync();
+        return deletedRows == 0
+            ? ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound)
             : ServiceResult.Success();
     }
 
@@ -302,6 +388,9 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
             // reports this as 40001 or 23503, so we ask the database instead of trusting the code.
             if (!await db.Pets.AnyAsync(p => p.Id == appointment.PetId))
                 return ServiceResult<int>.Failure(ServiceErrorType.NotFound, PetNotFound);
+            // Editing: the status may have changed meanwhile (e.g. approved) — same method, ask the database.
+            if (appointment.Id != 0 && !await db.Appointments.AnyAsync(a => a.Id == appointment.Id && a.Status == AppointmentStatus.Pending))
+                return ServiceResult<int>.Failure(ServiceErrorType.Conflict, StatusChanged);
             return ServiceResult<int>.Failure(ServiceErrorType.Conflict, ConcurrentChange);
         }
     }

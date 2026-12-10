@@ -1,0 +1,57 @@
+@model Vetality.Web.ViewModels.Appointments.AppointmentViewModel
+@{
+    ViewData["Title"] = "Randevu Detayı";
+}
+
+<h1 class="h3 mb-3">Randevu Detayı</h1>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@{ ViewData["PetLinkArea"] = "Admin"; }
+<partial name="_AppointmentDetails" model="Model" view-data="ViewData" />
+
+@* Only the transitions §5.2 allows Admin now (AppointmentService.CanAdminChangeTo). POST + antiforgery. *@
+<div class="d-flex flex-wrap gap-2 mt-3">
+    @if (Model.CanApprove)
+    {
+        <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-success">Onayla</button>
+        </form>
+    }
+    @if (Model.CanComplete)
+    {
+        <form asp-action="Complete" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-primary">Tamamlandı</button>
+        </form>
+    }
+    @if (Model.CanCancel)
+    {
+        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-outline-secondary">İptal et</button>
+        </form>
+    }
+    @* Permanent delete, any status (D19); no confirmation page (as D69). *@
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+        <button type="submit" class="btn btn-outline-danger">Kalıcı olarak sil</button>
+    </form>
+</div>
+
+@if (Model.CanReject)
+{
+    ViewData["AppointmentId"] = Model.Id;
+    var rejectModel = ViewData["RejectModel"];
+    <partial name="_RejectForm" model="rejectModel" view-data="ViewData" />
+}
+
+<a asp-action="Index" class="btn btn-link px-0 mt-3">Randevular</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

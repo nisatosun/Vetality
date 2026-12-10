@@ -1,0 +1,106 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Vetality.Web.Authorization;
+using Vetality.Web.Models.Enums;
+using Vetality.Web.Services;
+using Vetality.Web.ViewModels.Appointments;
+
+namespace Vetality.Web.Areas.Admin.Controllers;
+
+// Admin sees all appointments, changes their status (§5.2) and can delete them (D15, D19).
+// No create/edit: only members book (D15). Uses the service's "ForAdmin"/"ByAdmin" methods,
+// which have no ownership check — safe only behind this role check (D66).
+[Area("Admin")]
+[Authorize(Roles = Roles.Admin)]
+public class AppointmentsController(IAppointmentService appointmentService) : Controller
+{
+    [HttpGet]
+    public async Task<IActionResult> Index()
+    {
+        var appointments = await appointmentService.GetAllForAdminAsync();
+        return View(appointments.Select(AppointmentViewModel.FromEntity).ToList());
+    }
+
+    [HttpGet]
+    public Task<IActionResult> Details(int id) => DetailsViewAsync(id, new AppointmentRejectViewModel());
+
+    // Each button posts to its own action; all of them call the same service method (§5.2 in one place).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Approve(int id) => ChangeStatusAsync(id, AppointmentStatus.Approved, "Randevu onaylandı.");
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Cancel(int id) => ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Randevu iptal edildi.");
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Complete(int id) => ChangeStatusAsync(id, AppointmentStatus.Completed, "Randevu tamamlandı olarak işaretlendi.");
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reject(int id, AppointmentRejectViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return await DetailsViewAsync(id, model);   // reason empty/too long: the typed text stays
+
+        var result = await appointmentService.ChangeStatusByAdminAsync(id, AppointmentStatus.Rejected, model.Reason);
+        if (result.ErrorType == ServiceErrorType.Validation)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(nameof(model.Reason), error);
+            return await DetailsViewAsync(id, model);
+        }
+        return AfterChange(id, result, "Randevu reddedildi.");
+    }
+
+    // Permanent delete, any status (D19); the examination note goes with it (cascade).
+    // POST + antiforgery, no confirmation page (as D69).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var result = await appointmentService.DeleteByAdminAsync(id);
+        if (!result.Succeeded)
+            return NotFound();
+
+        TempData["Success"] = "Randevu kalıcı olarak silindi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ---------- helpers ----------
+
+    private async Task<IActionResult> ChangeStatusAsync(int id, AppointmentStatus newStatus, string successMessage)
+    {
+        var result = await appointmentService.ChangeStatusByAdminAsync(id, newStatus, rejectionReason: null);
+        return AfterChange(id, result, successMessage);
+    }
+
+    // Success or a status problem (Conflict) → back to the details page with the message.
+    private IActionResult AfterChange(int id, ServiceResult result, string successMessage)
+    {
+        if (result.ErrorType == ServiceErrorType.NotFound)
+            return NotFound();
+
+        if (result.Succeeded)
+            TempData["Success"] = successMessage;
+        else
+            TempData["Error"] = string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private async Task<IActionResult> DetailsViewAsync(int id, AppointmentRejectViewModel rejectModel)
+    {
+        var appointment = await appointmentService.GetByIdForAdminAsync(id);
+        if (appointment is null)
+            return NotFound();
+
+        var model = AppointmentViewModel.FromEntity(appointment);
+        model.CanApprove = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Approved);
+        model.CanReject = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Rejected);
+        model.CanCancel = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Cancelled);
+        model.CanComplete = appointmentService.CanAdminChangeTo(appointment, AppointmentStatus.Completed);
+        ViewData["RejectModel"] = rejectModel;
+        return View("Details", model);
+    }
+}

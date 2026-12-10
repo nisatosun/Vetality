@@ -1,0 +1,11 @@
+@model Vetality.Web.ViewModels.Appointments.AppointmentRejectViewModel
+@* Reject form (D23): reason required, ≤ 500. Posts to the page's own Reject action (Admin now, Veterinarian in Step 4).
+   asp-action on a form adds the antiforgery token. ViewData["AppointmentId"] is set by the page. *@
+<form asp-action="Reject" asp-route-id="@ViewData["AppointmentId"]" method="post" class="mt-3" id="reject-form">
+    <div class="mb-2">
+        <label asp-for="Reason" class="form-label"></label>
+        <textarea asp-for="Reason" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="Reason" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-outline-danger">Reddet</button>
+</form>

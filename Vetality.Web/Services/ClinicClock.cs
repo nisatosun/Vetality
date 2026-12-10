@@ -12,4 +12,8 @@ public static class ClinicClock
         DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Istanbul), DateTimeKind.Unspecified);
 
     public static DateOnly Today => DateOnly.FromDateTime(Now);
+
+    // A UTC audit time (CreatedAt, DecidedAt — timestamptz, D29) shown as clinic time.
+    public static DateTime ToClinicTime(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Istanbul);
 }

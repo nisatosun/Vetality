@@ -1,4 +1,5 @@
 using Vetality.Web.Models.Entities;
+using Vetality.Web.Models.Enums;
 
 namespace Vetality.Web.Services;
 
@@ -39,4 +40,19 @@ public interface IAppointmentService
 
     // Pending → Cancelled; Approved → Cancelled only before it starts (D23, D74).
     Task<ServiceResult> CancelByOwnerAsync(string ownerId, int id);
+
+    // ---------- Admin (D66 pattern: separate methods, no ownership filter; only behind the Admin role) ----------
+
+    Task<List<Appointment>> GetAllForAdminAsync();
+    Task<Appointment?> GetByIdForAdminAsync(int id);
+
+    // One method for every status change (§5.2); 07's PATCH .../status can call it too (F19).
+    // Undefined status → Validation; not allowed now → Conflict; reason required for Rejected.
+    Task<ServiceResult> ChangeStatusByAdminAsync(int id, AppointmentStatus newStatus, string? rejectionReason);
+
+    // Permanent delete, any status (D19); the examination note is deleted with it.
+    Task<ServiceResult> DeleteByAdminAsync(int id);
+
+    // For the buttons; reads the same transition table.
+    bool CanAdminChangeTo(Appointment appointment, AppointmentStatus newStatus);
 }
