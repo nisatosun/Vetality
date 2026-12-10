@@ -12,11 +12,14 @@
             </li>
         }
 
-        @* Members only (F7): their own pets. PetsController checks the role itself. *@
+        @* Members only (F7, F11): their own pets and appointments. The controllers check the role themselves. *@
         @if (User.IsInRole(Roles.Uye))
         {
             <li class="nav-item">
                 <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlarım</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularım</a>
             </li>
         }
 

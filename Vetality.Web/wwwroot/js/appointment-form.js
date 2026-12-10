@@ -1,4 +1,4 @@
-// "Yeni randevu" form (F11, D72): service → veterinarians, veterinarian + date → free times.
+// Appointment create/edit form (F11, D19, D72): service → veterinarians, veterinarian + date → free times.
 // The lists only help the member; the server checks every rule again on POST (§5.1).
 $(function () {
     const $form = $("#appointment-form");

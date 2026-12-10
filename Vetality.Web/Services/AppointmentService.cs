@@ -14,6 +14,9 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     private const int OwnerNoteMaxLength = 500;  // column length (D60)
 
     private const string PetNotFound = "Hayvan bulunamadı.";
+    private const string AppointmentNotFound = "Randevu bulunamadı.";
+    private const string OnlyPendingEditable = "Yalnızca Bekliyor durumundaki randevular düzenlenebilir.";
+    private const string StatusChanged = "Randevunun durumu az önce değişti, sayfayı yenileyin.";
     private const string ConcurrentChange = "Bu saat için aynı anda başka bir işlem yapıldı, lütfen saati yeniden seçin.";   // D71
 
     // Only these statuses occupy a time slot (§5.1/6); rejected/cancelled/completed ones do not.
@@ -34,9 +37,45 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
             .OrderBy(v => v.User.FirstName).ThenBy(v => v.User.LastName)
             .ToListAsync();
 
-    // §5.3: every 15 minutes of each availability window is a candidate; it stays if
+    // ---------- member: list and details (S8) ----------
+
+    // Appointments of the member's own pets only; another member's never appear (S8).
+    public Task<List<Appointment>> GetOwnedAsync(string ownerId) =>
+        WithDetails(db.Appointments.AsNoTracking())
+            .Where(a => a.Pet.OwnerId == ownerId)
+            .OrderByDescending(a => a.StartTime)
+            .ToListAsync();
+
+    // Id AND owner in one query: another member's appointment is "not found" (D14).
+    public Task<Appointment?> GetOwnedByIdAsync(string ownerId, int id) =>
+        WithDetails(db.Appointments.AsNoTracking())
+            .SingleOrDefaultAsync(a => a.Id == id && a.Pet.OwnerId == ownerId);
+
+    public bool CanOwnerEdit(Appointment appointment) => appointment.Status == AppointmentStatus.Pending;   // D19
+
+    public bool CanOwnerCancel(Appointment appointment) =>
+        CheckTransition(appointment, AppointmentStatus.Cancelled, Actor.Owner) is null;
+
+    // ---------- free times (§5.3) ----------
+
+    public Task<ServiceResult<List<DateTime>>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date) =>
+        GetSlotsAsync(veterinarianId, serviceId, date, excludeAppointmentId: 0);
+
+    // While editing, the appointment's own time is shown as free (D19). Only for the member's own
+    // Pending appointment: otherwise any id would reveal when someone else's appointment is (S8).
+    public async Task<ServiceResult<List<DateTime>>> GetAvailableSlotsForEditAsync(
+        string ownerId, int appointmentId, int veterinarianId, int serviceId, DateOnly date)
+    {
+        if (!await db.Appointments.AnyAsync(a => a.Id == appointmentId && a.Pet.OwnerId == ownerId
+                                                 && a.Status == AppointmentStatus.Pending))
+            return ServiceResult<List<DateTime>>.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+
+        return await GetSlotsAsync(veterinarianId, serviceId, date, appointmentId);
+    }
+
+    // Every 15 minutes of each availability window is a candidate; it stays if
     // [start, start + duration] passes rule 5 and rule 6a and the start is in the future.
-    public async Task<ServiceResult<List<DateTime>>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date)
+    private async Task<ServiceResult<List<DateTime>>> GetSlotsAsync(int veterinarianId, int serviceId, DateOnly date, int excludeAppointmentId)
     {
         var (service, error) = await CheckServiceAndVeterinarianAsync(serviceId, veterinarianId);
         if (error is not null)
@@ -51,7 +90,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
 
         // Loaded once; the overlap test below is the same formula as in FindConflictAsync (§5.1/6).
         var taken = await Blocking(dayStart, dayStart.AddDays(1))
-            .Where(a => a.VeterinarianId == veterinarianId)
+            .Where(a => a.VeterinarianId == veterinarianId && a.Id != excludeAppointmentId)
             .Select(a => new { a.StartTime, a.EndTime })
             .ToListAsync();
 
@@ -72,6 +111,8 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         return ServiceResult<List<DateTime>>.Success(slots);
     }
 
+    // ---------- create and edit (§5.1) ----------
+
     // §5.1 in order; each failure tells the member WHY.
     public async Task<ServiceResult<int>> CreateAsync(
         string ownerId, int petId, int serviceId, int veterinarianId, DateTime startTime, string? ownerNote)
@@ -81,18 +122,61 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         if (pet is null)
             return ServiceResult<int>.Failure(ServiceErrorType.NotFound, PetNotFound);
 
+        var (booking, failure) = await CheckBookingAsync(serviceId, veterinarianId, startTime, ownerNote);
+        if (failure is not null)
+            return failure;
+
+        // 7. Always Pending (F14).
+        var appointment = new Appointment
+        {
+            PetId = pet.Id,
+            Status = AppointmentStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+        Apply(booking!, appointment);
+
+        // 6. Overlap check and INSERT together (D71).
+        return await SaveWithoutConflictAsync(appointment, pet.Name);
+    }
+
+    // D19, D83: same rules again; the pet does not change; the appointment itself is not a conflict.
+    public async Task<ServiceResult> UpdateAsync(
+        string ownerId, int id, int serviceId, int veterinarianId, DateTime startTime, string? ownerNote)
+    {
+        // 1. The member's own appointment (through the pet's owner), else 404 (D14).
+        var appointment = await db.Appointments.Include(a => a.Pet)
+            .SingleOrDefaultAsync(a => a.Id == id && a.Pet.OwnerId == ownerId);
+        if (appointment is null)
+            return ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+
+        // Approved/decided appointments are not changed (D19). Checked again inside the transaction (D83).
+        if (!CanOwnerEdit(appointment))
+            return ServiceResult.Failure(ServiceErrorType.Conflict, OnlyPendingEditable);
+
+        var (booking, failure) = await CheckBookingAsync(serviceId, veterinarianId, startTime, ownerNote);
+        if (failure is not null)
+            return failure;
+
+        Apply(booking!, appointment);   // snapshot refreshed from the current service (D83)
+        return await SaveWithoutConflictAsync(appointment, appointment.Pet.Name);
+    }
+
+    // §5.1 rules after ownership, shared by create and edit: note length, 2, 3, 4, 5.
+    private async Task<(Booking? Booking, ServiceResult<int>? Failure)> CheckBookingAsync(
+        int serviceId, int veterinarianId, DateTime startTime, string? ownerNote)
+    {
         ownerNote = string.IsNullOrWhiteSpace(ownerNote) ? null : ownerNote.Trim();   // D60
         if (ownerNote?.Length > OwnerNoteMaxLength)
-            return Invalid($"Not en fazla {OwnerNoteMaxLength} karakter olabilir.");
+            return (null, Invalid($"Not en fazla {OwnerNoteMaxLength} karakter olabilir."));
 
         // 2. Service active, veterinarian active, veterinarian offers the service.
         var (service, error) = await CheckServiceAndVeterinarianAsync(serviceId, veterinarianId);
         if (error is not null)
-            return Invalid(error);
+            return (null, Invalid(error));
 
         // 3. In the future ("now" in Istanbul, D29).
         if (startTime <= ClinicClock.Now)
-            return Invalid("Geçmiş bir saate randevu alınamaz.");
+            return (null, Invalid("Geçmiş bir saate randevu alınamaz."));
 
         // 4. End time from the service duration (F12: the duration is part of the overlap check).
         var endTime = startTime.AddMinutes(service!.DurationMinutes);
@@ -101,37 +185,104 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         var day = await LoadDayScheduleAsync(veterinarianId, startTime.DayOfWeek);
         error = CheckWorkingTime(day, startTime, endTime);
         if (error is not null)
-            return Invalid(error);
+            return (null, Invalid(error));
 
-        // 7. Snapshot of duration and price (D10); always Pending (F14).
-        var appointment = new Appointment
-        {
-            PetId = pet.Id,
-            VeterinarianId = veterinarianId,
-            ServiceId = service.Id,
-            StartTime = startTime,
-            EndTime = endTime,
-            DurationMinutes = service.DurationMinutes,
-            Price = service.Price,
-            Status = AppointmentStatus.Pending,
-            OwnerNote = ownerNote,
-            CreatedAt = DateTime.UtcNow
-        };
+        return (new Booking(service, veterinarianId, startTime, endTime, ownerNote), null);
+    }
 
-        // 6. Overlap check and INSERT together (D71).
-        return await SaveWithoutConflictAsync(appointment, pet.Name);
+    private sealed record Booking(Service Service, int VeterinarianId, DateTime StartTime, DateTime EndTime, string? OwnerNote);
+
+    // 7. Snapshot of duration and price from the service (D10, D83).
+    private static void Apply(Booking booking, Appointment appointment)
+    {
+        appointment.ServiceId = booking.Service.Id;
+        appointment.VeterinarianId = booking.VeterinarianId;
+        appointment.StartTime = booking.StartTime;
+        appointment.EndTime = booking.EndTime;
+        appointment.DurationMinutes = booking.Service.DurationMinutes;
+        appointment.Price = booking.Service.Price;
+        appointment.OwnerNote = booking.OwnerNote;
+    }
+
+    // ---------- status changes (§5.2, D23) — the only place ----------
+
+    private enum Actor { Owner, Veterinarian, Admin }
+
+    // Allowed transitions: who, and an optional condition that returns the reason when it fails.
+    // Step 3 adds the rest of §5.2 here; anything not in the table is refused.
+    private sealed record Transition(AppointmentStatus From, AppointmentStatus To, Actor Actor, Func<Appointment, string?>? Condition = null);
+
+    private static readonly Transition[] Transitions =
+    [
+        new(AppointmentStatus.Pending, AppointmentStatus.Cancelled, Actor.Owner),
+        // D74: a member cancels an approved appointment only before it starts.
+        new(AppointmentStatus.Approved, AppointmentStatus.Cancelled, Actor.Owner,
+            a => a.StartTime > ClinicClock.Now ? null : "Başlamış veya geçmiş bir randevu iptal edilemez.")
+    ];
+
+    public async Task<ServiceResult> CancelByOwnerAsync(string ownerId, int id)
+    {
+        var appointment = await db.Appointments.AsNoTracking()
+            .SingleOrDefaultAsync(a => a.Id == id && a.Pet.OwnerId == ownerId);
+        if (appointment is null)
+            return ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+
+        return await TransitionAsync(appointment, AppointmentStatus.Cancelled, Actor.Owner);
+    }
+
+    private static string? CheckTransition(Appointment appointment, AppointmentStatus to, Actor actor)
+    {
+        var transition = Transitions.FirstOrDefault(t => t.From == appointment.Status && t.To == to && t.Actor == actor);
+        if (transition is null)
+            return $"Bu randevu {appointment.Status.GetDisplayName()} durumunda olduğu için {ActionText(to)}.";
+        return transition.Condition?.Invoke(appointment);
+    }
+
+    private static string ActionText(AppointmentStatus to) => to switch
+    {
+        AppointmentStatus.Approved => "onaylanamaz",
+        AppointmentStatus.Rejected => "reddedilemez",
+        AppointmentStatus.Completed => "tamamlanamaz",
+        AppointmentStatus.Cancelled => "iptal edilemez",
+        _ => "bu işlem yapılamaz"
+    };
+
+    // The UPDATE only succeeds if the status is still the one we checked: if someone changed it
+    // meanwhile (e.g. the veterinarian approved while the member cancels), 0 rows → Conflict.
+    private async Task<ServiceResult> TransitionAsync(Appointment appointment, AppointmentStatus to, Actor actor)
+    {
+        var error = CheckTransition(appointment, to, actor);
+        if (error is not null)
+            return ServiceResult.Failure(ServiceErrorType.Conflict, error);
+
+        var updatedRows = await db.Appointments
+            .Where(a => a.Id == appointment.Id && a.Status == appointment.Status)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, to));
+        return updatedRows == 0
+            ? ServiceResult.Failure(ServiceErrorType.Conflict, StatusChanged)
+            : ServiceResult.Success();
     }
 
     // ---------- helpers ----------
 
+    private static IQueryable<Appointment> WithDetails(IQueryable<Appointment> query) =>
+        query.Include(a => a.Pet)
+            .Include(a => a.Service)
+            .Include(a => a.Veterinarian).ThenInclude(v => v.User)
+            .Include(a => a.ExaminationNote);
+
     // D71: the overlap check (rule 6) and the write run in ONE serializable transaction. If two requests
     // read "free" for the same slot at the same time, PostgreSQL lets only one commit; the other gets 40001.
-    // Also used for editing (D19, Step 2): the appointment itself is excluded by its Id.
+    // Editing (D19) uses it too: the appointment itself is excluded by its Id, and its status is checked
+    // again here (D83) — an approval committed meanwhile makes our UPDATE fail with 40001.
     private async Task<ServiceResult<int>> SaveWithoutConflictAsync(Appointment appointment, string petName)
     {
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            if (appointment.Id != 0 && !await db.Appointments.AnyAsync(a => a.Id == appointment.Id && a.Status == AppointmentStatus.Pending))
+                return ServiceResult<int>.Failure(ServiceErrorType.Conflict, StatusChanged);
 
             var conflict = await FindConflictAsync(appointment, petName);
             if (conflict is not null)

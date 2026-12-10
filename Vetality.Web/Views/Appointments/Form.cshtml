@@ -1,35 +1,42 @@
-@model Vetality.Web.ViewModels.Appointments.AppointmentCreateViewModel
+@model Vetality.Web.ViewModels.Appointments.AppointmentFormViewModel
 @{
-    ViewData["Title"] = "Yeni Randevu";
+    var isEdit = Model.Id != 0;
+    ViewData["Title"] = isEdit ? "Randevuyu Düzenle" : "Yeni Randevu";
 
     // Same "today" as the server (ClinicClock, D67); yyyy-MM-dd like the date input.
     var today = Vetality.Web.Services.ClinicClock.Today.ToString("yyyy-MM-dd");
+
+    // Edit: the appointment's own time is free in the list (D19); the server checks it is the member's own.
+    var slotsUrl = isEdit ? Url.Action("Slots", new { appointmentId = Model.Id }) : Url.Action("Slots");
 }
 
 <h1 class="h3 mb-3">@ViewData["Title"]</h1>
 
-@if (TempData["Success"] is string success)
-{
-    <div class="alert alert-success" role="status">@success</div>
-}
-
-@if (Model.Pets.Count == 0)
+@if (!isEdit && Model.Pets.Count == 0)
 {
     <div class="alert alert-info">Randevu alabilmek için önce <a asp-controller="Pets" asp-action="Create">bir hayvan ekleyin</a>.</div>
 }
 
-@* data-* addresses and selected values are read by appointment-create.js (D72). *@
+@* data-* addresses and selected values are read by appointment-form.js (D72). *@
 <form method="post" id="appointment-form"
       data-veterinarians-url="@Url.Action("Veterinarians")"
-      data-slots-url="@Url.Action("Slots")">
+      data-slots-url="@slotsUrl">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
     <div class="mb-3">
         <label asp-for="PetId" class="form-label"></label>
-        <select asp-for="PetId" asp-items="Model.Pets" class="form-select">
-            <option value="">Seçin</option>
-        </select>
-        <span asp-validation-for="PetId" class="text-danger small"></span>
+        @if (isEdit)
+        {
+            @* The pet does not change (D83): shown, not posted. *@
+            <input class="form-control-plaintext" value="@Model.PetName" readonly />
+        }
+        else
+        {
+            <select asp-for="PetId" asp-items="Model.Pets" class="form-select">
+                <option value="">Seçin</option>
+            </select>
+            <span asp-validation-for="PetId" class="text-danger small"></span>
+        }
     </div>
 
     <div class="mb-3">
@@ -71,11 +78,18 @@
         <span asp-validation-for="OwnerNote" class="text-danger small"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary">Randevu talep et</button>
-    <a asp-controller="Pets" asp-action="Index" class="btn btn-link">Vazgeç</a>
+    <button type="submit" class="btn btn-primary">@(isEdit ? "Kaydet" : "Randevu talep et")</button>
+    @if (isEdit)
+    {
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
+    }
+    else
+    {
+        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+    }
 </form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="~/js/appointment-create.js" asp-append-version="true"></script>
+    <script src="~/js/appointment-form.js" asp-append-version="true"></script>
 }

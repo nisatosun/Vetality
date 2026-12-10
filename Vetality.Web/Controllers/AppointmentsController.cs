@@ -10,7 +10,8 @@ using Vetality.Web.ViewModels.Appointments;
 
 namespace Vetality.Web.Controllers;
 
-// Member's appointments (F11–F13). Only members book (D15); every rule is in AppointmentService (D4).
+// Member's appointments (F11–F13, S2, D19). Only members book (D15); every rule is in AppointmentService (D4).
+// Create and Edit share the same view (Form.cshtml).
 [Authorize(Roles = Roles.Uye)]
 public class AppointmentsController(
     IAppointmentService appointmentService,
@@ -21,37 +22,121 @@ public class AppointmentsController(
     private string UserId => userManager.GetUserId(User)!;
 
     [HttpGet]
-    public async Task<IActionResult> Create() => View(await WithOptionsAsync(new AppointmentCreateViewModel()));
+    public async Task<IActionResult> Index()
+    {
+        var appointments = await appointmentService.GetOwnedAsync(UserId);
+        return View(appointments.Select(AppointmentViewModel.FromEntity).ToList());
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var appointment = await appointmentService.GetOwnedByIdAsync(UserId, id);
+        if (appointment is null)
+            return NotFound();   // another member's appointment (D14)
+
+        var model = AppointmentViewModel.FromEntity(appointment);
+        model.CanEdit = appointmentService.CanOwnerEdit(appointment);
+        model.CanCancel = appointmentService.CanOwnerCancel(appointment);
+        return View(model);
+    }
+
+    // ---------- create ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Create() => View("Form", await WithOptionsAsync(new AppointmentFormViewModel()));
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(AppointmentCreateViewModel model)
+    public async Task<IActionResult> Create(AppointmentFormViewModel model)
     {
         // Another member's pet is 404 even when other fields are invalid (D14): checked before the form errors.
         if (model.PetId is { } petId && await petService.GetOwnedByIdAsync(UserId, petId) is null)
             return NotFound();
 
         if (!ModelState.IsValid)
-            return View(await WithOptionsAsync(model));
+            return View("Form", await WithOptionsAsync(model));
 
-        // Date + time → clinic local time, Kind=Unspecified (D29, D42).
-        var startTime = model.Date!.Value.ToDateTime(model.Time!.Value);
         var result = await appointmentService.CreateAsync(
-            UserId, model.PetId!.Value, model.ServiceId!.Value, model.VeterinarianId!.Value, startTime, model.OwnerNote);
-
-        if (result.ErrorType == ServiceErrorType.NotFound)
-            return NotFound();   // another member's pet (D14)
+            UserId, model.PetId!.Value, model.ServiceId!.Value, model.VeterinarianId!.Value, StartTime(model), model.OwnerNote);
 
         if (!result.Succeeded)
+            return await FormErrorsAsync(result, model);
+
+        TempData["Success"] = "Randevu talebiniz alındı. Durumu: Bekliyor.";
+        return RedirectToAction(nameof(Details), new { id = result.Value });
+    }
+
+    // ---------- edit (D19, D83) ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var appointment = await appointmentService.GetOwnedByIdAsync(UserId, id);
+        if (appointment is null)
+            return NotFound();
+
+        if (!appointmentService.CanOwnerEdit(appointment))
         {
-            foreach (var error in result.Errors)
-                ModelState.AddModelError(string.Empty, error);
-            return View(await WithOptionsAsync(model));   // choices stay; jQuery reloads the lists with them
+            TempData["Error"] = "Yalnızca Bekliyor durumundaki randevular düzenlenebilir.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // Until the list/details pages (Step 2): back to an empty form with a message.
-        TempData["Success"] = $"Randevu talebiniz alındı ({startTime:dd.MM.yyyy HH:mm}). Durumu: Bekliyor.";
-        return RedirectToAction(nameof(Create));
+        var model = new AppointmentFormViewModel
+        {
+            Id = id,
+            PetName = appointment.Pet.Name,
+            ServiceId = appointment.ServiceId,
+            VeterinarianId = appointment.VeterinarianId,
+            Date = DateOnly.FromDateTime(appointment.StartTime),
+            Time = TimeOnly.FromDateTime(appointment.StartTime),
+            OwnerNote = appointment.OwnerNote
+        };
+        return View("Form", await WithOptionsAsync(model));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, AppointmentFormViewModel model)
+    {
+        // Another member's (or a missing) appointment is 404 before any form error (D14).
+        var appointment = await appointmentService.GetOwnedByIdAsync(UserId, id);
+        if (appointment is null)
+            return NotFound();
+
+        model.Id = id;
+        model.PetName = appointment.Pet.Name;
+        ModelState.Remove(nameof(model.PetId));   // the pet does not change and is not posted (D83)
+
+        if (!ModelState.IsValid)
+            return View("Form", await WithOptionsAsync(model));
+
+        var result = await appointmentService.UpdateAsync(
+            UserId, id, model.ServiceId!.Value, model.VeterinarianId!.Value, StartTime(model), model.OwnerNote);
+
+        if (!result.Succeeded)
+            return await FormErrorsAsync(result, model);
+
+        TempData["Success"] = "Randevu güncellendi.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // ---------- cancel (D23, D74) ----------
+
+    // No confirmation page (as pet delete, D69); the button is on the details page.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var result = await appointmentService.CancelByOwnerAsync(UserId, id);
+        if (result.ErrorType == ServiceErrorType.NotFound)
+            return NotFound();
+
+        if (result.Succeeded)
+            TempData["Success"] = "Randevu iptal edildi.";
+        else
+            TempData["Error"] = string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     // ---------- JSON for the jQuery form (D72) ----------
@@ -68,18 +153,40 @@ public class AppointmentsController(
         }));
     }
 
-    // Free start times, e.g. ["09:00", "09:15"]. A failed rule → 400 with the reason.
+    // Free start times, e.g. ["09:00", "09:15"]. With appointmentId (edit form) the appointment's own
+    // time counts as free — only for the member's own Pending appointment, else 404 (S8).
+    // A failed rule → 400 with the reason.
     [HttpGet]
-    public async Task<IActionResult> Slots(int veterinarianId, int serviceId, DateOnly date)
+    public async Task<IActionResult> Slots(int veterinarianId, int serviceId, DateOnly date, int? appointmentId)
     {
-        var result = await appointmentService.GetAvailableSlotsAsync(veterinarianId, serviceId, date);
+        var result = appointmentId is { } editedId
+            ? await appointmentService.GetAvailableSlotsForEditAsync(UserId, editedId, veterinarianId, serviceId, date)
+            : await appointmentService.GetAvailableSlotsAsync(veterinarianId, serviceId, date);
+
+        if (result.ErrorType == ServiceErrorType.NotFound)
+            return NotFound();
         if (!result.Succeeded)
             return BadRequest(new { errors = result.Errors });
 
         return Json(result.Value!.Select(s => s.ToString("HH:mm", CultureInfo.InvariantCulture)));
     }
 
-    private async Task<AppointmentCreateViewModel> WithOptionsAsync(AppointmentCreateViewModel model)
+    // ---------- helpers ----------
+
+    // Date + time → clinic local time, Kind=Unspecified (D29, D42). Called after ModelState.IsValid.
+    private static DateTime StartTime(AppointmentFormViewModel model) => model.Date!.Value.ToDateTime(model.Time!.Value);
+
+    private async Task<IActionResult> FormErrorsAsync(ServiceResult result, AppointmentFormViewModel model)
+    {
+        if (result.ErrorType == ServiceErrorType.NotFound)
+            return NotFound();
+
+        foreach (var error in result.Errors)
+            ModelState.AddModelError(string.Empty, error);
+        return View("Form", await WithOptionsAsync(model));   // choices stay; jQuery reloads the lists with them
+    }
+
+    private async Task<AppointmentFormViewModel> WithOptionsAsync(AppointmentFormViewModel model)
     {
         model.Pets = (await petService.GetOwnedAsync(UserId))   // own pets only (S8)
             .Select(p => new SelectListItem(p.Name, p.Id.ToString()))

@@ -4,14 +4,22 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace Vetality.Web.ViewModels.Appointments;
 
-// Member's "Yeni randevu" form (F11). Only the fields a member chooses (overposting):
+// Member's create/edit form (F11, D19). Only the fields a member chooses (overposting):
 // no owner, status, price or duration — those come from the session and the service (D10).
 // Nullable + [Required]: an empty "Seçin" gives the same Turkish message on both sides (as in Session 04/05).
-public class AppointmentCreateViewModel
+public class AppointmentFormViewModel
 {
+    // 0 = new appointment. On edit the id comes from the URL; this is only for the view.
+    [BindNever]
+    public int Id { get; set; }
+
+    // On edit the pet does not change (D83): the value is not read, the name is only shown.
     [Display(Name = "Hayvan")]
     [Required(ErrorMessage = "{0} seçilmelidir.")]
     public int? PetId { get; set; }
+
+    [BindNever]
+    public string? PetName { get; set; }
 
     [Display(Name = "Hizmet")]
     [Required(ErrorMessage = "{0} seçilmelidir.")]

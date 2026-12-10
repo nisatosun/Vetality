@@ -14,8 +14,29 @@ public interface IAppointmentService
     // Free start times on that day, 15-minute grid (§5.3, D16). Past date → empty list.
     Task<ServiceResult<List<DateTime>>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date);
 
+    // While editing: the appointment's own time counts as free. Only the member's own Pending appointment, else NotFound.
+    Task<ServiceResult<List<DateTime>>> GetAvailableSlotsForEditAsync(
+        string ownerId, int appointmentId, int veterinarianId, int serviceId, DateOnly date);
+
+    // Appointments of the member's own pets (with pet, service, veterinarian and examination note).
+    Task<List<Appointment>> GetOwnedAsync(string ownerId);
+
+    // Another member's appointment → null (D14).
+    Task<Appointment?> GetOwnedByIdAsync(string ownerId, int id);
+
+    // For the buttons on the details page; the same rules the service applies.
+    bool CanOwnerEdit(Appointment appointment);
+    bool CanOwnerCancel(Appointment appointment);
+
     // Only the fields a member may choose; no entity → no overposting. Returns the new appointment's Id.
     // startTime: clinic local time, Kind=Unspecified (D29, D42).
     Task<ServiceResult<int>> CreateAsync(
         string ownerId, int petId, int serviceId, int veterinarianId, DateTime startTime, string? ownerNote);
+
+    // Own Pending appointment only (D19); all §5.1 rules again, snapshot refreshed, pet unchanged (D83).
+    Task<ServiceResult> UpdateAsync(
+        string ownerId, int id, int serviceId, int veterinarianId, DateTime startTime, string? ownerNote);
+
+    // Pending → Cancelled; Approved → Cancelled only before it starts (D23, D74).
+    Task<ServiceResult> CancelByOwnerAsync(string ownerId, int id);
 }
