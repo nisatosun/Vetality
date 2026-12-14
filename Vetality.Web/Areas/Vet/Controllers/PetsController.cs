@@ -22,7 +22,7 @@ public class PetsController(
     private string UserId => userManager.GetUserId(User)!;
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details([FromRoute] int id)
     {
         var access = await petService.GetByIdForVeterinarianAsync(UserId, id);
         if (access is null)
@@ -41,7 +41,7 @@ public class PetsController(
 
     // Photos are outside wwwroot (D64); the "v" query value is only for the browser cache.
     [HttpGet]
-    public async Task<IActionResult> Photo(int id)
+    public async Task<IActionResult> Photo([FromRoute] int id)
     {
         var photo = await petService.GetPhotoForVeterinarianAsync(UserId, id);
         return photo is null ? NotFound() : PhysicalFile(photo.FilePath, photo.ContentType);

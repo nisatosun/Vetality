@@ -33,7 +33,7 @@ public class ServicesController(IServiceCatalogService serviceCatalogService) : 
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit([FromRoute] int id)
     {
         var service = await serviceCatalogService.GetByIdAsync(id);
         return service is null ? NotFound() : View("Form", ToViewModel(service));
@@ -41,7 +41,7 @@ public class ServicesController(IServiceCatalogService serviceCatalogService) : 
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, ServiceViewModel model)
+    public async Task<IActionResult> Edit([FromRoute] int id, ServiceViewModel model)
     {
         if (!ModelState.IsValid)
             return View("Form", model);
@@ -51,7 +51,7 @@ public class ServicesController(IServiceCatalogService serviceCatalogService) : 
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete([FromRoute] int id)
     {
         var result = await serviceCatalogService.DeleteAsync(id);
         return result.Succeeded ? RedirectToAction("Index") : NotFound();

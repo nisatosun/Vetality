@@ -23,7 +23,7 @@ public class VeterinariansController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details([FromRoute] int id)
     {
         var veterinarian = await veterinarianService.GetByIdAsync(id);
         return veterinarian is null ? NotFound() : View(ToViewModel(veterinarian));
@@ -43,7 +43,7 @@ public class VeterinariansController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit([FromRoute] int id)
     {
         var veterinarian = await veterinarianService.GetByIdAsync(id);
         return veterinarian is null ? NotFound() : await FormAsync(ToViewModel(veterinarian));
@@ -51,7 +51,7 @@ public class VeterinariansController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, VeterinarianViewModel model)
+    public async Task<IActionResult> Edit([FromRoute] int id, VeterinarianViewModel model)
     {
         if (!ModelState.IsValid)
             return await FormAsync(model);
@@ -61,7 +61,7 @@ public class VeterinariansController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete([FromRoute] int id)
     {
         var result = await veterinarianService.DeleteAsync(id);
         return result.Succeeded ? RedirectToAction("Index") : NotFound();
@@ -70,7 +70,7 @@ public class VeterinariansController(
     // The form is on the details page, so errors are shown there.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddAvailability(int id, AvailabilityViewModel model)
+    public async Task<IActionResult> AddAvailability([FromRoute] int id, AvailabilityViewModel model)
     {
         if (ModelState.IsValid)
         {
@@ -94,7 +94,7 @@ public class VeterinariansController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteAvailability(int id, int availabilityId)
+    public async Task<IActionResult> DeleteAvailability([FromRoute] int id, [FromQuery] int availabilityId)
     {
         var result = await veterinarianService.DeleteAvailabilityAsync(id, availabilityId);
         return result.Succeeded ? RedirectToAction("Details", new { id }) : NotFound();

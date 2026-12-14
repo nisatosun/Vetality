@@ -29,7 +29,7 @@ public class AppointmentsController(
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details([FromRoute] int id)
     {
         var appointment = await appointmentService.GetOwnedByIdAsync(UserId, id);
         if (appointment is null)
@@ -70,7 +70,7 @@ public class AppointmentsController(
     // ---------- edit (D19, D83) ----------
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit([FromRoute] int id)
     {
         var appointment = await appointmentService.GetOwnedByIdAsync(UserId, id);
         if (appointment is null)
@@ -97,7 +97,7 @@ public class AppointmentsController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, AppointmentFormViewModel model)
+    public async Task<IActionResult> Edit([FromRoute] int id, AppointmentFormViewModel model)
     {
         // Another member's (or a missing) appointment is 404 before any form error (D14).
         var appointment = await appointmentService.GetOwnedByIdAsync(UserId, id);
@@ -126,7 +126,7 @@ public class AppointmentsController(
     // No confirmation page (as pet delete, D69); the button is on the details page.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Cancel(int id)
+    public async Task<IActionResult> Cancel([FromRoute] int id)
     {
         var result = await appointmentService.CancelByOwnerAsync(UserId, id);
         if (result.ErrorType == ServiceErrorType.NotFound)
@@ -143,7 +143,7 @@ public class AppointmentsController(
 
     // Active veterinarians who offer the service.
     [HttpGet]
-    public async Task<IActionResult> Veterinarians(int serviceId)
+    public async Task<IActionResult> Veterinarians([FromQuery] int serviceId)
     {
         var veterinarians = await appointmentService.GetVeterinariansForServiceAsync(serviceId);
         return Json(veterinarians.Select(v => new
@@ -157,7 +157,7 @@ public class AppointmentsController(
     // time counts as free — only for the member's own Pending appointment, else 404 (S8).
     // A failed rule → 400 with the reason.
     [HttpGet]
-    public async Task<IActionResult> Slots(int veterinarianId, int serviceId, DateOnly date, int? appointmentId)
+    public async Task<IActionResult> Slots([FromQuery] int veterinarianId, [FromQuery] int serviceId, [FromQuery] DateOnly date, [FromQuery] int? appointmentId)
     {
         var result = appointmentId is { } editedId
             ? await appointmentService.GetAvailableSlotsForEditAsync(UserId, editedId, veterinarianId, serviceId, date)

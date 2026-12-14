@@ -29,23 +29,23 @@ public class AppointmentsController(
     }
 
     [HttpGet]
-    public Task<IActionResult> Details(int id) => DetailsViewAsync(id, new AppointmentRejectViewModel());
+    public Task<IActionResult> Details([FromRoute] int id) => DetailsViewAsync(id, new AppointmentRejectViewModel());
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Approve(int id) => ChangeStatusAsync(id, AppointmentStatus.Approved, "Randevu onaylandı.");
+    public Task<IActionResult> Approve([FromRoute] int id) => ChangeStatusAsync(id, AppointmentStatus.Approved, "Randevu onaylandı.");
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Cancel(int id) => ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Randevu iptal edildi.");
+    public Task<IActionResult> Cancel([FromRoute] int id) => ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Randevu iptal edildi.");
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Complete(int id) => ChangeStatusAsync(id, AppointmentStatus.Completed, "Randevu tamamlandı olarak işaretlendi.");
+    public Task<IActionResult> Complete([FromRoute] int id) => ChangeStatusAsync(id, AppointmentStatus.Completed, "Randevu tamamlandı olarak işaretlendi.");
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(int id, AppointmentRejectViewModel model)
+    public async Task<IActionResult> Reject([FromRoute] int id, AppointmentRejectViewModel model)
     {
         if (!ModelState.IsValid)
             return await DetailsViewAsync(id, model);   // 404 for another's appointment, else the form with the error
@@ -63,7 +63,7 @@ public class AppointmentsController(
     // ---------- examination note (F10, D75): add or edit, Completed only ----------
 
     [HttpGet]
-    public async Task<IActionResult> ExaminationNote(int id)
+    public async Task<IActionResult> ExaminationNote([FromRoute] int id)
     {
         var appointment = await appointmentService.GetByIdForVeterinarianAsync(UserId, id);
         if (appointment is null)
@@ -86,7 +86,7 @@ public class AppointmentsController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ExaminationNote(int id, ExaminationNoteViewModel model)
+    public async Task<IActionResult> ExaminationNote([FromRoute] int id, ExaminationNoteViewModel model)
     {
         // 404 first for a missing / not-own appointment (D14), before any form error.
         var appointment = await appointmentService.GetByIdForVeterinarianAsync(UserId, id);

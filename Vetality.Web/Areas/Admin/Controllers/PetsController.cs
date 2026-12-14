@@ -21,7 +21,7 @@ public class PetsController(IPetService petService) : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details([FromRoute] int id)
     {
         var pet = await petService.GetByIdForAdminAsync(id);
         if (pet is null)
@@ -35,7 +35,7 @@ public class PetsController(IPetService petService) : Controller
 
     // Photos are outside wwwroot (D64); the "v" query value is only for the browser cache.
     [HttpGet]
-    public async Task<IActionResult> Photo(int id)
+    public async Task<IActionResult> Photo([FromRoute] int id)
     {
         var photo = await petService.GetPhotoForAdminAsync(id);
         return photo is null ? NotFound() : PhysicalFile(photo.FilePath, photo.ContentType);

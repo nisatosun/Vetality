@@ -487,18 +487,21 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     // again here (D83) — an approval committed meanwhile makes our UPDATE fail with 40001.
     private async Task<ServiceResult<int>> SaveWithoutConflictAsync(Appointment appointment, string petName)
     {
+        // Read once, before saving: after a successful INSERT EF writes the new Id into the entity, and a
+        // 40001 thrown later by Commit (rolled back) would otherwise make a new booking look like an edit.
+        var isNew = appointment.Id == 0;
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-            if (appointment.Id != 0 && !await db.Appointments.AnyAsync(a => a.Id == appointment.Id && a.Status == AppointmentStatus.Pending))
+            if (!isNew && !await db.Appointments.AnyAsync(a => a.Id == appointment.Id && a.Status == AppointmentStatus.Pending))
                 return ServiceResult<int>.Failure(ServiceErrorType.Conflict, StatusChanged);
 
             var conflict = await FindConflictAsync(appointment, petName);
             if (conflict is not null)
                 return ServiceResult<int>.Failure(ServiceErrorType.Conflict, conflict);   // dispose = rollback
 
-            if (appointment.Id == 0)
+            if (isNew)
                 db.Appointments.Add(appointment);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -513,7 +516,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
             if (!await db.Pets.AnyAsync(p => p.Id == appointment.PetId))
                 return ServiceResult<int>.Failure(ServiceErrorType.NotFound, PetNotFound);
             // Editing: the status may have changed meanwhile (e.g. approved) — same method, ask the database.
-            if (appointment.Id != 0 && !await db.Appointments.AnyAsync(a => a.Id == appointment.Id && a.Status == AppointmentStatus.Pending))
+            if (!isNew && !await db.Appointments.AnyAsync(a => a.Id == appointment.Id && a.Status == AppointmentStatus.Pending))
                 return ServiceResult<int>.Failure(ServiceErrorType.Conflict, StatusChanged);
             return ServiceResult<int>.Failure(ServiceErrorType.Conflict, ConcurrentChange);
         }

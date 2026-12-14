@@ -32,7 +32,7 @@ public class SpecialtiesController(ISpecialtyService specialtyService) : Control
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit([FromRoute] int id)
     {
         var specialty = await specialtyService.GetByIdAsync(id);
         if (specialty is null)
@@ -43,7 +43,7 @@ public class SpecialtiesController(ISpecialtyService specialtyService) : Control
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, SpecialtyViewModel model)
+    public async Task<IActionResult> Edit([FromRoute] int id, SpecialtyViewModel model)
     {
         if (!ModelState.IsValid)
             return View("Form", model);
@@ -53,7 +53,7 @@ public class SpecialtiesController(ISpecialtyService specialtyService) : Control
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete([FromRoute] int id)
     {
         var result = await specialtyService.DeleteAsync(id);
         return result.Succeeded ? RedirectToAction("Index") : NotFound();

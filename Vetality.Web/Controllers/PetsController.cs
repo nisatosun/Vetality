@@ -25,7 +25,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details([FromRoute] int id)
     {
         var pet = await petService.GetOwnedByIdAsync(UserId, id);
         return pet is null ? NotFound() : View(PetViewModel.FromEntity(pet));   // another member's pet → 404 (D14)
@@ -48,7 +48,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit([FromRoute] int id)
     {
         var pet = await petService.GetOwnedByIdAsync(UserId, id);
         return pet is null ? NotFound() : View("Form", PetViewModel.FromEntity(pet));
@@ -56,7 +56,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, PetViewModel model)
+    public async Task<IActionResult> Edit([FromRoute] int id, PetViewModel model)
     {
         if (!ModelState.IsValid)
             return View("Form", model);
@@ -70,7 +70,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     // No confirmation page (D69). The button is on the details page.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete([FromRoute] int id)
     {
         var result = await petService.DeleteAsync(UserId, id);
         return result.Succeeded ? RedirectToAction("Index") : await DetailsErrorsAsync(id, result);
@@ -81,7 +81,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     // The only way to a photo: files are outside wwwroot. Another member's pet → 404 (S8, D14).
     // The "v" query value in the <img> URL is only for the browser cache and is ignored here.
     [HttpGet]
-    public async Task<IActionResult> Photo(int id)
+    public async Task<IActionResult> Photo([FromRoute] int id)
     {
         var photo = await petService.GetPhotoAsync(UserId, id);
         return photo is null ? NotFound() : PhysicalFile(photo.FilePath, photo.ContentType);
@@ -90,7 +90,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     // "photo" = name of the file input in the upload form (multipart/form-data).
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UploadPhoto(int id, IFormFile? photo)
+    public async Task<IActionResult> UploadPhoto([FromRoute] int id, IFormFile? photo)
     {
         var result = await petService.SetPhotoAsync(UserId, id, photo);
         return result.Succeeded ? RedirectToAction("Details", new { id }) : await DetailsErrorsAsync(id, result);
@@ -98,7 +98,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RemovePhoto(int id)
+    public async Task<IActionResult> RemovePhoto([FromRoute] int id)
     {
         var result = await petService.RemovePhotoAsync(UserId, id);
         return result.Succeeded ? RedirectToAction("Details", new { id }) : await DetailsErrorsAsync(id, result);

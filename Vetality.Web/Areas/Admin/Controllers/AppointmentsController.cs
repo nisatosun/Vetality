@@ -23,24 +23,24 @@ public class AppointmentsController(IAppointmentService appointmentService) : Co
     }
 
     [HttpGet]
-    public Task<IActionResult> Details(int id) => DetailsViewAsync(id, new AppointmentRejectViewModel());
+    public Task<IActionResult> Details([FromRoute] int id) => DetailsViewAsync(id, new AppointmentRejectViewModel());
 
     // Each button posts to its own action; all of them call the same service method (§5.2 in one place).
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Approve(int id) => ChangeStatusAsync(id, AppointmentStatus.Approved, "Randevu onaylandı.");
+    public Task<IActionResult> Approve([FromRoute] int id) => ChangeStatusAsync(id, AppointmentStatus.Approved, "Randevu onaylandı.");
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Cancel(int id) => ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Randevu iptal edildi.");
+    public Task<IActionResult> Cancel([FromRoute] int id) => ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Randevu iptal edildi.");
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Complete(int id) => ChangeStatusAsync(id, AppointmentStatus.Completed, "Randevu tamamlandı olarak işaretlendi.");
+    public Task<IActionResult> Complete([FromRoute] int id) => ChangeStatusAsync(id, AppointmentStatus.Completed, "Randevu tamamlandı olarak işaretlendi.");
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(int id, AppointmentRejectViewModel model)
+    public async Task<IActionResult> Reject([FromRoute] int id, AppointmentRejectViewModel model)
     {
         if (!ModelState.IsValid)
             return await DetailsViewAsync(id, model);   // reason empty/too long: the typed text stays
@@ -59,7 +59,7 @@ public class AppointmentsController(IAppointmentService appointmentService) : Co
     // POST + antiforgery, no confirmation page (as D69).
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete([FromRoute] int id)
     {
         var result = await appointmentService.DeleteByAdminAsync(id);
         if (!result.Succeeded)
@@ -72,7 +72,7 @@ public class AppointmentsController(IAppointmentService appointmentService) : Co
     // ---------- examination note (F10, D75): add or edit, Completed only ----------
 
     [HttpGet]
-    public async Task<IActionResult> ExaminationNote(int id)
+    public async Task<IActionResult> ExaminationNote([FromRoute] int id)
     {
         var appointment = await appointmentService.GetByIdForAdminAsync(id);
         if (appointment is null)
@@ -95,7 +95,7 @@ public class AppointmentsController(IAppointmentService appointmentService) : Co
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ExaminationNote(int id, ExaminationNoteViewModel model)
+    public async Task<IActionResult> ExaminationNote([FromRoute] int id, ExaminationNoteViewModel model)
     {
         // 404 first for a missing / not-own appointment (D14), before any form error.
         var appointment = await appointmentService.GetByIdForAdminAsync(id);
