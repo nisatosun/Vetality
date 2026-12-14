@@ -7,7 +7,7 @@
 ## Şu an neredeyiz?
 - **Son tamamlanan oturum:** 06 – Randevu sistemi (10–14.12.2026)
 - **Sıradaki oturum:** 07 – REST API ve LINQ
-- **Sıradaki ilk iş:** Oturum 07, Adım 0 – API kapsamı ve açık kararlar (CSRF/401, DTO'lar, `/api/availability`); aşağıdaki "Oturum 07 için hatırlatmalar"ı oku. **G2: 15.12'de en az bir commit at** (10. gün).
+- **Sıradaki ilk iş:** Oturum 07, Adım 1 – API altyapısı (`ApiControllerBase`, JSON ayarları, Türkçe JSON mesajları — D87–D91) + `GET /api/services`. Adım 0 tamam: kararlar D86–D98, ARCHITECTURE §7 kesin. **G2: 15.12'de en az bir commit at** (10. gün).
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
@@ -247,7 +247,7 @@
 -->
 
 ## Bilinen sorunlar / açık sorular
-- API CSRF koruması ve 401 davranışı → Oturum 07.
+- ~~API CSRF koruması ve 401 davranışı → Oturum 07.~~ Kapandı (14.12.2026): D87 (.NET 10 `[ApiController]` uçlarında 401/403, probe ile doğrulandı), D88 (SameSite=Lax + `[Consumes("application/json")]`).
 - `AppointmentService.CreateAsync`'e `Kind=Utc` bir `DateTime` gelirse Npgsql kaydı reddeder (D42). MVC formu her zaman `Kind=Unspecified` üretiyor; **07/08: API ve MCP de başlangıç saatini Kind=Unspecified (klinik yerel saati) üretmeli.**
 - Muayene notunda aynı anda ekleme veya düzenlemede son kaydeden kazanır (Yarış 1b'de görüldü); önceki değişiklik uyarısız kaybolur. Kesin kontrol için tabloya sürüm kolonu (concurrency token) ve migration gerekir; PDF istemediği için kapsam dışı (Oturum 06, Adım 5).
 - `StringLength` metni kırpmadan önce sayıyor (sahip notu, red nedeni, muayene notu): başında/sonunda boşluk olan ve sınırı aşan metin, kırpılınca sığacak olsa bile reddedilir. Tarayıcıda `maxlength` zaten engelliyor; zararsız.
@@ -259,7 +259,7 @@
 - `kimim` deneme aracı ve `WithTools<WhoAmITool>()` → **Oturum 08'de silinecek** (F18 listesinde yok).
 - MCP token üretme ekranı (profil, bir kez gösterim) ve iptal → Oturum 08 (`IMcpTokenService`'e eklenecek).
 - README'ye demo hesapları (admin + 2 üye + 3 hekim) ve MCP Inspector ayarları → Oturum 11 (R2).
-- Çevrilmemiş model binding mesajları mevcut formlarda görünmüyor; JSON gövdesiyle ilgili olanlar → Oturum 07.
+- Çevrilmemiş model binding mesajları mevcut formlarda görünmüyor; JSON gövdesiyle ilgili olanlar → Oturum 07, **D91** ile karar verildi (uygulama ve test: Adım 1).
 - Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa 405 döner (zararsız).
 - `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
 - **Oturum 07 için hatırlatmalar:**
@@ -311,4 +311,4 @@
 | 33 | 10.12.2026 | `7254df5` Hekim hayvan sayfası ve aşı girişi: randevusu olan hayvanı görme, yalnızca kendi aşı kayıtlarını düzenleme/silme; petId ve id yalnızca adresten (D27, D65, D76, D77, D80, S8) — *not: ilk `git add` git mv'nin eski yolu yüzünden pathspec hatası verdi, hiçbir şey commit'lenmedi; yeniden eklendi* | 06 |
 | 34 | 10.12.2026 | `c27bbb7` Demo randevu verisi: her durumdan örnek, gelecek randevular servisle, geçmiş Tamamlandı randevular kurallara uygun; tarihler bugüne göre (D28, D62, D69, D79) | 06 |
 | 35 | 14.12.2026 | `d419f03` S8/S3 son tarama: adres parametreleri yalnızca adresten; eş zamanlı oluşturmada kaybeden isteğe doğru D71 mesajı (D71, D85, S3, S8) | 06 |
-| 36 | 14.12.2026 | Oturum 06 kapanışı (bu commit; hash bir sonraki oturumda yazılacak) | 06 |
+| 36 | 14.12.2026 | `4c1cd26` Oturum 06 kapanışı: gereksinim durumları, oturum günlüğü, D71 notları, ARCHITECTURE §3/§4/§5 güncellendi | 06 |

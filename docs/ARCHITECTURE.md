@@ -185,22 +185,27 @@ Yalnızca ekle/sil. Gün geçerli olmalı, başlangıç < bitiş; aynı hekimin 
 - Roller ve admin her ortamda seed edilir; uzmanlıklar da her ortamda, tablo boşsa seed edilir (D22, D55).
 - **Demo verisi yalnızca Development** ortamında (D28) ve oturumlarla büyür: 03 kullanıcılar · 04 hizmet/uzmanlık/hekim/müsaitlik · 05 hayvan/aşı · 06 randevular. Hizmetler ve hekimler yalnızca hiç hizmet / hiç hekim yoksa eklenir (D62).
 
-## 7. REST API (taslak — Oturum 07'de kesinleşir)
+## 7. REST API (Oturum 07'de kesinleşti — D86–D98)
 | Metot | Uç | Yetki | Kodlar |
 |---|---|---|---|
-| GET | `/api/veterinarians?specialtyId=&serviceId=` | Giriş yapmış | 200 |
-| GET | `/api/veterinarians/{id}` | Giriş yapmış | 200, 404 |
-| GET | `/api/services` | Herkes | 200 |
-| GET | `/api/availability?serviceId=&date=` | Giriş yapmış | 200, 400 |
-| GET | `/api/pets/{id}/vaccinations` | Sahibi / Vet / Admin | 200, 404 |
-| GET | `/api/appointments?status=&from=&to=` | Rol bazlı | 200 |
-| POST | `/api/appointments` | Üye (D15) | 201, 400, 409 |
-| PATCH | `/api/appointments/{id}/status` | D23'e göre (Vet kendi / Admin / Üye iptal) | 200, 400, 404 |
-| GET | `/api/reports/service-summary?from=&to=` | Admin (yalnızca Completed, D25) | 200 |
+| GET | `/api/services` | Herkes (yalnızca aktif hizmetler) | 200 |
+| GET | `/api/veterinarians?specialtyId=&serviceId=` | Giriş yapmış (yalnızca aktif hekimler; LINQ filtre, D86) | 200, 400 |
+| GET | `/api/availability?serviceId=&date=` | Giriş yapmış (yalnızca boş saati olan hekimler; geçmiş tarih → boş, D93) | 200, 400 |
+| GET | `/api/pets/{id}/vaccinations` | Sahibi / Vet (D27) / Admin (D66) — geçmiş + yaklaşan (D94) | 200, 404 |
+| GET | `/api/appointments?status=&from=&to=` | Rol bazlı: Üye kendi, Vet kendi (pasif → boş), Admin tümü (D95) | 200, 400 |
+| GET | `/api/appointments/{id}` | Rol bazlı (D92) | 200, 404 |
+| POST | `/api/appointments` | Üye (D15) | 201 + Location, 400, 404, 409 |
+| PATCH | `/api/appointments/{id}/status` | Admin / Vet kendi / Üye kendi (geçiş tablosu, D23, D96) | 200, 400, 404, 409 |
+| GET | `/api/reports/service-summary?from=&to=` | Admin (yalnızca Completed, D25, D97) | 200, 400 |
 
-- Başkasının kaydı → 404 (D14). Yetkisiz API isteği → 401 (login'e 302 yönlendirme DEĞİL).
-- CSRF ve 401 davranışının uygulanma biçimi açık karar → Oturum 07.
-- Test: `.http` dosyaları / Postman.
+Bütün uçlarda ortak kurallar:
+- Girişsiz istek → **401**, yanlış rol → **403**; yönlendirme yok (D87). Başkasının kaydı ve olmayan Id → **404** (D14).
+- `ServiceResult` → HTTP eşlemesi tek yerde (`ApiControllerBase`): Validation → 400, NotFound → 404, Conflict → 409 (D51, D89). Hata gövdesi ProblemDetails / ValidationProblemDetails, Türkçe (D91).
+- Entity dönmez; yalnızca `DTOs/` altındaki DTO'lar, `FromEntity` ile (F17, D89).
+- Adres parametreleri `[FromRoute]`/`[FromQuery]`, gövde `[FromBody]` (D85).
+- CSRF: SameSite=Lax cookie + yazma uçlarında `[Consumes("application/json")]` → form / `text/plain` 415 (D88).
+- JSON: enum string (sayı da kabul edilir); saat ofsetsiz klinik saati, `Z`/ofset → 400 (D90); sorgu tarihleri `yyyy-MM-dd`.
+- Test: `Vetality.Web/Vetality.Web.http` (elle) + curl (D98).
 
 ## 8. MCP (taslak — Oturum 08'de kesinleşir)
 - Paket: `ModelContextProtocol.AspNetCore`, HTTP uç noktası (ör. `/mcp`).
