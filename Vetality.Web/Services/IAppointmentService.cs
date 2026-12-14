@@ -15,6 +15,11 @@ public interface IAppointmentService
     // Free start times on that day, 15-minute grid (§5.3, D16). Past date → empty list.
     Task<ServiceResult<List<DateTime>>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date);
 
+    // Every active veterinarian offering the service, each with GetAvailableSlotsAsync's result (no rule repeated, F19);
+    // only those with at least one free time (D93). Missing/inactive service → Validation, the same message as booking.
+    // Used by GET /api/availability (07) and the MCP tool uygun_saatler (08).
+    Task<ServiceResult<List<VeterinarianSlots>>> GetAvailableVeterinariansAsync(int serviceId, DateOnly date);
+
     // While editing: the appointment's own time counts as free. Only the member's own Pending appointment, else NotFound.
     Task<ServiceResult<List<DateTime>>> GetAvailableSlotsForEditAsync(
         string ownerId, int appointmentId, int veterinarianId, int serviceId, DateOnly date);
@@ -74,3 +79,6 @@ public interface IAppointmentService
     Task<ServiceResult> SaveExaminationNoteByAdminAsync(int appointmentId, string? diagnosis, string? treatment, string? notes);
     bool CanWriteExaminationNote(Appointment appointment);
 }
+
+// A veterinarian and their free start times on one day (D93).
+public record VeterinarianSlots(Veterinarian Veterinarian, List<DateTime> Slots);

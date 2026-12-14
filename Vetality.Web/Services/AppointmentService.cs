@@ -63,6 +63,27 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     public Task<ServiceResult<List<DateTime>>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date) =>
         GetSlotsAsync(veterinarianId, serviceId, date, excludeAppointmentId: 0);
 
+    // D93: no rule of its own. The service check is rule 2's own (CheckServiceAsync), so a missing or inactive
+    // service gives the same Validation message even when no veterinarian offers it; the free times of each
+    // veterinarian come from GetAvailableSlotsAsync, unchanged.
+    public async Task<ServiceResult<List<VeterinarianSlots>>> GetAvailableVeterinariansAsync(int serviceId, DateOnly date)
+    {
+        var (_, error) = await CheckServiceAsync(serviceId);
+        if (error is not null)
+            return ServiceResult<List<VeterinarianSlots>>.Failure(ServiceErrorType.Validation, error);
+
+        var result = new List<VeterinarianSlots>();
+        foreach (var veterinarian in await GetVeterinariansForServiceAsync(serviceId))
+        {
+            var slots = await GetAvailableSlotsAsync(veterinarian.Id, serviceId, date);
+            if (!slots.Succeeded)   // e.g. deactivated meanwhile: same answer as GetAvailableSlotsAsync
+                return ServiceResult<List<VeterinarianSlots>>.Failure(slots.ErrorType!.Value, [.. slots.Errors]);
+            if (slots.Value!.Count > 0)
+                result.Add(new VeterinarianSlots(veterinarian, slots.Value));
+        }
+        return ServiceResult<List<VeterinarianSlots>>.Success(result);
+    }
+
     // While editing, the appointment's own time is shown as free (D19). Only for the member's own
     // Pending appointment: otherwise any id would reveal when someone else's appointment is (S8).
     public async Task<ServiceResult<List<DateTime>>> GetAvailableSlotsForEditAsync(
@@ -558,9 +579,9 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     // Rule 2. A missing service/veterinarian gets the same message as an inactive one.
     private async Task<(Service? Service, string? Error)> CheckServiceAndVeterinarianAsync(int serviceId, int veterinarianId)
     {
-        var service = await db.Services.AsNoTracking().SingleOrDefaultAsync(s => s.Id == serviceId);
-        if (service is null || !service.IsActive)
-            return (null, "Seçilen hizmet şu anda randevuya açık değil.");
+        var (service, error) = await CheckServiceAsync(serviceId);
+        if (error is not null)
+            return (null, error);
 
         var veterinarian = await db.Veterinarians.AsNoTracking()
             .Where(v => v.Id == veterinarianId)
@@ -572,6 +593,15 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
             return (null, "Seçilen hekim bu hizmeti vermiyor.");
 
         return (service, null);
+    }
+
+    // Rule 2, service part: also used alone by GetAvailableVeterinariansAsync (D93).
+    private async Task<(Service? Service, string? Error)> CheckServiceAsync(int serviceId)
+    {
+        var service = await db.Services.AsNoTracking().SingleOrDefaultAsync(s => s.Id == serviceId);
+        return service is null || !service.IsActive
+            ? (null, "Seçilen hizmet şu anda randevuya açık değil.")
+            : (service, null);
     }
 
     private sealed record DaySchedule(DayOfWeek Day, ClinicWorkingHour? ClinicHours, List<VeterinarianAvailability> Windows);

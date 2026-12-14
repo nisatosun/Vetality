@@ -10,6 +10,10 @@ public interface IVeterinarianService
     // Active and inactive veterinarians, with User.
     Task<List<Veterinarian>> GetAllAsync();
 
+    // REST API list (F16, D86): ACTIVE veterinarians only (D80), with User, specialties and their ACTIVE services.
+    // Both filters are optional (null = no filter); serviceId matches only an active service, as in booking.
+    Task<List<Veterinarian>> GetActiveAsync(int? specialtyId, int? serviceId);
+
     // With User, specialties, services and availability; null → not found.
     Task<Veterinarian?> GetByIdAsync(int id);
 

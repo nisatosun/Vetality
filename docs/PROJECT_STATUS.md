@@ -312,3 +312,4 @@
 | 34 | 10.12.2026 | `c27bbb7` Demo randevu verisi: her durumdan örnek, gelecek randevular servisle, geçmiş Tamamlandı randevular kurallara uygun; tarihler bugüne göre (D28, D62, D69, D79) | 06 |
 | 35 | 14.12.2026 | `d419f03` S8/S3 son tarama: adres parametreleri yalnızca adresten; eş zamanlı oluşturmada kaybeden isteğe doğru D71 mesajı (D71, D85, S3, S8) | 06 |
 | 36 | 14.12.2026 | `4c1cd26` Oturum 06 kapanışı: gereksinim durumları, oturum günlüğü, D71 notları, ARCHITECTURE §3/§4/§5 güncellendi | 06 |
+| 37 | 14.12.2026 | `ac9e876` Oturum 07 kararları: API uçları, 401/403, CSRF, hata gövdesi, JSON biçimi ve mesajları, availability, aşı takvimi, filtreler, rapor (D86-D98); ARCHITECTURE §7 kesin, commit günlüğüne #36 | 07 |

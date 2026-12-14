@@ -1,0 +1,32 @@
+# Vetality REST API (ARCHITECTURE §7, D86–D98) — manual requests for the VS Code REST Client extension.
+# Automated tests use curl (D98).
+#
+# Signing in: the login form needs an anti-forgery token, so this file cannot sign in by itself.
+# 1. Sign in in the browser (demo accounts: README / DemoDataSeeder, D48).
+# 2. Copy the value of the ".AspNetCore.Identity.Application" cookie (DevTools → Application → Cookies).
+# 3. Paste it into @cookie below — ONLY locally, never commit the value (G3).
+
+@host = http://localhost:5005
+@cookie = PASTE_COOKIE_VALUE_HERE
+
+### Active services — open to everyone (D86)
+GET {{host}}/api/services
+
+### All active veterinarians (F16) — signed in
+GET {{host}}/api/veterinarians
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+
+### LINQ filters (S9): specialty and/or service
+GET {{host}}/api/veterinarians?specialtyId=1&serviceId=20
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+
+### Veterinarians with free times for a service on a day (F16, D93); date: yyyy-MM-dd
+GET {{host}}/api/availability?serviceId=19&date=2026-12-16
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+
+### 400: missing parameters (Turkish ProblemDetails, D91)
+GET {{host}}/api/availability
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+
+### 401: not signed in (no redirect, D87)
+GET {{host}}/api/veterinarians

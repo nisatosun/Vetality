@@ -14,6 +14,25 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
             .OrderBy(v => v.User.FirstName).ThenBy(v => v.User.LastName)
             .ToListAsync();
 
+    // LINQ filters (S9): each optional filter adds one Where; EF turns them into one SQL query.
+    public Task<List<Veterinarian>> GetActiveAsync(int? specialtyId, int? serviceId)
+    {
+        var query = db.Veterinarians.AsNoTracking().Where(v => v.IsActive);
+
+        if (specialtyId is not null)
+            query = query.Where(v => v.Specialties.Any(s => s.SpecialtyId == specialtyId));
+        if (serviceId is not null)
+            query = query.Where(v => v.ServiceOfferings.Any(o => o.ServiceId == serviceId && o.Service.IsActive));
+
+        return query
+            .Include(v => v.User)
+            .Include(v => v.Specialties).ThenInclude(s => s.Specialty)
+            .Include(v => v.ServiceOfferings.Where(o => o.Service.IsActive)).ThenInclude(o => o.Service)
+            .AsSplitQuery()
+            .OrderBy(v => v.User.FirstName).ThenBy(v => v.User.LastName)
+            .ToListAsync();
+    }
+
     public Task<Veterinarian?> GetByIdAsync(int id) =>
         db.Veterinarians.AsNoTracking()
             .Include(v => v.User)

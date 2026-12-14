@@ -1,5 +1,9 @@
 using Microsoft.AspNetCore.Authentication;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Vetality.Web.Authorization;
 using Vetality.Web.Data;
@@ -88,7 +92,44 @@ builder.Services.AddControllersWithViews(options =>
     messages.SetValueMustBeANumberAccessor(field => $"{field} sayı olmalıdır.");   // browser side (data-val-number)
     messages.SetAttemptedValueIsInvalidAccessor((value, field) => $"{field} için '{value}' geçerli bir değer değil.");
     messages.SetValueIsInvalidAccessor(value => $"'{value}' geçerli bir değer değil.");   // e.g. day = 7
+    messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value => $"'{value}' geçerli bir değer değil.");   // API query, e.g. specialtyId=abc
     messages.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");            // number/time left empty
+    messages.SetMissingRequestBodyRequiredValueAccessor(() => "İstek gövdesi boş olamaz.");   // API: empty JSON body (D91)
+})
+.AddJsonOptions(options =>
+{
+    // REST API (D90): enums as text ("Pending"); a number is still accepted, so 99 reaches the service ("Geçersiz durum.").
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    // D91: System.Text.Json's English error text (with C# type names) never goes into the response.
+    options.AllowInputFormatterExceptionMessages = false;
+})
+.ConfigureApiBehaviorOptions(options =>
+{
+    // [ApiController]'s automatic 400 (D91): Turkish title and messages.
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var modelState = context.ModelState;
+        // An error with an exception and no message = the JSON body could not be read (wrong type, bad JSON).
+        var bodyUnreadable = modelState.Any(e => e.Value!.Errors.Any(x => x.Exception is not null && string.IsNullOrEmpty(x.ErrorMessage))
+                                                 || e.Key == string.Empty);
+        var errors = new ModelStateDictionary();
+        foreach (var (key, entry) in modelState)
+        {
+            // Body unreadable: the extra "body field is required" line on the parameter itself is dropped.
+            if (bodyUnreadable && entry.Errors.All(x => x.Exception is null) && key != string.Empty
+                && context.ActionDescriptor.Parameters.Any(p => p.Name == key))
+                continue;
+            foreach (var error in entry.Errors)
+                errors.AddModelError(key, string.IsNullOrEmpty(error.ErrorMessage)
+                    ? $"Gövde geçerli bir JSON değil ya da '{key}' alanının türü/biçimi hatalı."   // key = JSON path, e.g. $.petId
+                    : error.ErrorMessage);
+        }
+        // The framework's factory: same "type" and "traceId" fields as ApiControllerBase.ProblemFor.
+        var problem = context.HttpContext.RequestServices.GetRequiredService<ProblemDetailsFactory>()
+            .CreateValidationProblemDetails(context.HttpContext, errors, StatusCodes.Status400BadRequest,
+                title: "Bir veya daha fazla doğrulama hatası oluştu.");
+        return new BadRequestObjectResult(problem) { ContentTypes = { "application/problem+json" } };
+    };
 });
 
 var app = builder.Build();
