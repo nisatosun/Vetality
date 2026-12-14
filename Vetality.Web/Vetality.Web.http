@@ -30,3 +30,50 @@ Cookie: .AspNetCore.Identity.Application={{cookie}}
 
 ### 401: not signed in (no redirect, D87)
 GET {{host}}/api/veterinarians
+
+### Vaccination history + upcoming doses (F16, D94) — own pet / D27 / Admin; others → 404
+GET {{host}}/api/pets/28/vaccinations
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+
+### Appointments of the signed-in role, LINQ filters (D95): status, from, to (yyyy-MM-dd, "to" included)
+GET {{host}}/api/appointments?status=Pending&from=2026-12-15&to=2026-12-31
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+
+### One appointment (D92); another user's → 404 (D14)
+GET {{host}}/api/appointments/110
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+
+### New appointment — member only (D15); clinic time WITHOUT offset (D90) → 201 + Location
+POST {{host}}/api/appointments
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+Content-Type: application/json
+
+{
+  "petId": 28,
+  "serviceId": 19,
+  "veterinarianId": 15,
+  "startTime": "2026-12-21T10:00",
+  "ownerNote": "API ile alındı"
+}
+
+### 400: time with "Z" (D90)
+POST {{host}}/api/appointments
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+Content-Type: application/json
+
+{ "petId": 28, "serviceId": 19, "veterinarianId": 15, "startTime": "2026-12-21T10:00Z" }
+
+### Change status (D23, D96): Admin any, veterinarian own, member only Cancelled; reason required for Rejected
+### NOTE: really changes the record — use an appointment you created above, not the demo data.
+PATCH {{host}}/api/appointments/110/status
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+Content-Type: application/json
+
+{ "status": "Rejected", "rejectionReason": "Hekim o gün izinli." }
+
+### 400: undefined status (reminder b)
+PATCH {{host}}/api/appointments/110/status
+Cookie: .AspNetCore.Identity.Application={{cookie}}
+Content-Type: application/json
+
+{ "status": 99 }

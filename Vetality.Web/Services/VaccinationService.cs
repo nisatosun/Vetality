@@ -6,6 +6,17 @@ namespace Vetality.Web.Services;
 
 public class VaccinationService(AppDbContext db) : IVaccinationService
 {
+    // D94: "upcoming" = next dose today or later; no grouping by vaccine name, no time window.
+    // A null NextDoseDate (no further dose) is never upcoming: null >= today is false.
+    public VaccinationSchedule BuildSchedule(IEnumerable<Vaccination> vaccinations)
+    {
+        var today = ClinicClock.Today;
+        var all = vaccinations.ToList();
+        return new VaccinationSchedule(
+            all.OrderByDescending(v => v.AdministeredDate).ThenByDescending(v => v.Id).ToList(),
+            all.Where(v => v.NextDoseDate >= today).OrderBy(v => v.NextDoseDate).ThenBy(v => v.Id).ToList());
+    }
+
     // Id AND petId: a record of another pet is "not found" (same pattern as DeleteAvailabilityAsync).
     public Task<Vaccination?> GetByIdAsync(int petId, int id) =>
         db.Vaccinations.AsNoTracking().SingleOrDefaultAsync(v => v.Id == id && v.PetId == petId);

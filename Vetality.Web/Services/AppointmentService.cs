@@ -42,11 +42,14 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     // ---------- member: list and details (S8) ----------
 
     // Appointments of the member's own pets only; another member's never appear (S8).
+    private IQueryable<Appointment> OwnedQuery(string ownerId) =>
+        WithDetails(db.Appointments.AsNoTracking()).Where(a => a.Pet.OwnerId == ownerId);
+
     public Task<List<Appointment>> GetOwnedAsync(string ownerId) =>
-        WithDetails(db.Appointments.AsNoTracking())
-            .Where(a => a.Pet.OwnerId == ownerId)
-            .OrderByDescending(a => a.StartTime)
-            .ToListAsync();
+        OwnedQuery(ownerId).OrderByDescending(a => a.StartTime).ToListAsync();
+
+    public Task<ServiceResult<List<Appointment>>> GetOwnedAsync(string ownerId, AppointmentFilter filter) =>
+        FilteredListAsync(OwnedQuery(ownerId), filter);
 
     // Id AND owner in one query: another member's appointment is "not found" (D14).
     public Task<Appointment?> GetOwnedByIdAsync(string ownerId, int id) =>
@@ -184,10 +187,15 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         return await SaveWithoutConflictAsync(appointment, appointment.Pet.Name);
     }
 
-    // §5.1 rules after ownership, shared by create and edit: note length, 2, 3, 4, 5.
+    // §5.1 rules after ownership, shared by create and edit: time kind, note length, 2, 3, 4, 5.
     private async Task<(Booking? Booking, ServiceResult<int>? Failure)> CheckBookingAsync(
         int serviceId, int veterinarianId, DateTime startTime, string? ownerNote)
     {
+        // D90, D42: only clinic local time (Kind=Unspecified). A value sent with "Z" (Utc) or an offset (Local)
+        // is refused, never converted silently. The MVC form always gives Unspecified (date + time fields).
+        if (startTime.Kind != DateTimeKind.Unspecified)
+            return (null, Invalid("Saat, saat dilimi bilgisi olmadan klinik saatiyle gönderilmelidir."));
+
         ownerNote = string.IsNullOrWhiteSpace(ownerNote) ? null : ownerNote.Trim();   // D60
         if (ownerNote?.Length > OwnerNoteMaxLength)
             return (null, Invalid($"Not en fazla {OwnerNoteMaxLength} karakter olabilir."));
@@ -265,14 +273,22 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     private static string? HasStarted(Appointment a) =>
         a.StartTime <= ClinicClock.Now ? null : "Randevu saati gelmeden tamamlanamaz.";
 
-    public async Task<ServiceResult> CancelByOwnerAsync(string ownerId, int id)
+    public Task<ServiceResult> CancelByOwnerAsync(string ownerId, int id) =>
+        ChangeStatusByOwnerAsync(ownerId, id, AppointmentStatus.Cancelled);
+
+    public async Task<ServiceResult> ChangeStatusByOwnerAsync(string ownerId, int id, AppointmentStatus newStatus)
     {
+        // Bad input before the table (D96), as for Admin and Veterinarian.
+        if (!Enum.IsDefined(newStatus))
+            return ServiceResult.Failure(ServiceErrorType.Validation, "Geçersiz durum.");
+
         var appointment = await db.Appointments.AsNoTracking()
             .SingleOrDefaultAsync(a => a.Id == id && a.Pet.OwnerId == ownerId);
         if (appointment is null)
             return ServiceResult.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
 
-        return await TransitionAsync(appointment, AppointmentStatus.Cancelled, Actor.Owner, rejectionReason: null);
+        // The member has only cancel rows in the table: any other target is refused there (Conflict).
+        return await TransitionAsync(appointment, newStatus, Actor.Owner, rejectionReason: null);
     }
 
     private static string? CheckTransition(Appointment appointment, AppointmentStatus to, Actor actor)
@@ -332,11 +348,14 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     // No ownership filter: these methods are safe only behind [Authorize(Roles = Admin)].
     // Separate methods, so a forgotten parameter can never mean "everyone's appointments" (D66).
 
+    private IQueryable<Appointment> AdminQuery() =>
+        WithDetails(db.Appointments.AsNoTracking()).Include(a => a.Pet).ThenInclude(p => p.Owner);
+
     public Task<List<Appointment>> GetAllForAdminAsync() =>
-        WithDetails(db.Appointments.AsNoTracking())
-            .Include(a => a.Pet).ThenInclude(p => p.Owner)
-            .OrderByDescending(a => a.StartTime)
-            .ToListAsync();
+        AdminQuery().OrderByDescending(a => a.StartTime).ToListAsync();
+
+    public Task<ServiceResult<List<Appointment>>> GetAllForAdminAsync(AppointmentFilter filter) =>
+        FilteredListAsync(AdminQuery(), filter);
 
     public Task<Appointment?> GetByIdForAdminAsync(int id) =>
         WithDetails(db.Appointments.AsNoTracking())
@@ -379,11 +398,15 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     private IQueryable<Appointment> OwnForVeterinarian(string userId) =>
         db.Appointments.AsNoTracking().Where(a => a.Veterinarian.UserId == userId && a.Veterinarian.IsActive);
 
-    public Task<List<Appointment>> GetAllForVeterinarianAsync(string userId) =>
+    private IQueryable<Appointment> VeterinarianListQuery(string userId) =>
         WithDetails(OwnForVeterinarian(userId))
-            .Include(a => a.Pet).ThenInclude(p => p.Owner)   // owner's name only on screen (D84)
-            .OrderByDescending(a => a.StartTime)
-            .ToListAsync();
+            .Include(a => a.Pet).ThenInclude(p => p.Owner);   // owner's name only on screen (D84)
+
+    public Task<List<Appointment>> GetAllForVeterinarianAsync(string userId) =>
+        VeterinarianListQuery(userId).OrderByDescending(a => a.StartTime).ToListAsync();
+
+    public Task<ServiceResult<List<Appointment>>> GetAllForVeterinarianAsync(string userId, AppointmentFilter filter) =>
+        FilteredListAsync(VeterinarianListQuery(userId), filter);
 
     public Task<Appointment?> GetByIdForVeterinarianAsync(string userId, int id) =>
         WithDetails(OwnForVeterinarian(userId))
@@ -495,6 +518,38 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     private static string? TrimToNull(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     // ---------- helpers ----------
+
+    // D95: LINQ filters on one of the role queries above; EF turns them into the SQL WHERE.
+    // A day filter compares StartTime with midnights, so "to" includes the whole day.
+    private static async Task<ServiceResult<List<Appointment>>> FilteredListAsync(IQueryable<Appointment> query, AppointmentFilter filter)
+    {
+        var error = CheckDateRange(filter.From, filter.To);
+        if (error is not null)
+            return ServiceResult<List<Appointment>>.Failure(ServiceErrorType.Validation, error);
+
+        if (filter.Status is { } status)
+        {
+            if (!Enum.IsDefined(status))
+                return ServiceResult<List<Appointment>>.Failure(ServiceErrorType.Validation, "Geçersiz durum.");
+            query = query.Where(a => a.Status == status);
+        }
+        if (filter.From is { } from)
+        {
+            var fromStart = from.ToDateTime(TimeOnly.MinValue);
+            query = query.Where(a => a.StartTime >= fromStart);
+        }
+        if (filter.To is { } to)
+        {
+            var afterTo = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            query = query.Where(a => a.StartTime < afterTo);
+        }
+
+        return ServiceResult<List<Appointment>>.Success(await query.OrderByDescending(a => a.StartTime).ToListAsync());
+    }
+
+    // Shared by the filtered lists and the revenue report (D95, D97).
+    private static string? CheckDateRange(DateOnly? from, DateOnly? to) =>
+        from > to ? "Başlangıç tarihi (from), bitiş tarihinden (to) sonra olamaz." : null;
 
     private static IQueryable<Appointment> WithDetails(IQueryable<Appointment> query) =>
         query.Include(a => a.Pet)

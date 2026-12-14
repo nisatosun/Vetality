@@ -17,4 +17,12 @@ public interface IVaccinationService
     Task<ServiceResult> UpdateAsync(int petId, int id, Vaccination updated);
 
     Task<ServiceResult> DeleteAsync(int petId, int id);
+
+    // Vaccination schedule (F9, F16, D94): pure calculation, no database and no access check —
+    // the caller passes the vaccinations of a pet it has already authorized (PetService: owner / D27 / Admin).
+    // History: every record, newest first. Upcoming: every record with NextDoseDate >= today (Istanbul), soonest first.
+    // Used by GET /api/pets/{id}/vaccinations (07) and the MCP tool asi_takvimi (08).
+    VaccinationSchedule BuildSchedule(IEnumerable<Vaccination> vaccinations);
 }
+
+public record VaccinationSchedule(List<Vaccination> History, List<Vaccination> Upcoming);

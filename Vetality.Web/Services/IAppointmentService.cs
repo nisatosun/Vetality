@@ -43,8 +43,19 @@ public interface IAppointmentService
     Task<ServiceResult> UpdateAsync(
         string ownerId, int id, int serviceId, int veterinarianId, DateTime startTime, string? ownerNote);
 
-    // Pending → Cancelled; Approved → Cancelled only before it starts (D23, D74).
+    // Pending → Cancelled; Approved → Cancelled only before it starts (D23, D74). Calls ChangeStatusByOwnerAsync.
     Task<ServiceResult> CancelByOwnerAsync(string ownerId, int id);
+
+    // D96 (PATCH .../status for a member): undefined value → Validation; then the same transition table (Actor.Owner),
+    // so anything but an allowed cancel → Conflict. Another member's appointment → NotFound (D14).
+    Task<ServiceResult> ChangeStatusByOwnerAsync(string ownerId, int id, AppointmentStatus newStatus);
+
+    // ---------- filtered lists (F16, S9, D95): same queries as the plain lists, plus LINQ filters ----------
+    // ServiceResult because a filter can be invalid (from > to, undefined status → Validation).
+    // Overloads, so the MVC callers of the plain lists do not change.
+    Task<ServiceResult<List<Appointment>>> GetOwnedAsync(string ownerId, AppointmentFilter filter);
+    Task<ServiceResult<List<Appointment>>> GetAllForAdminAsync(AppointmentFilter filter);
+    Task<ServiceResult<List<Appointment>>> GetAllForVeterinarianAsync(string userId, AppointmentFilter filter);
 
     // ---------- Admin (D66 pattern: separate methods, no ownership filter; only behind the Admin role) ----------
 
@@ -79,6 +90,9 @@ public interface IAppointmentService
     Task<ServiceResult> SaveExaminationNoteByAdminAsync(int appointmentId, string? diagnosis, string? treatment, string? notes);
     bool CanWriteExaminationNote(Appointment appointment);
 }
+
+// Optional list filters (D95). Dates are days of StartTime; To is included.
+public record AppointmentFilter(AppointmentStatus? Status, DateOnly? From, DateOnly? To);
 
 // A veterinarian and their free start times on one day (D93).
 public record VeterinarianSlots(Veterinarian Veterinarian, List<DateTime> Slots);
