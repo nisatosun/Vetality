@@ -55,8 +55,8 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 | Hizmet CRUD (referanslıysa soft delete, D20) | ✅ | – | – |
 | Uzmanlık CRUD (seed + basit CRUD, D22) | ✅ | – | – |
 | Veteriner CRUD (hesap, uzmanlık, hizmet, müsaitlik; D21) | ✅ | – | – |
-| Evcil hayvan CRUD | Tümünü listeler ve detay görür, düzenlemez (D66) | Kendisiyle Bekliyor/Onaylandı/Tamamlandı randevusu olanları görür (D27) | Yalnızca kendi hayvanları |
-| Aşı kaydı CRUD | ✅ | 06'da (D27, D65) | Görüntüler |
+| Evcil hayvan CRUD | Tümünü listeler ve detay görür, düzenlemez (D66) | Kendisiyle Bekliyor/Onaylandı/Tamamlandı randevusu olanların sayfasını görür: bilgiler, fotoğraf, aşılar, yalnızca kendisiyle olan randevular ve notları; sahip bilgisi ve başka hekimin notları yok. Liste yok, giriş randevu detayından (D27, D77) | Yalnızca kendi hayvanları |
+| Aşı kaydı CRUD | ✅ | Görebildiği hayvana ekler (hekim = kendisi); yalnızca kendi kayıtlarını düzenler/siler, Admin'in onun adına girdikleri dahil (D27, D65, D76) | Görüntüler |
 | Randevu oluşturma | – (D15) | – | ✅ (kendi hayvanına) |
 | Randevu düzenleme (hizmet/hekim/tarih) | – | – | ✅ (kendi, yalnızca Bekliyor; D19) |
 | Randevu kalıcı silme | ✅ (D19) | – | – |
@@ -64,8 +64,8 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 | Bekliyor randevuyu iptal | ✅ | – | ✅ (kendi) |
 | Onaylanmış randevuyu iptal | ✅ | ✅ (kendi) | ✅ (kendi, randevu ileri tarihliyse) |
 | Randevuyu "Tamamlandı" yapma (randevu saati geldikten sonra) | ✅ | ✅ (kendi) | – |
-| Muayene notu | ✅ | ✅ (kendi tamamlanan randevuları) | Görüntüler |
-| Tüm randevuları görme | ✅ | Yalnızca kendi | Yalnızca kendi hayvanlarının |
+| Muayene notu (ekle + düzenle, silme yok; D75) | ✅ (tüm Tamamlandı) | ✅ (kendi Tamamlandı randevuları) | Görüntüler (randevu detayında) |
+| Tüm randevuları görme | ✅ (sahip adı + e-posta) | Yalnızca kendi; sahibin yalnızca adı (D84); pasif hekim hiçbirini (D80) | Yalnızca kendi hayvanlarının |
 | Raporlar (ciro) | ✅ | – | – |
 | MCP | – | – | ✅ (yalnızca kendi verisi) |
 
@@ -98,7 +98,7 @@ Tarih/saat türleri (D29):
 | Pet.BirthDate, Vaccination tarihleri | `DateOnly` | `date` | Saatsiz tarih |
 | Müsaitlik / çalışma saatleri | `TimeOnly` | `time` | Haftalık tekrar eden saat |
 
-"Şimdi" sunucunun saat diliminden bağımsız olarak **Europe/Istanbul** üzerinden hesaplanır (tek bir yardımcı/servis: `Services/ClinicClock` — 05: `Today`, 06: `Now`; D67, D42).
+"Şimdi" sunucunun saat diliminden bağımsız olarak **Europe/Istanbul** üzerinden hesaplanır (tek bir yardımcı: `Services/ClinicClock` — `Today` (05, D67); `Now`: Kind=Unspecified, `StartTime` ile karşılaştırılır (06, D42); `ToClinicTime(utc)`: UTC denetim zamanını ekranda klinik saatine çevirir; `ToUtc(klinikSaati)`: geçmiş tarihli kayıtların denetim zamanı için, demo seed (D79)).
 
 Silme davranışları (D20):
 | Varlık | Davranış |
@@ -130,6 +130,8 @@ Randevuyu yalnızca Üye oluşturur (D15). Oluşturulurken (ve düzenlenirken �
 
 Hata durumunda kullanıcıya **nedenini** söyleyen mesaj döner (MVC → form hatası, API → 400/409, MCP → açıklayıcı metin).
 
+**Eş zamanlı istek (D71):** 6. kuraldaki çakışma kontrolü ve yazma tek **serializable transaction**'da çalışır; düzenlemede durumun hâlâ Bekliyor olduğu da transaction içinde yeniden kontrol edilir (D83). Aynı slota aynı anda gelen iki istekten yalnızca biri kaydedilir; PostgreSQL'in serileştirme hatası (40001) `Conflict` + "Bu saat için aynı anda başka bir işlem yapıldı, lütfen saati yeniden seçin." olur. Hayvan araya girip silinmişse sonuç hata kodundan değil veritabanındaki kayda bakılarak `NotFound` olur. "Yeni kayıt mı" bilgisi işlemin başında okunur (D71 Not 2).
+
 ### 5.2 Durum geçişleri (D23)
 | Geçiş | Kim | Koşul |
 |---|---|---|
@@ -140,6 +142,11 @@ Hata durumunda kullanıcıya **nedenini** söyleyen mesaj döner (MVC → form h
 | Onaylandı → Tamamlandı | İlgili Vet, Admin | Randevu saati gelmiş olmalı |
 
 Diğer tüm geçişler reddedilir. Muayene notu yalnızca Completed randevuya girilir.
+
+- Kurallar `AppointmentService`'te tek tabloda (geçiş + kim + koşul); MVC butonları da aynı tablodan (`Can…ChangeTo`) çizilir. Geçiş `WHERE Status = eski` ile yazılır; araya başka bir değişiklik girdiyse "Randevunun durumu az önce değişti" (`Conflict`).
+- `DecidedAt` yalnızca onay ve redde yazılır (D78).
+- **D80b:** hizmet veya hekim pasifse **onay** `Conflict` döner; red ve iptal serbesttir. Pasif hekim Vet panelinde hiçbir randevuyu göremez (D80a).
+- **D81:** başlama saati geçmiş bir Bekliyor randevu da onaylanabilir (ardından Tamamlandı yapılabilsin diye).
 
 ### 5.3 Uygun saat hesabı (D16)
 Hekimin o günkü müsaitlik aralığı **sabit 15 dk** adımlarla taranır; her aday başlangıç için `[başlangıç, başlangıç + hizmet süresi]` aralığı 5.1'deki 5. ve 6a. kurallarla kontrol edilir. Geçmiş saatler ve dolu aralıklar elenir.
@@ -166,10 +173,10 @@ Yalnızca ekle/sil. Gün geçerli olmalı, başlangıç < bitiş; aynı hekimin 
 Ücret en fazla iki ondalık basamak alabilir; servis kontrol eder. Kilo (05) için de aynı kural geçerli.
 
 ### 5.9 Hayvan ve aşı (D64–D69)
-- Sahiplik kontrolü `PetService`'te: üye metotları `ownerId` alır, başkasının hayvanı "bulunamadı" (404) olur; Admin için ayrı, yalnızca okuyan metotlar vardır (D66).
+- Sahiplik kontrolü `PetService`'te: üye metotları `ownerId` alır, başkasının hayvanı "bulunamadı" (404) olur; Admin için ayrı, yalnızca okuyan metotlar vardır (D66). Veteriner metotları `userId` alır ve tek bir D27 sorgusuyla (aktif hekim + bu hayvanla Bekliyor/Onaylandı/Tamamlandı randevu) erişimi kontrol eder; değilse 404.
 - Fotoğraf: JPEG/PNG, en fazla 2 MB; tür dosyanın imzasından belirlenir, ad `Guid`; dosya `App_Data/uploads`'ta, yalnızca sahiplik kontrollü aksiyonla sunulur (D64).
 - Hayvan silme: randevusu varsa engellenir; aşılar cascade, fotoğraf dosyası kayıttan sonra silinir (D69).
-- Aşı: yalnızca Admin girer (Veteriner 06'da); servis aşının URL'deki hayvana ait olduğunu kontrol eder (D65).
+- Aşı: Admin girer; Veteriner D27 ile açık hayvana girer, kayıt her zaman kendi adına yazılır ve yalnızca kendi kayıtlarını düzenler/siler — başka hekimin kaydı 404 (D76). Hekim kontrolleri `PetService`'te, aşı kuralları değişmeden `VaccinationService`'te (D65, D67); servis aşının URL'deki hayvana ait olduğunu kontrol eder. `petId` ve `id` yalnızca adresten okunur (D85).
 - Validation: tarihler gelecekte olamaz (`ClinicClock.Today`), kilo 0,01–999,99 ve iki ondalık; "sonraki doz > yapılış" yalnızca sunucuda (D67).
 
 ## 6. Identity ve seed

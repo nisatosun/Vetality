@@ -5,9 +5,9 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 05 – Hayvan ve aşı işlemleri (08.12.2026)
-- **Sıradaki oturum:** 06 – Randevu sistemi
-- **Sıradaki ilk iş:** Oturum 06, Adım 1 – `ClinicClock.Now`, `AppointmentService` (uygun saat + oluşturma, D71) ve üye "Yeni randevu" formu. (Adım 0 tamam: #26 günlükte, D71–D82 DECISIONS'ta.)
+- **Son tamamlanan oturum:** 06 – Randevu sistemi (10–14.12.2026)
+- **Sıradaki oturum:** 07 – REST API ve LINQ
+- **Sıradaki ilk iş:** Oturum 07, Adım 0 – API kapsamı ve açık kararlar (CSRF/401, DTO'lar, `/api/availability`); aşağıdaki "Oturum 07 için hatırlatmalar"ı oku. **G2: 15.12'de en az bir commit at** (10. gün).
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
@@ -18,13 +18,13 @@
 | 03 | Identity ve roller: ApplicationUser, 3 rol, admin seed, kayıt/giriş, politikalar, rol bazlı menü, admin paneli iskeleti, demo kullanıcılar; **sonunda 20 dk erken MCP "whoami" denemesi (D33)** | S4, S5, S6, S7, F7 | 2 Ara | ✅ (3 Ara) |
 | 04 | Hizmet ve veteriner işlemleri: klinik bilgisi + çalışma saatleri, hizmet CRUD, veteriner CRUD, uzmanlık, hizmet atama, müsaitlik | F1–F6, S2, S3 | 3–4 Ara | ✅ (5 Ara) |
 | 05 | Hayvan ve aşı işlemleri: sahiplik kontrollü hayvan CRUD, fotoğraf, aşı CRUD | F7–F9, S2, S3, S8 | 5–6 Ara | ✅ (8 Ara) |
-| 06 | Randevu sistemi: uygun saat, çakışma, snapshot, onay/red/iptal/tamamla, muayene notu, jQuery formu | F6, F10–F14, S2, S3, S8 | 7–9 Ara | ⏳ |
-| 07 | REST API ve LINQ: DTO, filtreler, rapor ucu, HTTP kodları, `.http` testleri | F15–F17, S9 | 10 Ara | ⏳ |
-| 08 | MCP: token yetkisi, 3+ araç, MCP Inspector testi | F18–F20 | 11–12 Ara | ⏳ |
-| 09 | Frontend ve tasarım: rol bazlı dashboard'lar, responsive, hata mesajları | S1, S4 | 13–14 Ara | ⏳ |
-| 10 | Test ve güvenlik: IDOR testleri, kenar durumlar, düzeltmeler | S3, S8, G3 | 15 Ara | ⏳ |
-| 11 | README ve teslim: ER, ekran görüntüleri, API örnekleri, MCP görüntüleri, SABİS .txt | R1, R2, T1 | 16 Ara | ⏳ |
-| 12 | Sunum hazırlığı: kod turu, DECISIONS üzerinden "neden?" provası, demo senaryosu | T3 | 17 Ara | ⏳ |
+| 06 | Randevu sistemi: uygun saat, çakışma, snapshot, onay/red/iptal/tamamla, muayene notu, jQuery formu | F6, F10–F14, S2, S3, S8 | 7–9 Ara | ✅ (14 Ara) |
+| 07 | REST API ve LINQ: DTO, filtreler, rapor ucu, HTTP kodları, `.http` testleri | F15–F17, S9 | 14–15 Ara | ⏳ |
+| 08 | MCP: token yetkisi, 3+ araç, MCP Inspector testi | F18–F20 | 16 Ara | ⏳ |
+| 09 | Frontend ve tasarım: rol bazlı dashboard'lar, responsive, hata mesajları | S1, S4 | 17 Ara | ⏳ |
+| 10 | Test ve güvenlik: IDOR testleri, kenar durumlar, düzeltmeler | S3, S8, G3 | 17 Ara | ⏳ |
+| 11 | README ve teslim: ER, ekran görüntüleri, API örnekleri, MCP görüntüleri, SABİS .txt | R1, R2, T1 | 17 Ara | ⏳ |
+| 12 | Sunum hazırlığı: kod turu, DECISIONS üzerinden "neden?" provası, demo senaryosu | T3 | Sunumdan önce | ⏳ |
 | — | Tampon (gecikmeler için) | | 18 Ara | |
 
 ## Gereksinim kontrol listesi
@@ -36,26 +36,26 @@
 | G3 | Parola / anahtar repoda yok | 01 (sürekli) | 🔄 (temiz; bağlantı dizesi User Secrets'ta, her commit'te kontrol. Kodda yalnızca PDF'teki admin şifresi ve demo şifreleri var — D48) |
 | S10a | Code First + Migration (S10'un alt maddesi) | 02 | ✅ (`InitialCreate` + `AddMcpAccessToken` (03, D37) uygulandı; Development'ta açılışta otomatik — D47) |
 | S5 | Kayıt sayfası | 03 | ✅ (`/Account/Register`, yalnızca Uye rolü, tek transaction) |
-| S6 | 3 rol + rol bazlı yetkilendirme | 03 | 🔄 (3 rol seed, `Roles` sabitleri, `[Authorize(Roles)]`, role göre menü, AccessDenied; Oturum 04 yönetim ekranları yalnızca Admin'e açık; Veteriner'e özgü yetkiler 06 — D59) |
+| S6 | 3 rol + rol bazlı yetkilendirme | 03, 06 | ✅ (3 rol seed, `Roles` sabitleri, `[Authorize(Roles)]`, role göre menü, AccessDenied; yönetim ekranları yalnızca Admin'e; Veteriner paneli `/Vet` (D27): kendi randevuları, onay/red/iptal/tamamla, muayene notu, hayvan sayfası, aşı girişi) |
 | S7 | Admin: b241200044@sakarya.edu.tr / sau | 03 | ✅ (her ortamda seed, `sau` ile giriş test edildi) |
-| S4 | Admin paneli | 03, 04, 09 | 🔄 (panelden klinik, uzmanlık, hizmet, hekim ve hayvanlar ekranlarına bağlantılar; dashboard tasarımı 09) |
+| S4 | Admin paneli | 03, 04, 06, 09 | 🔄 (panelden klinik, uzmanlık, hizmet, hekim, hayvanlar ve randevular ekranlarına bağlantılar; dashboard tasarımı 09) |
 | F1 | Klinik bilgisi + çalışma saatleri | 04 | ✅ (`/Admin/Clinic`: bilgiler + 7 günlük çalışma saatleri) |
 | F2 | Hizmet + süre + ücret | 04 | ✅ (süre, ücret; randevusu olan hizmet pasif olur) |
 | F3 | Veteriner tanımlama | 04 | ✅ (hesap + rol + hekim kaydı tek transaction) |
 | F4 | Uzmanlık alanları | 04 | ✅ (seed + CRUD, hekime atama) |
 | F5 | Verebildiği hizmetler | 04 | ✅ (hekim formunda atama, D61) |
-| F6 | Müsaitlik; randevu yalnızca bu aralıkta | 04, 06 | 🔄 (müsaitlik tanımlama ✅; randevunun yalnızca bu aralıkta alınması 06) |
+| F6 | Müsaitlik; randevu yalnızca bu aralıkta | 04, 06 | ✅ (müsaitlik tanımlama; randevu klinik saati + hekim penceresi içinde, uygun saat listesi 15 dk adımlı — D16, D73) |
 | F7 | Üyelik + birden fazla hayvan | 03, 05 | ✅ (üye kendi hayvanlarını ekler, listeler, düzenler, siler) |
 | F8 | Tür, ırk, doğum tarihi, kilo, fotoğraf | 05 | ✅ (fotoğraf dahil: JPEG/PNG, 2 MB, imza kontrolü — D64) |
-| F9 | Aşı kaydı (ad, tarih, sonraki doz) | 05, 06 | ✅ (Admin girer, üye görüntüler; Veteriner girişi 06'da — D65) |
-| F11 | Randevu: hayvan + hizmet + hekim seçimi | 06 | ⏳ |
-| F12 | Müsaitlik + çakışma, süre dahil, uyarı | 06 | ⏳ |
-| F13 | Randevu detayları saklanır | 06 | ⏳ |
-| F14 | Bekliyor → Admin/Vet onay-red | 06 | ⏳ |
-| F10 | Muayene notu | 06 | ⏳ |
-| S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | 🔄 (Hizmet ✅, Veteriner ✅, Hayvan ✅, Aşı ✅; Randevu 06) |
-| S3 | İstemci + sunucu validation | 04–06 | 🔄 (kayıt/giriş, Oturum 04 ve Oturum 05 formlarının (hayvan, fotoğraf, aşı) tümünde istemci + sunucu, Türkçe mesajlar; randevu formları 06) |
-| S8 | ID değiştirerek erişim engeli | 05–08, 10 | 🔄 (hayvan, aşı ve fotoğraf ✅: başkasının kaydı 404, üye Admin sayfalarında AccessDenied; randevu 06, API 07, MCP 08) |
+| F9 | Aşı kaydı (ad, tarih, sonraki doz) | 05, 06 | ✅ (Admin girer, üye görüntüler; Veteriner D27 ile açık hayvana ekler, yalnızca kendi kayıtlarını düzenler/siler — D65, D76) |
+| F11 | Randevu: hayvan + hizmet + hekim seçimi | 06 | ✅ (jQuery form: hizmet → hekimler → uygun saatler; yalnızca kendi hayvanı, aktif hizmet/hekim) |
+| F12 | Müsaitlik + çakışma, süre dahil, uyarı | 06 | ✅ (hekim + hayvan çakışması, süre dahil, Türkçe uyarı; eş zamanlı istekte serializable transaction — D71) |
+| F13 | Randevu detayları saklanır | 06 | ✅ (süre/ücret snapshot, not, red nedeni, CreatedAt/DecidedAt — D10, D78) |
+| F14 | Bekliyor → Admin/Vet onay-red | 06 | ✅ (durum geçiş tablosu serviste tek yerde; red nedeni zorunlu; pasif hekim/hizmette onay engelli — D23, D80, D81) |
+| F10 | Muayene notu | 06 | ✅ (Tamamlandı randevuya hekim/Admin ekler ve düzenler, üye görür — D75) |
+| S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | ✅ (tüm varlıklar; Randevu: oluştur, listele, detay, Bekliyor'u düzenle, iptal, Admin kalıcı silme) |
+| S3 | İstemci + sunucu validation | 04–06 | ✅ (tüm MVC formlarında istemci + sunucu, Türkçe mesajlar; Oturum 06 son taraması: randevu, red, muayene notu, aşı — Admin + Vet) |
+| S8 | ID değiştirerek erişim engeli | 05–08, 10 | 🔄 (MVC ✅: hayvan, aşı, fotoğraf, randevu, muayene notu; üye ↔ üye ve hekim ↔ hekim 404, rol ↔ alan AccessDenied; adres parametreleri yalnızca adresten — D85. API 07, MCP 08) |
 | F15 | REST API ile DB iletişimi | 07 | ⏳ |
 | F16 / S9 | API'de LINQ filtreleme | 07 | ⏳ |
 | F17 | DTO + doğru HTTP kodları | 07 | ⏳ |
@@ -64,7 +64,7 @@
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | 🔄 (token şeması + 401 + token → doğru kullanıcı doğrulandı (03); token üretme ekranı ve veri araçları 08) |
 | S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
 | R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md) |
-| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (7/10 gün: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara, 8 Ara) |
+| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (9/10 gün, `git log`'a göre: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara, 8 Ara, 10 Ara, 14 Ara; **1 gün eksik**) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
 | T3 | Yüz yüze sunum; açıklanamayan kod puan almaz | 12 (sürekli) | ⏳ |
@@ -212,6 +212,31 @@
 - Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
 - Sıradaki ilk iş: #26'yı commit günlüğüne işle; Oturum 06 – randevu sistemi açık kararları.
 
+### Oturum 06 – Randevu sistemi (10–14.12.2026)
+- Yapılanlar:
+  - **Adım 0:** Açık kararlar: D71–D82 (eş zamanlı istek, randevu formu, durum geçişleri, muayene notu, demo randevular).
+  - **Adım 1:** `ClinicClock.Now` (D42); `AppointmentService`: uygun saatler (15 dk adım), kurallar 1–6, snapshot, serializable transaction (D71); üye "Yeni randevu" jQuery formu (F6, F11–F13). `PetService.DeleteAsync` araya giren randevuyu (23503) yakalıyor.
+  - **Adım 2:** Üye randevu listesi, detay, Bekliyor randevuyu düzenleme ve iptal; durum geçiş tablosu serviste tek yerde; Türkçe durum adları (D19, D23, D82, D83).
+  - **Adım 3:** Yönetim paneli randevuları: liste, detay, onay/red/iptal/tamamla, kalıcı silme; ortak `_AppointmentDetails` ve `_RejectForm` (F14, D78, D80, D81).
+  - **Adım 4:** Veteriner paneli `/Vet`: kendi randevuları, onay/red/iptal/tamamla; pasif hekim randevu göremez; sahip bilgisi yalnızca ad soyad (S6, D27, D80, D84).
+  - **Adım 5:** Muayene notu: hekim kendi, Admin her Tamamlandı randevuya ekler/düzenler; üye detayda görür (F10, D75).
+  - **Adım 6:** Hekim hayvan sayfası (D27, D77) ve aşı girişi (D65, D76); ortak aşı formu `Views/Shared/VaccinationForm.cshtml`.
+  - **Adım 7:** Development demo randevuları: 12 kayıt, her durumdan örnek, gelecek randevular servisle, geçmiş Tamamlandı'lar kurallara uygun; `ClinicClock.ToUtc` (D79).
+  - **Adım 8:** S8/S3 son taraması; adres parametrelerine `[FromRoute]`/`[FromQuery]` (D85); eş zamanlı oluşturmada `isNew` düzeltmesi (D71 notu).
+- Eklenen / değişen dosyalar: `Program.cs`; `Services/` (`IAppointmentService`, `AppointmentService` yeni; `ClinicClock`, `IPetService`, `PetService`); `Models/Enums/AppointmentStatus.cs`; `ViewModels/Appointments/{AppointmentFormViewModel,AppointmentViewModel,AppointmentRejectViewModel,ExaminationNoteViewModel}.cs`, `ViewModels/Pets/VetPetDetailsViewModel.cs` (yeni), `ViewModels/Pets/VaccinationViewModel.cs`; `Controllers/{AppointmentsController (yeni),PetsController}.cs`; `Views/Appointments/{Index,Details,Form}.cshtml`, `Views/Shared/{_AppointmentDetails,_RejectForm,ExaminationNote}.cshtml` (yeni), `Views/Shared/VaccinationForm.cshtml` (Admin'den taşındı), `Views/Shared/{_Vaccinations,_LoginPartial}.cshtml`; `Areas/Admin/Controllers/{Appointments (yeni),Pets,Vaccinations,Services,Specialties,Veterinarians}Controller.cs`, `Areas/Admin/Views/Appointments/{Index,Details}.cshtml`, `Areas/Admin/Views/Dashboard/Index.cshtml`; `Areas/Vet/` (yeni: `Controllers/{Appointments,Pets,Vaccinations}Controller.cs`, `Views/{_ViewImports,_ViewStart}.cshtml`, `Views/Appointments/{Index,Details}.cshtml`, `Views/Pets/Details.cshtml`); `Data/Seed/DemoDataSeeder.cs`; `wwwroot/js/appointment-form.js`; `docs/{DECISIONS,ARCHITECTURE,PROJECT_STATUS}.md`. Yeni migration ve paket yok.
+- Alınan teknik kararlar: D71–D85 (DECISIONS.md); D71'e iki not, D79'a D69 notu.
+- Test sonuçları (gerçek uygulama + PostgreSQL, tarayıcı testleri headless Chrome; her adımda geçici veri silindi, satır sayıları ve md5 önce/sonra karşılaştırıldı):
+  - `dotnet build` her adımda 0 uyarı / 0 hata.
+  - **Kurallar (F6, F12):** geçmiş saat, klinik kapalı/saat dışı, hekim çalışmıyor/pencere dışı, hekim ve hayvan çakışması (süre dahil), hizmeti vermeyen/pasif hekim, pasif hizmet → Türkçe mesaj, kayıt yok. Reddedilen/iptal edilen randevunun saati yeniden boşalıyor. "Bugün" uygun saat listesi (14.12, 13:32): şimdiden sonraki ilk 15 dk adımıyla başlıyor, onaylı randevu (süre dahil) çıkarılıyor — beklenenle birebir.
+  - **D71:** 3 slot × 2 tur eş zamanlı iki üye: her slotta 1 kayıt, kaybeden D71 ya da çakışma mesajı, 500 yok; düzenleme ↔ onay yarışında "Randevunun durumu az önce değişti". Hayvan silme ↔ randevu yarışında 500 yok (D69 mesajı / NotFound).
+  - **S8:** üye ↔ üye (hayvan, fotoğraf, randevu, uygun saat, oluşturma), hekim ↔ hekim (randevu, not, hayvan, aşı; D27 ve D76 dahil), olmayan Id → hepsi 404; rol ↔ alan 60 uç → AccessDenied; anonim → Login; token'sız POST → 400. Gövdede farklı Id → adresteki kayıt işleniyor (D85), Oturum 04 Admin ekranları regresyonu temiz.
+  - **S3:** randevu oluştur/düzenle, red, muayene notu, aşı (Admin + Vet): istemcide gönderilmiyor, sunucuda reddediliyor, Türkçe mesaj, veri değişmiyor.
+  - **Görünüm:** üye ve Admin sayfaları ortak partial'lara geçişte HTML önce/sonra aynı; Vet panelinde sahip e-postası yok (D84).
+  - **Demo (D79):** ilk açılış 12 randevu + 4 not, ikinci açılışta çoğalmıyor; Production'da oluşmuyor (geliştirici çalıştırdı: 0, ardından Development'ta 12); SQL kural kontrolü 14 sorguda 0 ihlal; `dotnet fsi` ile 7 farklı "bugün"de gün hesabı hatasız.
+  - **Yeni temel:** Appointments 12 (Id 105–116, 09–17.12), ExaminationNotes 4, Pets 4, Vaccinations 6, AspNetUsers 7; uploads boş.
+- Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
+- Sıradaki ilk iş: Oturum 07 – REST API.
+
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
 - Yapılanlar:
@@ -223,11 +248,11 @@
 
 ## Bilinen sorunlar / açık sorular
 - API CSRF koruması ve 401 davranışı → Oturum 07.
-- Eş zamanlı randevu isteği (D71): oluşturmada uygulandı ve test edildi (Oturum 06, Adım 1); düzenleme (Adım 2) aynı metodu kullanacak. **Oturum kapanışında D71'e not:** silinen hayvan hata kodundan (40001/23503, PostgreSQL hangisini vereceğini garanti etmiyor) değil, veritabanındaki kayda bakılarak anlaşılıyor.
 - `AppointmentService.CreateAsync`'e `Kind=Utc` bir `DateTime` gelirse Npgsql kaydı reddeder (D42). MVC formu her zaman `Kind=Unspecified` üretiyor; **07/08: API ve MCP de başlangıç saatini Kind=Unspecified (klinik yerel saati) üretmeli.**
-- Muayene notunu iki kişi (ör. hekim ve Admin) aynı anda düzenlerse son kaydeden kazanır; önceki değişiklik uyarısız kaybolur. Kesin kontrol için tabloya sürüm kolonu (concurrency token) ve migration gerekir; PDF istemediği için kapsam dışı (Oturum 06, Adım 5).
-- **Oturum 07 test borcu:** `ChangeStatusByAdminAsync`'e tanımsız durum değeri (ör. 99) → `Validation` "Geçersiz durum." (D51). MVC'de durum değeri alan bir uç yok (her geçişin ayrı aksiyonu var), bu yüzden Oturum 06'da denenemedi; 07'deki `PATCH .../status` ucuyla denenecek (400 beklenir).
-- **Oturum 06, Adım 8 test borcu:** "bugün" için uygun saat listesi Adım 1'de akşam denendi (boş geldi); gün içinde geçmiş saatlerin elendiği sınanmadı. Gündüz denenecek: bugünün listesi şimdiden sonraki ilk 15 dk adımıyla başlamalı.
+- Muayene notunda aynı anda ekleme veya düzenlemede son kaydeden kazanır (Yarış 1b'de görüldü); önceki değişiklik uyarısız kaybolur. Kesin kontrol için tabloya sürüm kolonu (concurrency token) ve migration gerekir; PDF istemediği için kapsam dışı (Oturum 06, Adım 5).
+- `StringLength` metni kırpmadan önce sayıyor (sahip notu, red nedeni, muayene notu): başında/sonunda boşluk olan ve sınırı aşan metin, kırpılınca sığacak olsa bile reddedilir. Tarayıcıda `maxlength` zaten engelliyor; zararsız.
+- Yalnızca boşluktan oluşan red nedeni / tanı tarayıcı doğrulamasını geçer, sunucu "… zorunludur." ile reddeder (Oturum 06, Adım 8).
+- Hekim kendi aşı kaydını düzenlerken, D76 kontrolü ile kaydetme arasında Admin aynı kaydı başka hekime verirse düzenleme yine yapılır (çok dar pencere, yalnızca Admin yaratabilir).
 - `http` profiliyle çalışırken `HttpsRedirectionMiddleware: Failed to determine the https port for redirect` uyarısı (zararsız; HTTPS portu yok). MCP istemcilerinin HTTP/HTTPS ihtiyacıyla birlikte → **Oturum 08**'de değerlendirilecek.
 - `itsm-postgres` (başka proje) Docker Desktop yeniden başlatılınca otomatik başlamıyor (restart politikası yok). Vetality'yi etkilemez; o projede çalışırken elle başlatılmalı.
 - Şablondan gelen dosyalar CRLF satır sonu kullanıyor: `sed` ile `$` içeren kalıplar eşleşmiyor (Oturum 02, Adım 4'te yaşandı). Bu dosyalarda düzenleme Edit aracıyla yapılmalı. Git repoda LF saklıyor; zararsız.
@@ -237,7 +262,10 @@
 - Çevrilmemiş model binding mesajları mevcut formlarda görünmüyor; JSON gövdesiyle ilgili olanlar → Oturum 07.
 - Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa 405 döner (zararsız).
 - `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
-- **Oturum 06 için hatırlatmalar:** `ClinicClock`'a `Now` eklenecek, Kind=Unspecified döndürmeli (D42); pasif hekim hâlâ giriş yapabilir, Vet sayfalarının servisleri `IsActive` kontrol etmeli (S8); Veteriner'in aşı girişi D27 erişim kontrolüyle yapılacak (`VaccinationService`'te sahiplik/erişim kontrolü yok, çağıran yapar — D65).
+- **Oturum 07 için hatırlatmalar:**
+  - (a) `/api/availability` ve MCP `uygun_saatler` hizmet + tarih için **tüm hekimleri** ister: `GetAvailableSlotsAsync`'i her hekim için çağıran bir servis metodu yazılır; kural tekrar edilmez (F19).
+  - (b) Test borcu: `ChangeStatusByAdminAsync`'e tanımsız durum (ör. 99) → `Validation` "Geçersiz durum." (D51); MVC'de durum değeri alan uç olmadığı için 06'da denenemedi, `PATCH .../status` ile 400 beklenir.
+  - (c) API'de başlangıç saati `Kind=Unspecified` (klinik yerel saati) üretilmeli (D42; yukarıdaki madde).
 - Kestrel'in 30 MB istek sınırını aşan dosyada Türkçe mesaj yerine hata sayfası görünür (2–30 MB arası servis mesajı verir).
 - Development'ta olmayan adrese POST 405 döner (`MapStaticAssets` yedek uç noktası); zararsız.
 - Doğum tarihi için alt sınır yok; "aşı tarihi ≥ doğum tarihi" kontrolü yok (PDF istemiyor, D67).
@@ -274,3 +302,13 @@
 | 24 | 08.12.2026 | `203855a` Aşı kayıtları: Admin ekler, düzenler, siler; üye kendi hayvanının aşılarını görür (F9, S2, D65, D67) | 05 |
 | 25 | 08.12.2026 | `dacefe7` Development demo verisi: Ayşe ve Mehmet'e hayvanlar ve bugüne göre tarihlenen aşılar (D28, D62) | 05 |
 | 26 | 08.12.2026 | `ef30b04` Oturum 05 kapanışı: S8 ve validation taraması; D70, D9 güncellemesi, ARCHITECTURE ve PROJECT_STATUS güncellendi | 05 |
+| 27 | 10.12.2026 | `16700ad` Oturum 06 kararları: eş zamanlı istek, randevu formu, durum geçişleri, muayene notu, demo randevular (D71-D82); commit günlüğüne #26 | 06 |
+| 28 | 10.12.2026 | `2111ab3` Randevu oluşturma: uygun saatler, müsaitlik ve çakışma kontrolü, snapshot, eş zamanlı istek koruması; jQuery randevu formu (F6, F11-F13, S3, D71-D74) — *not: kapsam D42, D71–D73; D74 Adım 2'de* | 06 |
+| 29 | 10.12.2026 | `4eb07bb` Üye randevuları: liste, detay, Bekliyor randevuyu düzenleme ve iptal; durum geçişleri serviste tek yerde, Türkçe durum adları (S2, S8, D19, D23, D74, D82, D83) | 06 |
+| 30 | 10.12.2026 | `22fcd8a` Yönetim paneli randevuları: liste, detay, onay/red/iptal/tamamla ve kalıcı silme; durum geçiş tablosu tamamlandı (F14, S2, S4, D19, D23, D78, D80, D81) | 06 |
+| 31 | 10.12.2026 | `2fb0966` Veteriner paneli: kendi randevularını listeleme, onay/red/iptal/tamamla; pasif hekim randevu göremez, sahip bilgisi yalnızca ad soyad (S6, S8, F14, D27, D80, D84) — *not: mesajda D27 kaldı (push edilmişti); D27'nin hayvan sayfası Adım 6'da (#33)* | 06 |
+| 32 | 10.12.2026 | `18f9f55` Muayene notu: hekim kendi tamamlanan randevusuna, Admin her tamamlanan randevuya ekler ve düzenler; üye detayda görür (F10, S3, D75) | 06 |
+| 33 | 10.12.2026 | `7254df5` Hekim hayvan sayfası ve aşı girişi: randevusu olan hayvanı görme, yalnızca kendi aşı kayıtlarını düzenleme/silme; petId ve id yalnızca adresten (D27, D65, D76, D77, D80, S8) — *not: ilk `git add` git mv'nin eski yolu yüzünden pathspec hatası verdi, hiçbir şey commit'lenmedi; yeniden eklendi* | 06 |
+| 34 | 10.12.2026 | `c27bbb7` Demo randevu verisi: her durumdan örnek, gelecek randevular servisle, geçmiş Tamamlandı randevular kurallara uygun; tarihler bugüne göre (D28, D62, D69, D79) | 06 |
+| 35 | 14.12.2026 | `d419f03` S8/S3 son tarama: adres parametreleri yalnızca adresten; eş zamanlı oluşturmada kaybeden isteğe doğru D71 mesajı (D71, D85, S3, S8) | 06 |
+| 36 | 14.12.2026 | Oturum 06 kapanışı (bu commit; hash bir sonraki oturumda yazılacak) | 06 |
