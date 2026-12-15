@@ -63,7 +63,7 @@
 | F19 | MCP ortak servis katmanını kullanır | 08 | ⏳ |
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | 🔄 (token şeması + 401 + token → doğru kullanıcı doğrulandı (03); token üretme ekranı ve veri araçları 08) |
 | S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
-| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md; API uçları §7 ve `Vetality.Web.http`'de, README'ye örnek istek/cevap — geliştiricinin kararına göre) |
+| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md; API uçları §7 ve `Vetality.Web.http`'de; README'ye API örnekleri **Oturum 11**'de (15.12 kararı)) |
 | G2 | 10 farklı günde 10 commit | Sürekli | ✅ (10/10 gün, bu oturumun kapanış commit'iyle: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara, 8 Ara, 10 Ara, 14 Ara, 15 Ara; düzenli commit'e devam) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
@@ -253,6 +253,7 @@
   - **S8 (API):** Ayşe ↔ Mehmet, hekim ↔ hekim, D27 dışı hayvan, pasif hekim (geçici pasif, geri alındı), olmayan Id → 404. D84: Üye DTO'sunda sahip alanı yok, Vet'te yalnızca ad, Admin'de ad + e-posta.
   - **MVC regresyonu:** D72 JSON aksiyonlarının çıktısı Program.cs değişikliğinden önce/sonra aynı (15.12'de yalnızca o günün geçmiş saatleri düştü, §5.3); üye randevu formu headless Chrome'da çalışıyor; olmayan/pasif hizmetle oluştur/düzenle aynı mesaj; Admin formunda hatalı sayı Türkçe; üye iptali (Bekliyor, ileri tarihli Onaylandı) çalışıyor, geçmiş Onaylandı reddediliyor; MVC oluştur/düzenle Kind kontrolünden etkilenmiyor.
   - **Son tarama:** `.http`'deki 13 istek × 5 kullanıcı (girişsiz, Ayşe, Mehmet, Zeynep, Admin) beklenen kodları verdi.
+  - **Admin/Vet MVC regresyonu (15.12, kapanıştan sonra; liste sorguları ortak yardımcıya taşındığı için):** Admin randevu listesi 200 / 12 satır (MVC'de durum filtresi yok), detay 200; Zeynep listesi 200 / 6 satır, kendi detayı 200, Deniz'in randevusu 404; Deniz geçici pasif → liste 0 satır, detay 404 (geri alındı, liste 4); geçici randevu Vet panelinden onaylandı (Approved, DecidedAt dolu), Admin panelinden iptal edildi (Cancelled), silindi. Satır sayıları ve md5 önce/sonra aynı.
 - Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
 - Sıradaki ilk iş: Oturum 08 – MCP.
 
@@ -277,6 +278,7 @@
 - `kimim` deneme aracı ve `WithTools<WhoAmITool>()` → **Oturum 08'de silinecek** (F18 listesinde yok).
 - MCP token üretme ekranı (profil, bir kez gösterim) ve iptal → Oturum 08 (`IMcpTokenService`'e eklenecek).
 - README'ye demo hesapları (admin + 2 üye + 3 hekim) ve MCP Inspector ayarları → Oturum 11 (R2).
+- **Oturum 11 için (R2, 15.12 kararı):** README'ye REST API uç listesi ve örnek istek/cevap eklenecek (kaynak: ARCHITECTURE §7 ve `Vetality.Web/Vetality.Web.http`); Oturum 07'de README'ye dokunulmadı.
 - Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa 405 döner (zararsız).
 - `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
 - **Oturum 08 için hatırlatmalar (servis metotları 07'de hazır, kural yazılmaz — F19):**
