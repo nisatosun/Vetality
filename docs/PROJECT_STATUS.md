@@ -358,4 +358,4 @@
 | 43 | 15.12.2026 | `d2e5d74` MCP token ekranı: üye token oluşturur (değer bir kez gösterilir, yalnızca hash saklanır), listeler ve iptal eder; kimim deneme aracı silindi (F20, S3, S8, D8, D53, D103, D104); commit günlüğüne #42 | 08 |
 | 44 | 15.12.2026 | `e1ea403` MCP okuma araçları: hizmetleri_listele, uygun_saatler, asi_takvimi; hayvanı isimle bulma PetService'te tek metot, sonuç çevirisi McpToolResults'ta tek yerde (F18, F19, F20, S8, D26, D93, D94, D99-D102); commit günlüğüne #43 | 08 |
 | 45 | 15.12.2026 | `7dc9a9a` MCP randevu_olustur aracı: kullanıcının kendi hayvanına Bekliyor randevu, kurallar ve çakışma nedeni AppointmentService'ten; yetkisiz istek 401, rol dışı token 403 (F18, F19, F20, S8, D26, D84, D90, D100, D101, D107); commit günlüğüne #44 | 08 |
-| 46 | 15.12.2026 | Oturum 08 kapanışı (bu commit; hash bir sonraki oturumda yazılacak) | 08 |
+| 46 | 16.12.2026 | `3d31422` Oturum 08 kapanışı: MCP Inspector görüntüleri; ARCHITECTURE §8 kesin, §5.4 isimle bulma, DECISIONS uygulama notları, gereksinim durumları ve oturum günlüğü (F18, F19, F20, S8, S10, R2, D53, D99-D107); commit günlüğüne #45 | 08 |
