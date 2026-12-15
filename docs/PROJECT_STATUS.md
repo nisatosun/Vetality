@@ -5,9 +5,9 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 07 – REST API ve LINQ (14–15.12.2026)
-- **Sıradaki oturum:** 08 – MCP
-- **Sıradaki ilk iş:** Oturum 08, Adım 0 – MCP araçlarının planı; aşağıdaki "Oturum 08 için hatırlatmalar"ı oku (servis metotları 07'de hazır).
+- **Son tamamlanan oturum:** 08 – MCP (15.12.2026)
+- **Sıradaki oturum:** 09 – Frontend ve tasarım
+- **Sıradaki ilk iş:** #46'nın hash'ini commit günlüğüne işle; Oturum 09 – rol bazlı dashboard'ların planı (S1, S4).
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
@@ -20,7 +20,7 @@
 | 05 | Hayvan ve aşı işlemleri: sahiplik kontrollü hayvan CRUD, fotoğraf, aşı CRUD | F7–F9, S2, S3, S8 | 5–6 Ara | ✅ (8 Ara) |
 | 06 | Randevu sistemi: uygun saat, çakışma, snapshot, onay/red/iptal/tamamla, muayene notu, jQuery formu | F6, F10–F14, S2, S3, S8 | 7–9 Ara | ✅ (14 Ara) |
 | 07 | REST API ve LINQ: DTO, filtreler, rapor ucu, HTTP kodları, `.http` testleri | F15–F17, S9 | 14–15 Ara | ✅ (15 Ara) |
-| 08 | MCP: token yetkisi, 3+ araç, MCP Inspector testi | F18–F20 | 16 Ara | ⏳ |
+| 08 | MCP: token yetkisi, 3+ araç, MCP Inspector testi | F18–F20 | 16 Ara | ✅ (15 Ara) |
 | 09 | Frontend ve tasarım: rol bazlı dashboard'lar, responsive, hata mesajları | S1, S4 | 17 Ara | ⏳ |
 | 10 | Test ve güvenlik: IDOR testleri, kenar durumlar, düzeltmeler | S3, S8, G3 | 17 Ara | ⏳ |
 | 11 | README ve teslim: ER, ekran görüntüleri, API örnekleri, MCP görüntüleri, SABİS .txt | R1, R2, T1 | 17 Ara | ⏳ |
@@ -32,7 +32,7 @@
 |---|---|---|---|
 | G1 | Herkese açık repo, ilk commit'te README | 01 | ✅ |
 | R1 | README başı: başlık, no, ad soyad, grup, GitHub linki | 01 / 11 | 🔄 (başlık bilgileri hazır; 11'de son kontrol) |
-| S10 | Teknoloji yığını | 01–08 | 🔄 (.NET 10 MVC, C#, Bootstrap 5, jQuery, PostgreSQL + EF Core/Npgsql, ASP.NET Core Identity hazır; ModelContextProtocol.AspNetCore 2.4.0 eklendi, araçlar 08'de) |
+| S10 | Teknoloji yığını | 01–08 | ✅ (.NET 10 MVC, C#, Bootstrap 5, jQuery, PostgreSQL + EF Core/Npgsql, LINQ, ASP.NET Core Identity, ModelContextProtocol.AspNetCore 2.4.0) |
 | G3 | Parola / anahtar repoda yok | 01 (sürekli) | 🔄 (temiz; bağlantı dizesi User Secrets'ta, her commit'te kontrol. Kodda yalnızca PDF'teki admin şifresi ve demo şifreleri var — D48) |
 | S10a | Code First + Migration (S10'un alt maddesi) | 02 | ✅ (`InitialCreate` + `AddMcpAccessToken` (03, D37) uygulandı; Development'ta açılışta otomatik — D47) |
 | S5 | Kayıt sayfası | 03 | ✅ (`/Account/Register`, yalnızca Uye rolü, tek transaction) |
@@ -55,15 +55,15 @@
 | F10 | Muayene notu | 06 | ✅ (Tamamlandı randevuya hekim/Admin ekler ve düzenler, üye görür — D75) |
 | S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | ✅ (tüm varlıklar; Randevu: oluştur, listele, detay, Bekliyor'u düzenle, iptal, Admin kalıcı silme) |
 | S3 | İstemci + sunucu validation | 04–06 | ✅ (tüm MVC formlarında istemci + sunucu, Türkçe mesajlar; Oturum 06 son taraması: randevu, red, muayene notu, aşı — Admin + Vet) |
-| S8 | ID değiştirerek erişim engeli | 05–08, 10 | 🔄 (MVC ✅: hayvan, aşı, fotoğraf, randevu, muayene notu; üye ↔ üye ve hekim ↔ hekim 404, rol ↔ alan AccessDenied; adres parametreleri yalnızca adresten — D85. **API ✅ (07):** üye ↔ üye ve hekim ↔ hekim 404 (aşı, randevu listesi/detay, PATCH, D27 dışı hayvan), pasif hekim boş/404, girişsiz 401, yanlış rol 403. MCP 08) |
+| S8 | ID değiştirerek erişim engeli | 05–08, 10 | 🔄 (MVC ✅: hayvan, aşı, fotoğraf, randevu, muayene notu; üye ↔ üye ve hekim ↔ hekim 404, rol ↔ alan AccessDenied; adres parametreleri yalnızca adresten — D85. **API ✅ (07):** üye ↔ üye ve hekim ↔ hekim 404 (aşı, randevu listesi/detay, PATCH, D27 dışı hayvan), pasif hekim boş/404, girişsiz 401, yanlış rol 403. **MCP ✅ (08):** üye ↔ üye isimle bulma ve randevu → yalnızca kendi hayvanları, başkasının token'ı 404, 401/403. Genel tur 10) |
 | F15 | REST API ile DB iletişimi | 07 | ✅ (9 uç, `Controllers/Api`, aynı servisler — §7) |
 | F16 / S9 | API'de LINQ filtreleme | 07 | ✅ (PDF'teki dört örneğin hepsi: aktif hekimler (uzmanlık/hizmet filtresi), uygun hekimler, aşı geçmişi + yaklaşan, hizmete göre sayı + ciro (GroupBy + Sum SQL'de); randevu listesi status/from/to) |
 | F17 | DTO + doğru HTTP kodları | 07 | ✅ (yalnızca DTO; 200, 201 + Location, 400, 401, 403, 404, 409, 415; Türkçe ProblemDetails — D89, D91) |
-| F18 | MCP: 3+ araç, 1+ yazma | 08 | ⏳ |
-| F19 | MCP ortak servis katmanını kullanır | 08 | ⏳ |
-| F20 | MCP yetkili, yalnızca kendi verisi | 08 | 🔄 (token şeması + 401 + token → doğru kullanıcı doğrulandı (03); token üretme ekranı ve veri araçları 08) |
+| F18 | MCP: 3+ araç, 1+ yazma | 08 | ✅ (4 araç: `hizmetleri_listele`, `uygun_saatler`, `asi_takvimi`, `randevu_olustur` (yazar) — §8) |
+| F19 | MCP ortak servis katmanını kullanır | 08 | ✅ (araçlar yalnızca servisleri çağırır; çıktılar API ile birebir aynı) |
+| F20 | MCP yetkili, yalnızca kendi verisi | 08 | ✅ (token ekranı, hash, iptal; token yok/geçersiz/iptal/cookie 401, rol dışı 403; kullanıcı yalnızca token'dan) |
 | S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
-| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md; API uçları §7 ve `Vetality.Web.http`'de; README'ye API örnekleri **Oturum 11**'de (15.12 kararı)) |
+| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md; API uçları §7 ve `Vetality.Web.http`'de; README'ye API örnekleri **Oturum 11**'de (15.12 kararı); MCP Inspector görüntüleri hazır (`docs/images/`), VS Code görüntüsü + README MCP bölümü **Oturum 11**'de) |
 | G2 | 10 farklı günde 10 commit | Sürekli | ✅ (10/10 gün, bu oturumun kapanış commit'iyle: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara, 8 Ara, 10 Ara, 14 Ara, 15 Ara; düzenli commit'e devam) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
@@ -257,6 +257,26 @@
 - Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
 - Sıradaki ilk iş: Oturum 08 – MCP.
 
+### Oturum 08 – MCP (15.12.2026)
+- Yapılanlar:
+  - **Adım 0:** Kontroller; D99–D107 (araçlar, parametre ve çıktı biçimi, isimle bulma, token ekranı, HTTP, istemci görüntüsü, yetkisiz istek).
+  - **Blok A:** `McpTokenService` oluşturma/listeleme/iptal; `/McpTokens` ekranı ve Üye menü bağlantısı; `kimim` deneme aracı silindi (F20, D103, D104).
+  - **Blok B:** `PetService.FindOwnedByNameAsync` (D26, D102); `McpToolResults` (D101); `hizmetleri_listele`, `uygun_saatler`, `asi_takvimi`.
+  - **Blok C:** `randevu_olustur`; F20/S8 tam tur; MCP Inspector ile dört araç ve görüntüler; dokümanlar.
+- Eklenen / değişen dosyalar: `Program.cs`; `Mcp/{VetalityTools,McpToolResults}.cs` (yeni), `Mcp/WhoAmITool.cs` (silindi); `Controllers/McpTokensController.cs`, `ViewModels/McpTokens/McpTokenViewModel.cs`, `Views/McpTokens/Index.cshtml` (yeni); `Services/{IMcpTokenService,McpTokenService,IPetService,PetService}.cs`; `Views/Shared/_LoginPartial.cshtml`, `Views/_ViewImports.cshtml`; `docs/images/mcp-inspector-{tools,asi-takvimi,randevu}.png` (yeni); `docs/{DECISIONS,ARCHITECTURE,PROJECT_STATUS}.md`. Yerel, git dışı: `.vscode/mcp.json`. Yeni migration ve paket yok.
+- Alınan teknik kararlar: D99–D107; D53, D100, D101, D104, D106, D107'ye uygulama notları.
+- Test sonuçları (gerçek uygulama + PostgreSQL; curl, headless Chrome, MCP Inspector 2.13.0; her blokta geçici veri silindi, satır sayıları 12/4/4/6/7/0 ve md5 `886d0284…56e5` önce/sonra aynı):
+  - `dotnet build` her blokta 0 uyarı / 0 hata.
+  - **Token ekranı:** Üye 200, Admin/Vet AccessDenied, anonim → Login; boş/uzun ad istemcide ve sunucuda reddediliyor; değer yalnızca oluşturma cevabında (menüden yeniden açınca ve geri tuşunda yok); veritabanında yalnızca hash; listede ve logda değer/hash yok; başkasının token'ını iptal → 404.
+  - **F20 / D107:** token yok, geçersiz, iptal edilmiş, yalnızca cookie → 401; Admin ve hekim token'ı → 403. `Mcp-Session-Id` yok (durumsuz).
+  - **İ/ı (D102):** `pamuk`, `PAMUK`, `" Pamuk "`, `KARABAŞ`, `FINDIK`, `fındık` eşleşiyor; `findik` eşleşmiyor. Aynı adlı iki hayvan → netleştirme; hayvanı olmayan üye → "Kayıtlı hayvanınız yok."
+  - **S8:** Ayşe → "Boncuk"/"Fındık", Mehmet → "Pamuk": bulunamadı, yalnızca kendi hayvanları; kayıt oluşmuyor.
+  - **API ile karşılaştırma (D101):** dört aracın çıktısı API karşılığıyla birebir aynı; `status` metin, Türkçe karakterler kaçışsız, sahip alanı yok (D84).
+  - **randevu_olustur:** Bekliyor + snapshot; hekim ve hayvan çakışması, müsaitlik/klinik saati dışı, kapalı gün, geçmiş saat, hizmeti vermeyen ve olmayan hekim → Türkçe neden, kayıt yok; `Z`/`+03:00` → D90 mesajı; bozuk biçim → Türkçe mesaj.
+  - **MCP Inspector:** `tools/list` 4 araç; dördü de çalıştı.
+- Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
+- Sıradaki ilk iş: Oturum 09 – Frontend ve tasarım.
+
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
 - Yapılanlar:
@@ -267,25 +287,22 @@
 -->
 
 ## Bilinen sorunlar / açık sorular
-- `Kind=Utc`/`Local` başlangıç saati artık `AppointmentService`'te 400 (Validation) alıyor (D90, 07); MCP `randevu_olustur` (08) aynı kontrolden geçer.
+- `Kind=Utc`/`Local` başlangıç saati `AppointmentService`'te Validation alıyor (D90); API ve MCP `randevu_olustur` aynı kontrolden geçiyor.
 - Muayene notunda aynı anda ekleme veya düzenlemede son kaydeden kazanır (Yarış 1b'de görüldü); önceki değişiklik uyarısız kaybolur. Kesin kontrol için tabloya sürüm kolonu (concurrency token) ve migration gerekir; PDF istemediği için kapsam dışı (Oturum 06, Adım 5).
 - `StringLength` metni kırpmadan önce sayıyor (sahip notu, red nedeni, muayene notu): başında/sonunda boşluk olan ve sınırı aşan metin, kırpılınca sığacak olsa bile reddedilir. Tarayıcıda `maxlength` zaten engelliyor; zararsız.
 - Yalnızca boşluktan oluşan red nedeni / tanı tarayıcı doğrulamasını geçer, sunucu "… zorunludur." ile reddeder (Oturum 06, Adım 8).
 - Hekim kendi aşı kaydını düzenlerken, D76 kontrolü ile kaydetme arasında Admin aynı kaydı başka hekime verirse düzenleme yine yapılır (çok dar pencere, yalnızca Admin yaratabilir).
-- `http` profiliyle çalışırken `HttpsRedirectionMiddleware: Failed to determine the https port for redirect` uyarısı (zararsız; HTTPS portu yok). MCP istemcilerinin HTTP/HTTPS ihtiyacıyla birlikte → **Oturum 08**'de değerlendirilecek.
 - `itsm-postgres` (başka proje) Docker Desktop yeniden başlatılınca otomatik başlamıyor (restart politikası yok). Vetality'yi etkilemez; o projede çalışırken elle başlatılmalı.
 - Şablondan gelen dosyalar CRLF satır sonu kullanıyor: `sed` ile `$` içeren kalıplar eşleşmiyor (Oturum 02, Adım 4'te yaşandı). Bu dosyalarda düzenleme Edit aracıyla yapılmalı. Git repoda LF saklıyor; zararsız.
-- `kimim` deneme aracı ve `WithTools<WhoAmITool>()` → **Oturum 08'de silinecek** (F18 listesinde yok).
-- MCP token üretme ekranı (profil, bir kez gösterim) ve iptal → Oturum 08 (`IMcpTokenService`'e eklenecek).
-- README'ye demo hesapları (admin + 2 üye + 3 hekim) ve MCP Inspector ayarları → Oturum 11 (R2).
+- README'ye demo hesapları (admin + 2 üye + 3 hekim) → Oturum 11 (R2).
 - **Oturum 11 için (R2, 15.12 kararı):** README'ye REST API uç listesi ve örnek istek/cevap eklenecek (kaynak: ARCHITECTURE §7 ve `Vetality.Web/Vetality.Web.http`); Oturum 07'de README'ye dokunulmadı.
 - Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa 405 döner (zararsız).
 - `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
-- **Oturum 08 için hatırlatmalar (servis metotları 07'de hazır, kural yazılmaz — F19):**
-  - `uygun_saatler(hizmetId, tarih)` → `AppointmentService.GetAvailableVeterinariansAsync` (olmayan/pasif hizmet Validation; yalnızca boş saati olan hekimler; D93).
-  - `asi_takvimi(hayvanAdi)` → D26 isimle bulma (`PetService`, 08'de yazılacak; yalnızca kullanıcının hayvanları) + sahiplik metodu `GetOwnedByIdAsync` + `VaccinationService.BuildSchedule` (D94).
-  - `randevu_olustur(...)` → `AppointmentService.CreateAsync` (Kind kontrolü dahil: saat ofsetsiz klinik saati olmalı, D90; hata nedeni Türkçe mesajda).
-  - DTO'lar `DTOs/` altında, MCP de aynılarını kullanabilir (`VaccinationScheduleDto`, `AvailableVeterinarianDto`, `AppointmentDto`).
+- MCP araçlarında sayı olmayan `hizmetId`/`veterinerId` veya eksik parametre SDK'nın genel İngilizce mesajını döndürür (D100); Türkçe mesaj yalnızca `tarih` ve `baslangic` biçiminde.
+- Aynı adlı iki hayvanı olan üye MCP'de o hayvanlar için işlem yapamaz, netleştirme mesajı alır (D102); web ekranı ve API etkilenmez.
+- MCP token oluşturma cevabı yenilenip tarayıcı uyarısı onaylanırsa yeni bir token oluşur (D104); listeden iptal edilir.
+- MCP Inspector, arayüzden elle girilen `Authorization` başlığını `~/.mcp-inspector/mcp.json`'a düz metin yazar (proje dışı). Elle denemeden sonra token `/McpTokens`'tan iptal edilmeli.
+- **Oturum 11 için (R2, MCP):** README'ye araç tablosu (kaynak: ARCHITECTURE §8), MCP Inspector ayarı, token'sız `.vscode/mcp.json` örneği ve `docs/images/mcp-inspector-*.png` görüntüleri eklenecek. **VS Code görüntüsünü geliştirici alacak** (D34, D106): `.vscode/mcp.json` hazır; sorular "Pamuk'un bir sonraki aşısı ne zaman?" ve bir randevu isteği; dosya adları `mcp-vscode-asi-takvimi.png`, `mcp-vscode-randevu.png`; oluşan randevu sonra silinecek.
 - Kestrel'in 30 MB istek sınırını aşan dosyada Türkçe mesaj yerine hata sayfası görünür (2–30 MB arası servis mesajı verir).
 - Development'ta olmayan adrese POST 405 döner (`MapStaticAssets` yedek uç noktası); zararsız.
 - Doğum tarihi için alt sınır yok; "aşı tarihi ≥ doğum tarihi" kontrolü yok (PDF istemiyor, D67).
@@ -340,3 +357,5 @@
 | 42 | 15.12.2026 | `7c19f44` Oturum 08 kararları: MCP araçları, parametre ve çıktı biçimi, isimle bulma, token ekranı ve kuralları, HTTP, istemci görüntüsü, yetkisiz istek (D99-D107); commit günlüğüne #40-#41 | 08 |
 | 43 | 15.12.2026 | `d2e5d74` MCP token ekranı: üye token oluşturur (değer bir kez gösterilir, yalnızca hash saklanır), listeler ve iptal eder; kimim deneme aracı silindi (F20, S3, S8, D8, D53, D103, D104); commit günlüğüne #42 | 08 |
 | 44 | 15.12.2026 | `e1ea403` MCP okuma araçları: hizmetleri_listele, uygun_saatler, asi_takvimi; hayvanı isimle bulma PetService'te tek metot, sonuç çevirisi McpToolResults'ta tek yerde (F18, F19, F20, S8, D26, D93, D94, D99-D102); commit günlüğüne #43 | 08 |
+| 45 | 15.12.2026 | `7dc9a9a` MCP randevu_olustur aracı: kullanıcının kendi hayvanına Bekliyor randevu, kurallar ve çakışma nedeni AppointmentService'ten; yetkisiz istek 401, rol dışı token 403 (F18, F19, F20, S8, D26, D84, D90, D100, D101, D107); commit günlüğüne #44 | 08 |
+| 46 | 15.12.2026 | Oturum 08 kapanışı (bu commit; hash bir sonraki oturumda yazılacak) | 08 |

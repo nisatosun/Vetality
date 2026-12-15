@@ -33,11 +33,11 @@ Vetality/
    │                        (istisna: Service entity'si için IServiceCatalogService / ServiceCatalogService — D41)
    ├─ DTOs/                 API (ve MCP) giriş/çıkış modelleri, FromEntity ile (D89)
    ├─ ViewModels/           MVC form ve ekran modelleri
-   ├─ Controllers/          üye tarafı MVC controller'ları + AccountController (D30)
+   ├─ Controllers/          üye tarafı MVC controller'ları (McpTokensController dahil, D103) + AccountController (D30)
    ├─ Controllers/Api/      REST API: ApiControllerBase + *ApiController'lar (D89)
    ├─ Areas/Admin/          Admin paneli
    ├─ Areas/Vet/            Veteriner paneli
-   ├─ Mcp/                  MCP araçları + token doğrulama
+   ├─ Mcp/                  VetalityTools (araçlar), McpToolResults (sonuç → MCP cevabı, D101), token doğrulama (D53)
    ├─ Authorization/        Roles sabit sınıfı (D17), TurkishIdentityErrorDescriber, yardımcılar
    ├─ Views/
    ├─ App_Data/uploads/     hayvan fotoğrafları (git dışı, D64)
@@ -151,12 +151,13 @@ Diğer tüm geçişler reddedilir. Muayene notu yalnızca Completed randevuya gi
 ### 5.3 Uygun saat hesabı (D16)
 Hekimin o günkü müsaitlik aralığı **sabit 15 dk** adımlarla taranır; her aday başlangıç için `[başlangıç, başlangıç + hizmet süresi]` aralığı 5.1'deki 5. ve 6a. kurallarla kontrol edilir. Geçmiş saatler ve dolu aralıklar elenir.
 
-### 5.4 Hayvanı isimle bulma (D26)
-`PetService` içinde tek metot: kullanıcının hayvanlarında isme göre **büyük/küçük harf duyarsız** arama.
+### 5.4 Hayvanı isimle bulma (D26, D102)
+`PetService.FindOwnedByNameAsync(ownerId, name)` — tek metot. Yalnızca kullanıcının kendi hayvanları belleğe alınır; ad kırpılır ve **tam eşitlik**, **tr-TR** kültürüyle büyük/küçük harf duyarsız karşılaştırılır (`FINDIK` = `Fındık`, `findik` ≠ `Fındık`; kısmi ad eşleşmez).
 - Tek eşleşme → hayvan.
-- Birden fazla eşleşme → netleştirme mesajı (eşleşen hayvanlar türü/ırkıyla listelenir).
-- Eşleşme yok → kullanıcının tüm hayvanları listelenir.
-`asi_takvimi` ve `randevu_olustur` bu metodu kullanır. (Türkçe İ/ı dönüşümü test edilecek.)
+- Birden fazla eşleşme → Validation, eşleşenler türü/ırkıyla listelenir. **Sınırlama:** aynı adlı iki hayvanda araç işlem yapmaz.
+- Eşleşme yok → NotFound, kullanıcının kendi hayvanları listelenir (aranan ad başka üyenin hayvanı olsa da cevap aynıdır, S8).
+- Hiç hayvan yok → NotFound, "Kayıtlı hayvanınız yok."
+`asi_takvimi` ve `randevu_olustur` bu metodu kullanır.
 
 ### 5.5 Veteriner hesabı oluşturma (D21)
 Admin hekim formunda ad, soyad, e-posta, ilk şifre (+ unvan, telefon (ApplicationUser.PhoneNumber'a yazılır, Veterinarian'da tutulmaz), uzmanlık, hizmetler) girer. `VeterinarianService` **tek transaction**'da: Identity kullanıcısı → `Veteriner` rolü → `Veterinarian` kaydı. Herhangi bir adım başarısızsa tümü geri alınır.
@@ -211,16 +212,24 @@ Bütün uçlarda ortak kurallar:
 - JSON: enum string (sayı da kabul edilir); saat ofsetsiz klinik saati, `Z`/ofset → 400 (D90).
 - Test: `Vetality.Web/Vetality.Web.http` (elle) + curl (D98).
 
-## 8. MCP (taslak — Oturum 08'de kesinleşir)
-- Paket: `ModelContextProtocol.AspNetCore`, HTTP uç noktası (ör. `/mcp`).
-- Yetkilendirme: **kişisel erişim token'ı**. Üye profilinden token üretir (bir kez gösterilir), DB'de yalnızca **hash** saklanır. İstemci `Authorization: Bearer <token>` gönderir; token → kullanıcı. Ayrı `McpToken` şeması (401), SHA-256 hash, araçlarda kullanıcı `IHttpContextAccessor` ile (D53; Oturum 03 whoami denemesiyle doğrulandı).
-- İsimlendirme (D17): araç adları Türkçe (PDF ile aynı), C# metot adları İngilizce; araç adı attribute ile verilir.
-- Araçlar (hepsi Services katmanını çağırır):
-  | Araç | C# metodu (örnek) | Görev | Yazma |
-  |---|---|---|:-:|
-  | `uygun_saatler(hizmetId, tarih)` | `GetAvailableSlots` | O gün boş hekim ve saatler (5.3) | – |
-  | `asi_takvimi(hayvanAdi)` | `GetVaccinationSchedule` | Kullanıcının hayvanının geçmiş + yaklaşan aşıları (isimle bulma: 5.4) | – |
-  | `randevu_olustur(hayvanAdi, hizmetId, veterinerId, baslangic)` | `CreateAppointment` | Bekliyor randevu; çakışma nedenini açıklar (isimle bulma: 5.4) | ✅ |
-  | `hizmetleri_listele()` (isteğe bağlı) | `ListServices` | Hizmet id'lerini asistana verir | – |
-- Erken risk azaltma: Oturum 03 sonunda 20 dk'lık **"whoami" denemesi** (token → doğru kullanıcı) (D33).
-- Test: MCP Inspector (`npx @modelcontextprotocol/inspector`) + README için **VS Code veya Claude Code** istemcisinden çağrı ekran görüntüsü (D34).
+## 8. MCP (Oturum 08 — koddaki hâli, D99–D107)
+- Paket: `ModelContextProtocol.AspNetCore` 2.4.0; uç nokta `/mcp` (Streamable HTTP). SDK **durumsuz** çalışır: oturum kimliği yok, her istek token'la ayrı doğrulanır.
+- Yetkilendirme (D8, D53): istemci `Authorization: Bearer <token>` gönderir → `McpTokenAuthenticationHandler` → `McpTokenService.FindUserByTokenAsync` (SHA-256 hash, iptal/süre kontrolü). Yalnızca Üye rolü. Araçlar kullanıcıyı `IHttpContextAccessor` ile token'dan okur; kullanıcı Id'si hiçbir araçta parametre değildir (F20, S8).
+- Token yok, geçersiz, iptal edilmiş veya yalnızca cookie → **401**; Admin/Veteriner token'ı → **403** (D107).
+
+**Araçlar** (`Mcp/VetalityTools`; kural yok, yalnızca servis çağrısı — F19; araç adları Türkçe, C# adları İngilizce — D17):
+
+| Araç | Parametreler | Servis metotları | Dönen | Hatalar |
+|---|---|---|---|---|
+| `hizmetleri_listele` | – | `AppointmentService.GetBookableServicesAsync` | `ServiceDto[]` (yalnızca aktif) | – |
+| `uygun_saatler` | `hizmetId` (int), `tarih` (`yyyy-MM-dd`) | `AppointmentService.GetAvailableVeterinariansAsync` | `AvailableVeterinarianDto[]` (yalnızca boş saati olan hekimler; geçmiş tarih → boş) | tarih biçimi; olmayan/pasif hizmet |
+| `asi_takvimi` | `hayvanAdi` | `PetService.FindOwnedByNameAsync` → `PetService.GetOwnedByIdAsync` → `VaccinationService.BuildSchedule` | `VaccinationScheduleDto` (history + upcoming) | 5.4'teki hatalar |
+| `randevu_olustur` (**yazar**) | `hayvanAdi`, `hizmetId` (int), `veterinerId` (int), `baslangic` (`yyyy-MM-ddTHH:mm[:ss]`, ofsetsiz klinik saati) | `PetService.FindOwnedByNameAsync` → `AppointmentService.CreateAsync` → `AppointmentService.GetOwnedByIdAsync` | `AppointmentDto` (Bekliyor; Üye biçimi, sahip alanı yok — D84) | saat biçimi; `Z`/ofset (D90); 5.4; 5.1'deki tüm kurallar, çakışma nedeniyle birlikte |
+
+- Sonuç (D101): `Mcp/McpToolResults` tek yer. Başarı → DTO'nun API ile aynı JSON'u; hata → `IsError = true` + servisin Türkçe mesajı.
+- Bilinen sınırlama (D100): sayı olmayan `hizmetId`/`veterinerId` veya eksik parametrede SDK'nın genel İngilizce mesajı döner.
+- **Token ekranı** `/McpTokens` (yalnızca Üye, D103, D104): oluştur (değer yalnızca o POST cevabında bir kez, `no-store`), listele (ad, oluşturma, durum; değer/hash yok), iptal (`RevokedAt`; başkasınınki 404).
+- **HTTP (D105):** varsayılan `http` profili (`http://localhost:5005/mcp`); HTTPS yönlendirme uyarısı zararsız.
+- **İstemciler (D34, D106):**
+  - MCP Inspector: `npx @modelcontextprotocol/inspector`, Transport = Streamable HTTP, Custom Headers → `Authorization: Bearer <token>`. Görüntüler: `docs/images/mcp-inspector-*.png`.
+  - VS Code: `.vscode/mcp.json` (git dışı); token dosyada yazmaz, `inputs` + `password: true` ile sorulur.
