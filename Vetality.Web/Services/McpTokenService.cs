@@ -8,6 +8,9 @@ namespace Vetality.Web.Services;
 
 public class McpTokenService(AppDbContext db) : IMcpTokenService
 {
+    private const int NameMaxLength = 100;   // column length (D60)
+    private const int TokenBytes = 32;       // 256 random bits (D53)
+
     public async Task<ApplicationUser?> FindUserByTokenAsync(string rawToken)
     {
         var hash = ComputeHash(rawToken);
@@ -19,6 +22,48 @@ public class McpTokenService(AppDbContext db) : IMcpTokenService
                         && (t.ExpiresAt == null || t.ExpiresAt > now)) // not expired
             .Select(t => t.User)
             .SingleOrDefaultAsync();
+    }
+
+    public async Task<ServiceResult<string>> CreateAsync(string userId, string name)
+    {
+        name = name?.Trim() ?? string.Empty;   // D60
+        if (name.Length == 0)
+            return ServiceResult<string>.Failure(ServiceErrorType.Validation, "Token adı zorunludur.");
+        if (name.Length > NameMaxLength)
+            return ServiceResult<string>.Failure(ServiceErrorType.Validation, $"Token adı en fazla {NameMaxLength} karakter olabilir.");
+
+        // RandomNumberGenerator = cryptographic randomness (System.Random can be predicted).
+        var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(TokenBytes));
+
+        // ExpiresAt stays null: no time limit, the member revokes it instead (D104).
+        db.McpAccessTokens.Add(new McpAccessToken
+        {
+            UserId = userId,
+            Name = name,
+            TokenHash = ComputeHash(rawToken),
+            CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        return ServiceResult<string>.Success(rawToken);
+    }
+
+    public Task<List<McpAccessToken>> ListForUserAsync(string userId) =>
+        db.McpAccessTokens.AsNoTracking()
+            .Where(t => t.UserId == userId)
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
+
+    // Id AND owner in the same UPDATE: another member's token is simply "not found" (S8, D14).
+    // The row stays (soft revoke), so the member still sees it in the list.
+    public async Task<ServiceResult> RevokeAsync(string userId, int id)
+    {
+        var now = DateTime.UtcNow;
+        var revokedRows = await db.McpAccessTokens
+            .Where(t => t.Id == id && t.UserId == userId && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+        return revokedRows == 0
+            ? ServiceResult.Failure(ServiceErrorType.NotFound, "Token bulunamadı.")
+            : ServiceResult.Success();
     }
 
     // SHA-256 → lowercase hex (64 chars). Same format as `shasum -a 256` used to create test tokens.

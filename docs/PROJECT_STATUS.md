@@ -337,3 +337,4 @@
 | 39 | 14.12.2026 | `a71b631` REST API randevu ve aşı uçları: aşı geçmişi ve yaklaşan dozlar, rol bazlı filtreli randevu listesi ve detay, oluşturma (201 + Location), durum değiştirme; saat dilimi kontrolü, üye durum metodu (F15, F16, F17, S8, D90, D92, D94, D95, D96) | 07 |
 | 40 | 15.12.2026 | `51142a7` Ciro raporu: hizmete göre randevu sayısı ve ciro, yalnızca tamamlananlar, GroupBy + Sum SQL'de; Oturum 07 kapanışı: S8 API taraması, ARCHITECTURE §7 kesin tablo, DECISIONS notları (F16, F17, S8, S9, D25, D89, D91, D95, D97); commit günlüğüne #38-#39 | 07 |
 | 41 | 15.12.2026 | `31e3093` Oturum 07 ek: Admin/Vet MVC randevu ekranları regresyon testi sonucu; README API örnekleri Oturum 11'e bırakıldı (R2, S8) | 07 (ek) |
+| 42 | 15.12.2026 | `7c19f44` Oturum 08 kararları: MCP araçları, parametre ve çıktı biçimi, isimle bulma, token ekranı ve kuralları, HTTP, istemci görüntüsü, yetkisiz istek (D99-D107); commit günlüğüne #40-#41 | 08 |

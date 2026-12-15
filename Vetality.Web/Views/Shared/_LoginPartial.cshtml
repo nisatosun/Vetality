@@ -20,7 +20,7 @@
             </li>
         }
 
-        @* Members only (F7, F11): their own pets and appointments. The controllers check the role themselves. *@
+        @* Members only (F7, F11, F20): their own pets, appointments and MCP tokens. The controllers check the role themselves. *@
         @if (User.IsInRole(Roles.Uye))
         {
             <li class="nav-item">
@@ -28,6 +28,9 @@
             </li>
             <li class="nav-item">
                 <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularım</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-dark" asp-area="" asp-controller="McpTokens" asp-action="Index">MCP Token'ları</a>
             </li>
         }
 
