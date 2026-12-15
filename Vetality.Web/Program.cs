@@ -173,6 +173,14 @@ app.UseHttpsRedirection();
 // Every request uses Turkish formats (₺1.250,50), whatever the server's or browser's language is (D54).
 app.UseRequestLocalization("tr-TR");
 
+// Turkish page for error responses without a body (400, 404, 405 ... — D115). The pipeline below runs again for
+// /Home/Status/{code}, so this must come before UseRouting; the status code does not change (D14).
+// Not for /api and /mcp: their clients expect the bare status code or ProblemDetails, not HTML (D87, D89, D107).
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api")
+            && !context.Request.Path.StartsWithSegments("/mcp"),
+    branch => branch.UseStatusCodePagesWithReExecute("/Home/Status/{0}"));
+
 app.UseRouting();
 
 // Order matters: first find out WHO the user is (read the cookie),

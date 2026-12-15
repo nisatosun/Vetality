@@ -1,0 +1,10 @@
+@* Result of the previous action (D115): controllers write TempData before redirecting, the layout shows it
+   here on the next page. Reading TempData also removes it, so a message appears only once. *@
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}

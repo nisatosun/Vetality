@@ -1,31 +1,216 @@
-html {
-  font-size: 14px;
+/* Vetality theme (D113): Bootstrap 5 components, our colours. Most rules only change Bootstrap's CSS variables. */
+
+:root {
+  --vt-ink: #20372f;
+  --vt-muted: #687870;
+  --vt-green: #315e4b;
+  --vt-green-dark: #244b3b;
+  --vt-sage: #e8eee5;
+  --vt-sage-light: #f1f5ef;
+  --vt-cream: #f7f8f3;
+  --vt-line: #e4e9e1;
+  --vt-control-line: #b9c6b4; /* inputs: darker than --vt-line, so that the field is visible */
+  --vt-danger: #9c5240;      /* darker than the design's #b46a57: readable as small text on white */
+  --vt-danger-bg: #f9ebe7;
+  --vt-shadow: 0 8px 24px rgba(32, 55, 47, 0.06);
+
+  --bs-body-bg: var(--vt-cream);
+  --bs-body-color: var(--vt-ink);
+  --bs-secondary-color: var(--vt-muted);       /* .text-muted, .form-text */
+  --bs-border-color: var(--vt-line);
+  --bs-border-radius: 0.75rem;
+  --bs-border-radius-sm: 0.6rem;
+  --bs-emphasis-color: var(--vt-ink);          /* table text */
+  --bs-link-color: var(--vt-green);            /* .btn-link */
+  --bs-link-hover-color: var(--vt-green-dark);
+  --bs-link-color-rgb: 49, 94, 75;
+  --bs-link-hover-color-rgb: 36, 75, 59;
+  --bs-danger-rgb: 156, 82, 64;                /* .text-danger */
+  --bs-code-color: var(--vt-ink);
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
+/* ---------- page: the footer stays at the bottom on short pages ---------- */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+h1, .h3 {
+  font-weight: 700;
+}
+
+footer {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--vt-line);
+  color: var(--vt-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* ---------- menu ---------- */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.navbar {
+  --bs-navbar-brand-color: var(--vt-green);
+  --bs-navbar-brand-hover-color: var(--vt-green-dark);
+  --bs-navbar-color: var(--vt-muted);
+  --bs-navbar-hover-color: var(--vt-green);
+  --bs-navbar-active-color: var(--vt-green);
+  background: var(--vt-cream);
+  border-bottom: 1px solid var(--vt-line);
+}
+
+.navbar-brand {
+  font-weight: 800;
+  font-size: 1.4rem;
+}
+
+.navbar .nav-link {
+  border-radius: 50rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+}
+
+.navbar .nav-link.active {
+  background: var(--vt-sage);
+}
+
+.navbar .user-name {
+  color: var(--vt-ink);
+}
+
+/* Collapsed menu: buttons line up with the links. */
+@media (max-width: 1199.98px) {
+  .navbar .btn {
+    margin: 0.25rem 0.85rem;
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+/* ---------- buttons ---------- */
+.btn {
+  --bs-btn-border-radius: 50rem;
+  --bs-btn-font-weight: 600;
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+.btn-sm {
+  --bs-btn-border-radius: 50rem;
+  --bs-btn-padding-x: 0.85rem;
 }
 
-body {
-  margin-bottom: 60px;
+.btn-primary, .btn-success {
+  --bs-btn-bg: var(--vt-green);
+  --bs-btn-border-color: var(--vt-green);
+  --bs-btn-hover-bg: var(--vt-green-dark);
+  --bs-btn-hover-border-color: var(--vt-green-dark);
+  --bs-btn-active-bg: var(--vt-green-dark);
+  --bs-btn-active-border-color: var(--vt-green-dark);
+  --bs-btn-disabled-bg: var(--vt-green);
+  --bs-btn-disabled-border-color: var(--vt-green);
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.btn-outline-primary, .btn-outline-secondary {
+  --bs-btn-color: var(--vt-green);
+  --bs-btn-border-color: var(--vt-control-line);
+  --bs-btn-hover-color: var(--vt-green-dark);
+  --bs-btn-hover-bg: var(--vt-sage);
+  --bs-btn-hover-border-color: var(--vt-control-line);
+  --bs-btn-active-color: var(--vt-green-dark);
+  --bs-btn-active-bg: var(--vt-sage);
+  --bs-btn-active-border-color: var(--vt-control-line);
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.btn-outline-danger {
+  --bs-btn-color: var(--vt-danger);
+  --bs-btn-border-color: #e3c4bb;
+  --bs-btn-hover-color: var(--vt-danger);
+  --bs-btn-hover-bg: var(--vt-danger-bg);
+  --bs-btn-hover-border-color: var(--vt-danger);
+  --bs-btn-active-color: var(--vt-danger);
+  --bs-btn-active-bg: var(--vt-danger-bg);
+  --bs-btn-active-border-color: var(--vt-danger);
+}
+
+/* ---------- cards ---------- */
+.card {
+  --bs-card-bg: #fff;
+  --bs-card-border-color: var(--vt-line);
+  --bs-card-border-radius: 1.25rem;
+  --bs-card-inner-border-radius: 1.25rem;
+  --bs-card-spacer-x: 1.5rem;
+  --bs-card-spacer-y: 1.5rem;
+  box-shadow: var(--vt-shadow);
+}
+
+/* Login, register and status pages: one centred card. */
+.narrow-card {
+  max-width: 30rem;
+  margin: 1.5rem auto;
+}
+
+/* ---------- messages ---------- */
+.alert-success {
+  --bs-alert-color: var(--vt-green-dark);
+  --bs-alert-bg: var(--vt-sage);
+  --bs-alert-border-color: var(--vt-control-line);
+}
+
+.alert-danger {
+  --bs-alert-color: var(--vt-danger);
+  --bs-alert-bg: var(--vt-danger-bg);
+  --bs-alert-border-color: #e3c4bb;
+}
+
+/* ---------- forms ---------- */
+.form-label {
+  font-weight: 600;
+}
+
+/* .form-control-plaintext is not matched: it stays plain text. */
+.form-control, .form-select, .form-check-input {
+  border-color: var(--vt-control-line);
+}
+
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--vt-green);
+  box-shadow: 0 0 0 0.2rem rgba(49, 94, 75, 0.15);
+}
+
+.form-check-input:checked {
+  background-color: var(--vt-green);
+  border-color: var(--vt-green);
+}
+
+/* Validation (S3): class names are written by ASP.NET Core (server) and jQuery Validation (browser). */
+.form-control.input-validation-error, .form-select.input-validation-error {
+  border-color: var(--vt-danger);
+}
+
+.validation-summary-errors {
+  background: var(--vt-danger-bg);
+  border: 1px solid #e3c4bb;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.validation-summary-errors ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.validation-summary-valid {
+  display: none;
 }

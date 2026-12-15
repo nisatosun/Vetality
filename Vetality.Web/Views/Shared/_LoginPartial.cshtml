@@ -1,58 +1,31 @@
-@* Right side of the navbar: changes with sign-in state and role (S6).
+@using Microsoft.AspNetCore.Identity
+@using Vetality.Web.Models.Entities
+@inject UserManager<ApplicationUser> UserManager
+@* Right side of the navbar: the user's name + logout, or login + register (S5, S6, D114).
    User = the ClaimsPrincipal read from the authentication cookie (UseAuthentication). *@
-<ul class="navbar-nav">
+<ul class="navbar-nav align-items-xl-center">
     @if (User.Identity?.IsAuthenticated == true)
     {
-        @* Only for the Admin role; the panel itself is protected separately by [Authorize] (Step 6).
-           Hiding a link is not security, only convenience. *@
-        @if (User.IsInRole(Roles.Admin))
-        {
-            <li class="nav-item">
-                <a class="nav-link text-dark" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Yönetim</a>
-            </li>
-        }
-
-        @* Veterinarian panel (S6): own appointments. The area checks the role itself. *@
-        @if (User.IsInRole(Roles.Veteriner))
-        {
-            <li class="nav-item">
-                <a class="nav-link text-dark" asp-area="Vet" asp-controller="Appointments" asp-action="Index">Hekim Paneli</a>
-            </li>
-        }
-
-        @* Members only (F7, F11, F20): their own pets, appointments and MCP tokens. The controllers check the role themselves. *@
-        @if (User.IsInRole(Roles.Uye))
-        {
-            <li class="nav-item">
-                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlarım</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularım</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-dark" asp-area="" asp-controller="McpTokens" asp-action="Index">MCP Token'ları</a>
-            </li>
-        }
-
-        @* User name = e-mail (D46). *@
+        // The cookie holds only the e-mail (D46), so the name is read from the database: one query per page.
+        var user = await UserManager.GetUserAsync(User);
         <li class="nav-item">
-            <span class="nav-link text-muted">@User.Identity.Name</span>
+            <span class="nav-link user-name">@(user is null ? User.Identity.Name : $"{user.FirstName} {user.LastName}")</span>
         </li>
 
         @* Logout is POST + anti-forgery token (the form tag helper adds the token). *@
         <li class="nav-item">
             <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
-                <button type="submit" class="nav-link btn btn-link text-dark">Çıkış</button>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Çıkış</button>
             </form>
         </li>
     }
     else
     {
         <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
+            <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+            <a class="btn btn-sm btn-primary" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
         </li>
     }
 </ul>

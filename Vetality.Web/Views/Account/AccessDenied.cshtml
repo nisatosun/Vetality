@@ -1,9 +1,6 @@
 @{
-    ViewData["Title"] = "Erişim Engellendi";
+    ViewData["Title"] = "Erişim Reddedildi";
+    ViewData["Message"] = "Bu sayfayı görüntüleme yetkiniz yok.";
 }
 
-<div class="text-center">
-    <h1 class="h3">Erişim Engellendi</h1>
-    <p class="text-muted">Bu sayfayı görüntüleme yetkiniz yok.</p>
-    <a class="btn btn-outline-primary" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
-</div>
+<partial name="_StatusCard" />

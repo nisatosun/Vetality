@@ -5,15 +5,6 @@
 
 <h1 class="h3 mb-3">Randevu Detayı</h1>
 
-@if (TempData["Success"] is string success)
-{
-    <div class="alert alert-success" role="status">@success</div>
-}
-@if (TempData["Error"] is string error)
-{
-    <div class="alert alert-danger" role="alert">@error</div>
-}
-
 @* Pet name → the veterinarian's pet page (D27, D77). *@
 @{ ViewData["PetLinkArea"] = "Vet"; }
 <partial name="_AppointmentDetails" model="Model" />

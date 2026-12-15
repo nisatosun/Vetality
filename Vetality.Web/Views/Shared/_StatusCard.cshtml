@@ -1,0 +1,8 @@
+@* Card of the access-denied, error and status-code pages (D115). Title and message come from the page's ViewData. *@
+<div class="card narrow-card text-center">
+    <div class="card-body">
+        <h1 class="h3">@ViewData["Title"]</h1>
+        <p class="text-muted">@ViewData["Message"]</p>
+        <a class="btn btn-primary" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+    </div>
+</div>

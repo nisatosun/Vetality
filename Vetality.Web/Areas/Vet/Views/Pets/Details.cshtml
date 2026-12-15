@@ -6,11 +6,6 @@
 
 <h1 class="h3 mb-3">@pet.Name</h1>
 
-@if (TempData["Success"] is string success)
-{
-    <div class="alert alert-success" role="status">@success</div>
-}
-
 @* D77: photo, details, vaccinations and the appointments with this veterinarian. No owner details (D84). *@
 @if (pet.PhotoPath is not null)
 {
