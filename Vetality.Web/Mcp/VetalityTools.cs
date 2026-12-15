@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Vetality.Web.DTOs;
 using Vetality.Web.Services;
+using Vetality.Web.ViewModels.Appointments;
 
 namespace Vetality.Web.Mcp;
 
@@ -18,6 +19,10 @@ public class VetalityTools(
     IVaccinationService vaccinationService,
     IHttpContextAccessor httpContextAccessor)
 {
+    // K = optional time zone suffix: with "Z" or "+03:00" the parsed Kind is not Unspecified, so the value
+    // reaches the service and gets its time zone message (D90, D100) instead of a format error here.
+    private static readonly string[] StartFormats = ["yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK"];
+
     // The token's owner (McpTokenAuthenticationHandler); never a tool parameter (F20, S8).
     private string UserId => httpContextAccessor.HttpContext!.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -64,5 +69,35 @@ public class VetalityTools(
             return McpToolResults.Error(ServiceResult.Failure(ServiceErrorType.NotFound, "Hayvan bulunamadı."));
 
         return McpToolResults.Success(VaccinationScheduleDto.FromSchedule(pet, vaccinationService.BuildSchedule(pet.Vaccinations)));
+    }
+
+    // The only tool that writes (F18). Always Pending (F14); every rule, including the overlap check, is in CreateAsync.
+    [McpServerTool(Name = "randevu_olustur")]
+    [Description("Kullanıcının kendi hayvanı için Bekliyor durumunda randevu oluşturur; klinik sonra onaylar veya reddeder. "
+        + "Randevu alınamazsa nedenini açıklar. Uygun hekim ve saat önce uygun_saatler aracıyla bulunur.")]
+    public async Task<CallToolResult> CreateAppointmentAsync(
+        [Description("Hayvanın tam adı, büyük/küçük harf fark etmez. Örnek: Pamuk")] string hayvanAdi,
+        [Description("Hizmetin Id'si (hizmetleri_listele aracından).")] int hizmetId,
+        [Description("Hekimin Id'si (uygun_saatler aracındaki veterinarianId).")] int veterinerId,
+        [Description("Başlangıç, klinik saatiyle ve saat dilimi eklenmeden, yyyy-MM-ddTHH:mm biçiminde. Örnek: 2026-12-21T10:00")] string baslangic)
+    {
+        if (!DateTime.TryParseExact(baslangic, StartFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var startTime))
+            return McpToolResults.Error(ServiceResult.Failure(ServiceErrorType.Validation,
+                "Başlangıç saati geçerli değil. Beklenen biçim: yyyy-MM-ddTHH:mm (örnek: 2026-12-21T10:00)."));
+
+        var found = await petService.FindOwnedByNameAsync(UserId, hayvanAdi);   // D26
+        if (!found.Succeeded)
+            return McpToolResults.Error(found);
+
+        var created = await appointmentService.CreateAsync(
+            UserId, found.Value!.Id, hizmetId, veterinerId, startTime, ownerNote: null);
+        if (!created.Succeeded)
+            return McpToolResults.Error(created);
+
+        var appointment = await appointmentService.GetOwnedByIdAsync(UserId, created.Value);
+        if (appointment is null)   // deleted right after creation (Admin, D19), as in the API
+            return McpToolResults.Error(ServiceResult.Failure(ServiceErrorType.NotFound, "Randevu bulunamadı."));
+
+        return McpToolResults.Success(AppointmentDto.FromEntity(appointment, AppointmentViewer.Member));   // no owner fields (D84)
     }
 }
