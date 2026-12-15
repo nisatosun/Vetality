@@ -77,3 +77,7 @@ Cookie: .AspNetCore.Identity.Application={{cookie}}
 Content-Type: application/json
 
 { "status": 99 }
+
+### Revenue by service (F16, D97) — Admin only (member/veterinarian → 403); Completed only, snapshot price
+GET {{host}}/api/reports/service-summary?from=2026-12-01&to=2026-12-31
+Cookie: .AspNetCore.Identity.Application={{cookie}}

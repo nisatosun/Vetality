@@ -5,9 +5,9 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 06 – Randevu sistemi (10–14.12.2026)
-- **Sıradaki oturum:** 07 – REST API ve LINQ
-- **Sıradaki ilk iş:** Oturum 07, Adım 1 – API altyapısı (`ApiControllerBase`, JSON ayarları, Türkçe JSON mesajları — D87–D91) + `GET /api/services`. Adım 0 tamam: kararlar D86–D98, ARCHITECTURE §7 kesin. **G2: 15.12'de en az bir commit at** (10. gün).
+- **Son tamamlanan oturum:** 07 – REST API ve LINQ (14–15.12.2026)
+- **Sıradaki oturum:** 08 – MCP
+- **Sıradaki ilk iş:** Oturum 08, Adım 0 – MCP araçlarının planı; aşağıdaki "Oturum 08 için hatırlatmalar"ı oku (servis metotları 07'de hazır).
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
@@ -19,7 +19,7 @@
 | 04 | Hizmet ve veteriner işlemleri: klinik bilgisi + çalışma saatleri, hizmet CRUD, veteriner CRUD, uzmanlık, hizmet atama, müsaitlik | F1–F6, S2, S3 | 3–4 Ara | ✅ (5 Ara) |
 | 05 | Hayvan ve aşı işlemleri: sahiplik kontrollü hayvan CRUD, fotoğraf, aşı CRUD | F7–F9, S2, S3, S8 | 5–6 Ara | ✅ (8 Ara) |
 | 06 | Randevu sistemi: uygun saat, çakışma, snapshot, onay/red/iptal/tamamla, muayene notu, jQuery formu | F6, F10–F14, S2, S3, S8 | 7–9 Ara | ✅ (14 Ara) |
-| 07 | REST API ve LINQ: DTO, filtreler, rapor ucu, HTTP kodları, `.http` testleri | F15–F17, S9 | 14–15 Ara | ⏳ |
+| 07 | REST API ve LINQ: DTO, filtreler, rapor ucu, HTTP kodları, `.http` testleri | F15–F17, S9 | 14–15 Ara | ✅ (15 Ara) |
 | 08 | MCP: token yetkisi, 3+ araç, MCP Inspector testi | F18–F20 | 16 Ara | ⏳ |
 | 09 | Frontend ve tasarım: rol bazlı dashboard'lar, responsive, hata mesajları | S1, S4 | 17 Ara | ⏳ |
 | 10 | Test ve güvenlik: IDOR testleri, kenar durumlar, düzeltmeler | S3, S8, G3 | 17 Ara | ⏳ |
@@ -55,16 +55,16 @@
 | F10 | Muayene notu | 06 | ✅ (Tamamlandı randevuya hekim/Admin ekler ve düzenler, üye görür — D75) |
 | S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | ✅ (tüm varlıklar; Randevu: oluştur, listele, detay, Bekliyor'u düzenle, iptal, Admin kalıcı silme) |
 | S3 | İstemci + sunucu validation | 04–06 | ✅ (tüm MVC formlarında istemci + sunucu, Türkçe mesajlar; Oturum 06 son taraması: randevu, red, muayene notu, aşı — Admin + Vet) |
-| S8 | ID değiştirerek erişim engeli | 05–08, 10 | 🔄 (MVC ✅: hayvan, aşı, fotoğraf, randevu, muayene notu; üye ↔ üye ve hekim ↔ hekim 404, rol ↔ alan AccessDenied; adres parametreleri yalnızca adresten — D85. API 07, MCP 08) |
-| F15 | REST API ile DB iletişimi | 07 | ⏳ |
-| F16 / S9 | API'de LINQ filtreleme | 07 | ⏳ |
-| F17 | DTO + doğru HTTP kodları | 07 | ⏳ |
+| S8 | ID değiştirerek erişim engeli | 05–08, 10 | 🔄 (MVC ✅: hayvan, aşı, fotoğraf, randevu, muayene notu; üye ↔ üye ve hekim ↔ hekim 404, rol ↔ alan AccessDenied; adres parametreleri yalnızca adresten — D85. **API ✅ (07):** üye ↔ üye ve hekim ↔ hekim 404 (aşı, randevu listesi/detay, PATCH, D27 dışı hayvan), pasif hekim boş/404, girişsiz 401, yanlış rol 403. MCP 08) |
+| F15 | REST API ile DB iletişimi | 07 | ✅ (9 uç, `Controllers/Api`, aynı servisler — §7) |
+| F16 / S9 | API'de LINQ filtreleme | 07 | ✅ (PDF'teki dört örneğin hepsi: aktif hekimler (uzmanlık/hizmet filtresi), uygun hekimler, aşı geçmişi + yaklaşan, hizmete göre sayı + ciro (GroupBy + Sum SQL'de); randevu listesi status/from/to) |
+| F17 | DTO + doğru HTTP kodları | 07 | ✅ (yalnızca DTO; 200, 201 + Location, 400, 401, 403, 404, 409, 415; Türkçe ProblemDetails — D89, D91) |
 | F18 | MCP: 3+ araç, 1+ yazma | 08 | ⏳ |
 | F19 | MCP ortak servis katmanını kullanır | 08 | ⏳ |
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | 🔄 (token şeması + 401 + token → doğru kullanıcı doğrulandı (03); token üretme ekranı ve veri araçları 08) |
 | S1 | Front-end, responsive | 01–09 | 🔄 (Bootstrap layout, mobil test edildi) |
-| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md) |
-| G2 | 10 farklı günde 10 commit | Sürekli | 🔄 (9/10 gün, `git log`'a göre: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara, 8 Ara, 10 Ara, 14 Ara; **1 gün eksik**) |
+| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md; API uçları §7 ve `Vetality.Web.http`'de, README'ye örnek istek/cevap — geliştiricinin kararına göre) |
+| G2 | 10 farklı günde 10 commit | Sürekli | ✅ (10/10 gün, bu oturumun kapanış commit'iyle: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara, 8 Ara, 10 Ara, 14 Ara, 15 Ara; düzenli commit'e devam) |
 | T1 | SABİS .txt | 11 | ⏳ |
 | T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
 | T3 | Yüz yüze sunum; açıklanamayan kod puan almaz | 12 (sürekli) | ⏳ |
@@ -237,6 +237,25 @@
 - Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
 - Sıradaki ilk iş: Oturum 07 – REST API.
 
+### Oturum 07 – REST API ve LINQ (14–15.12.2026)
+- Yapılanlar:
+  - **Adım 0 (14.12):** Kontroller; .NET 10 cookie davranışı, cookie öznitelikleri (SameSite=Lax, HttpOnly) ve JSON hata mesajlarının kaynağı geçici bir probe ucuyla gözlendi (probe silindi). Kararlar D86–D98; açık karar (CSRF/401) kapandı; ARCHITECTURE §7 kesinleşti.
+  - **Blok A (14.12):** `ApiControllerBase` (tek hata eşlemesi), Türkçe JSON/binding mesajları ve string enum (Program.cs, D90, D91); `GET /api/services`, `/api/veterinarians` (LINQ filtre), `/api/availability` (`GetAvailableVeterinariansAsync`, kural kopyası yok; hizmet kontrolü `CheckServiceAsync`'e ayrıldı).
+  - **Blok B (14.12):** `GET /api/pets/{id}/vaccinations` (`BuildSchedule`); `GET /api/appointments` (filtreli aşırı yüklemeler), `GET /{id}`, `POST` (201 + Location), `PATCH /{id}/status` (`ChangeStatusByOwnerAsync`; `CancelByOwnerAsync` onu çağırıyor); saat dilimi (Kind) kontrolü `CheckBookingAsync`'te.
+  - **Blok C (15.12):** `GET /api/reports/service-summary` (GroupBy + Sum SQL'de); liste filtresindeki kullanılmayan `Enum.IsDefined` kaldırıldı; son tarama; dokümanlar.
+- Eklenen / değişen dosyalar: `Program.cs`; `Controllers/Api/` (yeni: `ApiControllerBase`, `ServicesApiController`, `VeterinariansApiController`, `AvailabilityApiController`, `PetsApiController`, `AppointmentsApiController`, `ReportsApiController`); `DTOs/` (yeni: `ServiceDto`, `VeterinarianDto`, `AvailableVeterinarianDto`, `VaccinationScheduleDto`, `AppointmentDto`, `CreateAppointmentRequest`, `ChangeStatusRequest`, `ServiceSummaryDto`); `Services/` (`IAppointmentService`, `AppointmentService`, `IVeterinarianService`, `VeterinarianService`, `IVaccinationService`, `VaccinationService`); `Vetality.Web/Vetality.Web.http` (yeni); `docs/{DECISIONS,ARCHITECTURE,PROJECT_STATUS}.md`. Yeni migration ve paket yok.
+- Alınan teknik kararlar: D86–D98 (DECISIONS.md); D89, D91, D95, D97'ye uygulama notları.
+- Test sonuçları (gerçek uygulama + PostgreSQL, curl; her blokta geçici veri silindi, satır sayıları 12/4/4/6/7 ve md5 `886d0284…56e5` önce/sonra aynı):
+  - `dotnet build` her blokta 0 uyarı / 0 hata; `Controllers/Api` altında `Models.Entities` yok.
+  - **Kodlar:** 200, 201 + Location (GET'e gidiyor, 200), 400 (DataAnnotations, servis Validation, bozuk/boş JSON, yanlış tür, geçersiz enum/tarih, `from > to`), 401 (yönlendirme yok), 403 (Üye/Vet → rapor; Admin/Vet → POST), 404, 409 (çakışma, izin verilmeyen geçiş), 415 (form, `text/plain`).
+  - **D90:** ofsetsiz saat DB'ye aynen yazıldı; `Z` ve `+03:00` → 400. **D91:** Türkçe başlık/mesaj, C# tür adı yok, fazladan "body" satırı yok. **Hatırlatma b:** 99 → 400 "Geçersiz durum." (Admin, Vet, Üye).
+  - **LINQ:** hekim filtresi tek SQL'de `EXISTS`; rapor SQL `GROUP BY` + `sum("Price")`; rapor sayıları elle yazılan SQL ile aynı; hizmet ücreti değişince ciro değişmiyor (snapshot, D10).
+  - **S8 (API):** Ayşe ↔ Mehmet, hekim ↔ hekim, D27 dışı hayvan, pasif hekim (geçici pasif, geri alındı), olmayan Id → 404. D84: Üye DTO'sunda sahip alanı yok, Vet'te yalnızca ad, Admin'de ad + e-posta.
+  - **MVC regresyonu:** D72 JSON aksiyonlarının çıktısı Program.cs değişikliğinden önce/sonra aynı (15.12'de yalnızca o günün geçmiş saatleri düştü, §5.3); üye randevu formu headless Chrome'da çalışıyor; olmayan/pasif hizmetle oluştur/düzenle aynı mesaj; Admin formunda hatalı sayı Türkçe; üye iptali (Bekliyor, ileri tarihli Onaylandı) çalışıyor, geçmiş Onaylandı reddediliyor; MVC oluştur/düzenle Kind kontrolünden etkilenmiyor.
+  - **Son tarama:** `.http`'deki 13 istek × 5 kullanıcı (girişsiz, Ayşe, Mehmet, Zeynep, Admin) beklenen kodları verdi.
+- Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
+- Sıradaki ilk iş: Oturum 08 – MCP.
+
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
 - Yapılanlar:
@@ -247,8 +266,7 @@
 -->
 
 ## Bilinen sorunlar / açık sorular
-- ~~API CSRF koruması ve 401 davranışı → Oturum 07.~~ Kapandı (14.12.2026): D87 (.NET 10 `[ApiController]` uçlarında 401/403, probe ile doğrulandı), D88 (SameSite=Lax + `[Consumes("application/json")]`).
-- `AppointmentService.CreateAsync`'e `Kind=Utc` bir `DateTime` gelirse Npgsql kaydı reddeder (D42). MVC formu her zaman `Kind=Unspecified` üretiyor; **07/08: API ve MCP de başlangıç saatini Kind=Unspecified (klinik yerel saati) üretmeli.**
+- `Kind=Utc`/`Local` başlangıç saati artık `AppointmentService`'te 400 (Validation) alıyor (D90, 07); MCP `randevu_olustur` (08) aynı kontrolden geçer.
 - Muayene notunda aynı anda ekleme veya düzenlemede son kaydeden kazanır (Yarış 1b'de görüldü); önceki değişiklik uyarısız kaybolur. Kesin kontrol için tabloya sürüm kolonu (concurrency token) ve migration gerekir; PDF istemediği için kapsam dışı (Oturum 06, Adım 5).
 - `StringLength` metni kırpmadan önce sayıyor (sahip notu, red nedeni, muayene notu): başında/sonunda boşluk olan ve sınırı aşan metin, kırpılınca sığacak olsa bile reddedilir. Tarayıcıda `maxlength` zaten engelliyor; zararsız.
 - Yalnızca boşluktan oluşan red nedeni / tanı tarayıcı doğrulamasını geçer, sunucu "… zorunludur." ile reddeder (Oturum 06, Adım 8).
@@ -259,13 +277,13 @@
 - `kimim` deneme aracı ve `WithTools<WhoAmITool>()` → **Oturum 08'de silinecek** (F18 listesinde yok).
 - MCP token üretme ekranı (profil, bir kez gösterim) ve iptal → Oturum 08 (`IMcpTokenService`'e eklenecek).
 - README'ye demo hesapları (admin + 2 üye + 3 hekim) ve MCP Inspector ayarları → Oturum 11 (R2).
-- Çevrilmemiş model binding mesajları mevcut formlarda görünmüyor; JSON gövdesiyle ilgili olanlar → Oturum 07, **D91** ile karar verildi (uygulama ve test: Adım 1).
 - Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa 405 döner (zararsız).
 - `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
-- **Oturum 07 için hatırlatmalar:**
-  - (a) `/api/availability` ve MCP `uygun_saatler` hizmet + tarih için **tüm hekimleri** ister: `GetAvailableSlotsAsync`'i her hekim için çağıran bir servis metodu yazılır; kural tekrar edilmez (F19).
-  - (b) Test borcu: `ChangeStatusByAdminAsync`'e tanımsız durum (ör. 99) → `Validation` "Geçersiz durum." (D51); MVC'de durum değeri alan uç olmadığı için 06'da denenemedi, `PATCH .../status` ile 400 beklenir.
-  - (c) API'de başlangıç saati `Kind=Unspecified` (klinik yerel saati) üretilmeli (D42; yukarıdaki madde).
+- **Oturum 08 için hatırlatmalar (servis metotları 07'de hazır, kural yazılmaz — F19):**
+  - `uygun_saatler(hizmetId, tarih)` → `AppointmentService.GetAvailableVeterinariansAsync` (olmayan/pasif hizmet Validation; yalnızca boş saati olan hekimler; D93).
+  - `asi_takvimi(hayvanAdi)` → D26 isimle bulma (`PetService`, 08'de yazılacak; yalnızca kullanıcının hayvanları) + sahiplik metodu `GetOwnedByIdAsync` + `VaccinationService.BuildSchedule` (D94).
+  - `randevu_olustur(...)` → `AppointmentService.CreateAsync` (Kind kontrolü dahil: saat ofsetsiz klinik saati olmalı, D90; hata nedeni Türkçe mesajda).
+  - DTO'lar `DTOs/` altında, MCP de aynılarını kullanabilir (`VaccinationScheduleDto`, `AvailableVeterinarianDto`, `AppointmentDto`).
 - Kestrel'in 30 MB istek sınırını aşan dosyada Türkçe mesaj yerine hata sayfası görünür (2–30 MB arası servis mesajı verir).
 - Development'ta olmayan adrese POST 405 döner (`MapStaticAssets` yedek uç noktası); zararsız.
 - Doğum tarihi için alt sınır yok; "aşı tarihi ≥ doğum tarihi" kontrolü yok (PDF istemiyor, D67).
@@ -313,3 +331,6 @@
 | 35 | 14.12.2026 | `d419f03` S8/S3 son tarama: adres parametreleri yalnızca adresten; eş zamanlı oluşturmada kaybeden isteğe doğru D71 mesajı (D71, D85, S3, S8) | 06 |
 | 36 | 14.12.2026 | `4c1cd26` Oturum 06 kapanışı: gereksinim durumları, oturum günlüğü, D71 notları, ARCHITECTURE §3/§4/§5 güncellendi | 06 |
 | 37 | 14.12.2026 | `ac9e876` Oturum 07 kararları: API uçları, 401/403, CSRF, hata gövdesi, JSON biçimi ve mesajları, availability, aşı takvimi, filtreler, rapor (D86-D98); ARCHITECTURE §7 kesin, commit günlüğüne #36 | 07 |
+| 38 | 14.12.2026 | `53eb744` REST API altyapısı ve ilk uçlar: ApiControllerBase ile tek hata eşlemesi, Türkçe JSON/binding mesajları, string enum; hizmetler, LINQ filtreli aktif hekimler, uygun hekim ve saatler (F15, F16, F17, S9, D86-D91, D93); commit günlüğüne #37 | 07 |
+| 39 | 14.12.2026 | `a71b631` REST API randevu ve aşı uçları: aşı geçmişi ve yaklaşan dozlar, rol bazlı filtreli randevu listesi ve detay, oluşturma (201 + Location), durum değiştirme; saat dilimi kontrolü, üye durum metodu (F15, F16, F17, S8, D90, D92, D94, D95, D96) | 07 |
+| 40 | 15.12.2026 | Ciro raporu ve Oturum 07 kapanışı (bu commit; hash bir sonraki oturumda yazılacak) | 07 |

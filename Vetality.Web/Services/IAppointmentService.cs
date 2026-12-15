@@ -66,6 +66,10 @@ public interface IAppointmentService
     // Undefined status → Validation; not allowed now → Conflict; reason required for Rejected.
     Task<ServiceResult> ChangeStatusByAdminAsync(int id, AppointmentStatus newStatus, string? rejectionReason);
 
+    // Revenue report by service (§5.6, D25, D97): Completed only, snapshot Price (D10); from/to optional days of
+    // StartTime, "to" included; from > to → Validation. Behind the Admin role only (no ownership filter).
+    Task<ServiceResult<ServiceSummaryReport>> GetServiceSummaryForAdminAsync(DateOnly? from, DateOnly? to);
+
     // Permanent delete, any status (D19); the examination note is deleted with it.
     Task<ServiceResult> DeleteByAdminAsync(int id);
 
@@ -93,6 +97,10 @@ public interface IAppointmentService
 
 // Optional list filters (D95). Dates are days of StartTime; To is included.
 public record AppointmentFilter(AppointmentStatus? Status, DateOnly? From, DateOnly? To);
+
+// One row of the revenue report and the whole report (D97).
+public record ServiceSummaryRow(int ServiceId, string ServiceName, int AppointmentCount, decimal Revenue);
+public record ServiceSummaryReport(List<ServiceSummaryRow> Rows, int TotalCount, decimal TotalRevenue);
 
 // A veterinarian and their free start times on one day (D93).
 public record VeterinarianSlots(Veterinarian Veterinarian, List<DateTime> Slots);

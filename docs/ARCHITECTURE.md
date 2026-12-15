@@ -31,10 +31,10 @@ Vetality/
    ├─ Data/                 AppDbContext, Configurations/ (Fluent API), Seed/, Migrations/ (D18)
    ├─ Services/             IXxxService + XxxService (iş kuralları), ServiceResult
    │                        (istisna: Service entity'si için IServiceCatalogService / ServiceCatalogService — D41)
-   ├─ DTOs/                 API ve MCP çıktıları
+   ├─ DTOs/                 API (ve MCP) giriş/çıkış modelleri, FromEntity ile (D89)
    ├─ ViewModels/           MVC form ve ekran modelleri
    ├─ Controllers/          üye tarafı MVC controller'ları + AccountController (D30)
-   ├─ Controllers/Api/      REST API controller'ları
+   ├─ Controllers/Api/      REST API: ApiControllerBase + *ApiController'lar (D89)
    ├─ Areas/Admin/          Admin paneli
    ├─ Areas/Vet/            Veteriner paneli
    ├─ Mcp/                  MCP araçları + token doğrulama
@@ -185,26 +185,30 @@ Yalnızca ekle/sil. Gün geçerli olmalı, başlangıç < bitiş; aynı hekimin 
 - Roller ve admin her ortamda seed edilir; uzmanlıklar da her ortamda, tablo boşsa seed edilir (D22, D55).
 - **Demo verisi yalnızca Development** ortamında (D28) ve oturumlarla büyür: 03 kullanıcılar · 04 hizmet/uzmanlık/hekim/müsaitlik · 05 hayvan/aşı · 06 randevular. Hizmetler ve hekimler yalnızca hiç hizmet / hiç hekim yoksa eklenir (D62).
 
-## 7. REST API (Oturum 07'de kesinleşti — D86–D98)
-| Metot | Uç | Yetki | Kodlar |
-|---|---|---|---|
-| GET | `/api/services` | Herkes (yalnızca aktif hizmetler) | 200 |
-| GET | `/api/veterinarians?specialtyId=&serviceId=` | Giriş yapmış (yalnızca aktif hekimler; LINQ filtre, D86) | 200, 400 |
-| GET | `/api/availability?serviceId=&date=` | Giriş yapmış (yalnızca boş saati olan hekimler; geçmiş tarih → boş, D93) | 200, 400 |
-| GET | `/api/pets/{id}/vaccinations` | Sahibi / Vet (D27) / Admin (D66) — geçmiş + yaklaşan (D94) | 200, 404 |
-| GET | `/api/appointments?status=&from=&to=` | Rol bazlı: Üye kendi, Vet kendi (pasif → boş), Admin tümü (D95) | 200, 400 |
-| GET | `/api/appointments/{id}` | Rol bazlı (D92) | 200, 404 |
-| POST | `/api/appointments` | Üye (D15) | 201 + Location, 400, 404, 409 |
-| PATCH | `/api/appointments/{id}/status` | Admin / Vet kendi / Üye kendi (geçiş tablosu, D23, D96) | 200, 400, 404, 409 |
-| GET | `/api/reports/service-summary?from=&to=` | Admin (yalnızca Completed, D25, D97) | 200, 400 |
+## 7. REST API (Oturum 07 — koddaki hâli, D86–D98)
+- `DTOs/`: API'nin döndürdüğü ve aldığı modeller; entity asla dönmez (F17). Dönüşüm DTO'daki `FromEntity` / `FromResult` ile (D89); istek DTO'larında DataAnnotations + Türkçe mesaj (S3).
+- `Controllers/Api/ApiControllerBase`: `[ApiController]`; `ServiceResult` → HTTP eşlemesinin **tek yeri** (`ProblemFor`), oturumdaki kullanıcı Id'si ve rol → servis metodu seçimi (`Viewer`). Controller'lar `*ApiController` adını ve açık route'u taşır (D89 notu).
+
+| Metot | Uç | Yetki | Girdi | Dönen | Kodlar |
+|---|---|---|---|---|---|
+| GET | `/api/services` | Herkes | – | `ServiceDto[]` (yalnızca aktif) | 200 |
+| GET | `/api/veterinarians?specialtyId=&serviceId=` | Giriş yapmış | query, ikisi isteğe bağlı | `VeterinarianDto[]` (yalnızca aktif; e-posta/telefon yok) | 200, 400, 401 |
+| GET | `/api/availability?serviceId=&date=` | Giriş yapmış | query, ikisi zorunlu (`yyyy-MM-dd`) | `AvailableVeterinarianDto[]` (yalnızca boş saati olanlar) | 200, 400, 401 |
+| GET | `/api/pets/{id}/vaccinations` | Sahibi / Vet (D27) / Admin (D66) | route | `VaccinationScheduleDto` (history + upcoming, D94) | 200, 401, 404 |
+| GET | `/api/appointments?status=&from=&to=` | Üye kendi / Vet kendi (pasif → boş) / Admin tümü | query, isteğe bağlı | `AppointmentDto[]` | 200, 400, 401 |
+| GET | `/api/appointments/{id}` | Rol bazlı (D92) | route | `AppointmentDto` | 200, 401, 404 |
+| POST | `/api/appointments` | Üye (D15) | JSON gövde `CreateAppointmentRequest` | 201 + Location + `AppointmentDto` | 201, 400, 401, 403, 404, 409, 415 |
+| PATCH | `/api/appointments/{id}/status` | Admin / Vet kendi / Üye kendi (geçiş tablosu, D23, D96) | route + JSON gövde `ChangeStatusRequest` | `AppointmentDto` | 200, 400, 401, 404, 409, 415 |
+| GET | `/api/reports/service-summary?from=&to=` | Admin (yalnızca Completed, snapshot ücret; D25, D97) | query, isteğe bağlı | `ServiceSummaryDto` (satırlar + totalCount + totalRevenue) | 200, 400, 401, 403 |
+
+`AppointmentDto`'da sahip bilgisi role göre (D84): Üye → yok, Vet → `ownerName`, Admin → `ownerName` + `ownerEmail`.
 
 Bütün uçlarda ortak kurallar:
-- Girişsiz istek → **401**, yanlış rol → **403**; yönlendirme yok (D87). Başkasının kaydı ve olmayan Id → **404** (D14).
-- `ServiceResult` → HTTP eşlemesi tek yerde (`ApiControllerBase`): Validation → 400, NotFound → 404, Conflict → 409 (D51, D89). Hata gövdesi ProblemDetails / ValidationProblemDetails, Türkçe (D91).
-- Entity dönmez; yalnızca `DTOs/` altındaki DTO'lar, `FromEntity` ile (F17, D89).
+- Girişsiz istek → **401**, yanlış rol → **403**; yönlendirme yok (D87, .NET 10 davranışı). Başkasının kaydı ve olmayan Id → **404** (D14).
+- Hata eşlemesi: Validation → 400, NotFound → 404, Conflict → 409 (D51, D89). Gövde ProblemDetails / ValidationProblemDetails, Türkçe (D91).
 - Adres parametreleri `[FromRoute]`/`[FromQuery]`, gövde `[FromBody]` (D85).
 - CSRF: SameSite=Lax cookie + yazma uçlarında `[Consumes("application/json")]` → form / `text/plain` 415 (D88).
-- JSON: enum string (sayı da kabul edilir); saat ofsetsiz klinik saati, `Z`/ofset → 400 (D90); sorgu tarihleri `yyyy-MM-dd`.
+- JSON: enum string (sayı da kabul edilir); saat ofsetsiz klinik saati, `Z`/ofset → 400 (D90).
 - Test: `Vetality.Web/Vetality.Web.http` (elle) + curl (D98).
 
 ## 8. MCP (taslak — Oturum 08'de kesinleşir)

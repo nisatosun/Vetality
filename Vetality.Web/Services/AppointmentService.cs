@@ -519,6 +519,43 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
 
     // ---------- helpers ----------
 
+    // ---------- revenue report (§5.6, D25, D10, D97) ----------
+
+    // Completed appointments only; revenue = the snapshot Price, not today's service price.
+    // GroupBy + Count + Sum are translated to one SQL GROUP BY (D1: PostgreSQL can sum numeric).
+    // The totals are the sums of the rows (same numbers, no second query).
+    public async Task<ServiceResult<ServiceSummaryReport>> GetServiceSummaryForAdminAsync(DateOnly? from, DateOnly? to)
+    {
+        var error = CheckDateRange(from, to);
+        if (error is not null)
+            return ServiceResult<ServiceSummaryReport>.Failure(ServiceErrorType.Validation, error);
+
+        var query = db.Appointments.AsNoTracking().Where(a => a.Status == AppointmentStatus.Completed);
+        if (from is { } f)
+        {
+            var fromStart = f.ToDateTime(TimeOnly.MinValue);
+            query = query.Where(a => a.StartTime >= fromStart);
+        }
+        if (to is { } t)
+        {
+            var afterTo = t.AddDays(1).ToDateTime(TimeOnly.MinValue);   // "to" included (whole day)
+            query = query.Where(a => a.StartTime < afterTo);
+        }
+
+        // Anonymous type first: EF can ORDER BY its members in SQL (not those of a record built by its constructor);
+        // the rows become records in memory.
+        var rows = (await query
+                .GroupBy(a => new { a.ServiceId, a.Service.Name })
+                .Select(g => new { g.Key.ServiceId, g.Key.Name, Count = g.Count(), Revenue = g.Sum(a => a.Price) })
+                .OrderByDescending(r => r.Revenue).ThenBy(r => r.Name)
+                .ToListAsync())
+            .Select(r => new ServiceSummaryRow(r.ServiceId, r.Name, r.Count, r.Revenue))
+            .ToList();
+
+        return ServiceResult<ServiceSummaryReport>.Success(
+            new ServiceSummaryReport(rows, rows.Sum(r => r.AppointmentCount), rows.Sum(r => r.Revenue)));
+    }
+
     // D95: LINQ filters on one of the role queries above; EF turns them into the SQL WHERE.
     // A day filter compares StartTime with midnights, so "to" includes the whole day.
     private static async Task<ServiceResult<List<Appointment>>> FilteredListAsync(IQueryable<Appointment> query, AppointmentFilter filter)
@@ -527,12 +564,9 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         if (error is not null)
             return ServiceResult<List<Appointment>>.Failure(ServiceErrorType.Validation, error);
 
+        // An undefined status (99, "abc") never gets here: query-string binding already answers 400.
         if (filter.Status is { } status)
-        {
-            if (!Enum.IsDefined(status))
-                return ServiceResult<List<Appointment>>.Failure(ServiceErrorType.Validation, "Geçersiz durum.");
             query = query.Where(a => a.Status == status);
-        }
         if (filter.From is { } from)
         {
             var fromStart = from.ToDateTime(TimeOnly.MinValue);
