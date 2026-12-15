@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Vetality.Web.Data;
@@ -11,6 +12,8 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
     // D27: a Rejected or Cancelled appointment does not open the pet's record.
     private static readonly AppointmentStatus[] VisibleStatuses =
         [AppointmentStatus.Pending, AppointmentStatus.Approved, AppointmentStatus.Completed];
+
+    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
 
     private const long MaxPhotoBytes = 2 * 1024 * 1024;   // 2 MB (D64)
 
@@ -28,6 +31,32 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
     public Task<Pet?> GetOwnedByIdAsync(string ownerId, int id) =>
         WithVaccinations(db.Pets.AsNoTracking())
             .SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId);
+
+    // Compared in memory: a member has few pets, and SQL's result for İ/i and I/ı depends on the database
+    // collation. With tr-TR "FINDIK" = "fındık", but "findik" is a different name (D102).
+    public async Task<ServiceResult<Pet>> FindOwnedByNameAsync(string ownerId, string name)
+    {
+        var pets = await GetOwnedAsync(ownerId);   // the ownership filter: no other member's pet gets past here (S8)
+        if (pets.Count == 0)
+            return ServiceResult<Pet>.Failure(ServiceErrorType.NotFound, "Kayıtlı hayvanınız yok.");
+
+        var wanted = name?.Trim();
+        var matches = pets.Where(p => string.Compare(p.Name, wanted, Turkish, CompareOptions.IgnoreCase) == 0).ToList();
+        return matches.Count switch
+        {
+            1 => ServiceResult<Pet>.Success(matches[0]),
+            0 => ServiceResult<Pet>.Failure(ServiceErrorType.NotFound,
+                $"Bu adla kayıtlı bir hayvanınız bulunamadı. Hayvanlarınız: {Describe(pets)}."),
+            _ => ServiceResult<Pet>.Failure(ServiceErrorType.Validation,
+                $"Bu adla birden fazla hayvanınız var, hangisi olduğu belirlenemedi: {Describe(matches)}.")
+        };
+    }
+
+    // "Pamuk (Kedi, Van Kedisi), Karabaş (Köpek)"
+    private static string Describe(IEnumerable<Pet> pets) =>
+        string.Join(", ", pets.Select(p => string.IsNullOrEmpty(p.Breed)
+            ? $"{p.Name} ({p.Species.GetDisplayName()})"
+            : $"{p.Name} ({p.Species.GetDisplayName()}, {p.Breed})"));
 
     public async Task<ServiceResult<int>> CreateAsync(string ownerId, Pet pet)
     {

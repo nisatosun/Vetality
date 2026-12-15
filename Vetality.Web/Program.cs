@@ -81,7 +81,8 @@ builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 // MCP server (F18) over HTTP. IHttpContextAccessor: lets MCP tools read the signed-in user.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMcpServer()
-    .WithHttpTransport();
+    .WithHttpTransport()
+    .WithTools<VetalityTools>();
 
 // MVC. Model binding runs BEFORE our validation attributes: if the posted text cannot be converted
 // (e.g. "abc" → decimal), the message comes from here, so the defaults are replaced with Turkish ones (S3).

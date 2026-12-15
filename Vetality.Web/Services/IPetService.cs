@@ -13,6 +13,10 @@ public interface IPetService
     // null → not found or not this member's pet. Step 5 adds the vaccinations here (D65).
     Task<Pet?> GetOwnedByIdAsync(string ownerId, int id);
 
+    // The one place that finds a pet by name (D26, D102), for the MCP tools. Only this member's pets; whole name,
+    // case-insensitive in Turkish. Several matches → Validation (asks which one); none → NotFound + the member's own pets.
+    Task<ServiceResult<Pet>> FindOwnedByNameAsync(string ownerId, string name);
+
     // Returns the new pet's id.
     Task<ServiceResult<int>> CreateAsync(string ownerId, Pet pet);
 
