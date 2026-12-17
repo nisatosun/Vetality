@@ -45,7 +45,7 @@
 else
 {
     <div class="table-responsive">
-        <table class="table align-middle mb-0">
+        <table class="table align-middle mb-0 token-table">
             <thead>
                 <tr><th>Ad</th><th>Oluşturma</th><th>Durum</th><th></th></tr>
             </thead>
@@ -53,7 +53,7 @@ else
                 @foreach (var token in Model.Tokens)
                 {
                     <tr>
-                        <td class="text-break" style="min-width: 8rem">@token.Name</td>
+                        <td class="text-break">@token.Name</td>
                         <td>@token.CreatedAt.ToString("g")</td>
                         <td>@(token.RevokedAt is { } revokedAt ? $"İptal edildi ({revokedAt:g})" : "Etkin")</td>
                         <td class="text-end">

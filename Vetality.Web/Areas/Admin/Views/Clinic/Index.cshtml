@@ -4,9 +4,10 @@
     ViewData["Title"] = "Klinik Bilgileri";
 }
 
+<div class="form-card">
 <h1 class="h3 mb-3">Klinik Bilgileri</h1>
 
-<form asp-action="Index" method="post">
+<form asp-action="Index" method="post" class="card card-body">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
     <div class="row">
@@ -72,8 +73,11 @@
         </table>
     </div>
 
-    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+    </div>
 </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

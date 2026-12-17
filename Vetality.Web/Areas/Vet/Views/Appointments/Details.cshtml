@@ -10,7 +10,7 @@
 <partial name="_AppointmentDetails" model="Model" />
 
 @* Only the transitions §5.2 allows this veterinarian now (CanVeterinarianChangeTo). POST + antiforgery. No delete (D19). *@
-<div class="d-flex flex-wrap gap-2 mt-3">
+<div class="d-flex flex-wrap gap-2 mt-4">
     @if (Model.CanApprove)
     {
         <form asp-action="Approve" asp-route-id="@Model.Id" method="post">

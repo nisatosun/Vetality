@@ -9,7 +9,7 @@
 <partial name="_AppointmentDetails" model="Model" view-data="ViewData" />
 
 @* Only the transitions §5.2 allows Admin now (AppointmentService.CanAdminChangeTo). POST + antiforgery. *@
-<div class="d-flex flex-wrap gap-2 mt-3">
+<div class="d-flex flex-wrap gap-2 mt-4">
     @if (Model.CanApprove)
     {
         <form asp-action="Approve" asp-route-id="@Model.Id" method="post">

@@ -290,6 +290,38 @@ header {
   --bs-table-bg: transparent;
 }
 
+/* Tablets and phones: tighter cells, so that the buttons at the end of the row fit on a tablet. */
+@media (max-width: 991.98px) {
+  .card .table {
+    font-size: 0.9rem;
+  }
+
+  .card .table th, .card .table td {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+}
+
+/* Token list on phones: tighter, so that "İptal et" is visible without scrolling sideways. */
+@media (max-width: 575.98px) {
+  .card .token-table {
+    font-size: 0.8rem;
+  }
+
+  .card .token-table th, .card .token-table td {
+    padding: 0.5rem 0.2rem;
+  }
+
+  .token-table td:first-child {
+    min-width: 4.5rem;
+  }
+
+  .token-table .btn {
+    --bs-btn-padding-x: 0.5rem;
+    --bs-btn-font-size: 0.75rem;
+  }
+}
+
 /* ---------- filter tabs ---------- */
 .nav-pills {
   --bs-nav-pills-border-radius: 50rem;

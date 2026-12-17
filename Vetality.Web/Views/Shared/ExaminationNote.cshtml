@@ -5,10 +5,11 @@
 @* Shared by the Veterinarian and Admin panels (area views also look in Views/Shared).
    asp-action posts to the current area's controller; antiforgery token added by the form tag helper. *@
 
+<div class="form-card">
 <h1 class="h3 mb-1">@ViewData["Title"]</h1>
 <p class="text-muted">@Model.PetName · @Model.ServiceName · @Model.StartTime.ToString("dd.MM.yyyy HH:mm")</p>
 
-<form asp-action="ExaminationNote" asp-route-id="@Model.AppointmentId" method="post">
+<form asp-action="ExaminationNote" asp-route-id="@Model.AppointmentId" method="post" class="card card-body">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
     <div class="mb-3">
@@ -27,9 +28,12 @@
         <span asp-validation-for="Notes" class="text-danger small"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary">Kaydet</button>
-    <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-link">Vazgeç</a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-link">Vazgeç</a>
+    </div>
 </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

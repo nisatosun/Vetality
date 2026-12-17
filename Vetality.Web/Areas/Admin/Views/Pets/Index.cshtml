@@ -3,7 +3,7 @@
     ViewData["Title"] = "Hayvanlar";
 }
 
-<h1 class="h3 mb-3">Hayvanlar</h1>
+<h1 class="h3 mb-4">Hayvanlar</h1>
 
 @if (Model.Count == 0)
 {
@@ -11,8 +11,9 @@
 }
 else
 {
+    <div class="card card-body">
     <div class="table-responsive">
-        <table class="table align-middle">
+        <table class="table align-middle mb-0">
             <thead>
                 <tr><th>Sahip</th><th>Ad</th><th>Tür</th><th>Irk</th><th>Doğum tarihi</th><th>Kilo</th><th></th></tr>
             </thead>
@@ -34,5 +35,6 @@ else
                 }
             </tbody>
         </table>
+    </div>
     </div>
 }

@@ -6,11 +6,12 @@
 
 <h1 class="h3 mb-3">@ViewData["Title"]</h1>
 
-<dl class="row">
+<div class="card card-body">
+<dl class="row mb-0">
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Title)</dt>
     <dd class="col-sm-9">@Model.Title</dd>
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Email)</dt>
-    <dd class="col-sm-9">@Model.Email</dd>
+    <dd class="col-sm-9 text-break">@Model.Email</dd>
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.PhoneNumber)</dt>
     <dd class="col-sm-9">@(Model.PhoneNumber ?? "–")</dd>
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Bio)</dt>
@@ -20,10 +21,18 @@
     <dt class="col-sm-3">Verebildiği hizmetler</dt>
     <dd class="col-sm-9">@(Model.ServiceNames.Count > 0 ? string.Join(", ", Model.ServiceNames) : "–")</dd>
     <dt class="col-sm-3">Durum</dt>
-    <dd class="col-sm-9">@(Model.IsActive ? "Aktif" : "Pasif")</dd>
+    <dd class="col-sm-9"><span class="badge @(Model.IsActive ? "status-approved" : "status-cancelled")">@(Model.IsActive ? "Aktif" : "Pasif")</span></dd>
 </dl>
+</div>
 
+<section class="card card-body mt-4">
 <h2 class="h5">Müsaitlik</h2>
+@if (Model.Availabilities.Count == 0)
+{
+    <p class="text-muted">Müsaitlik aralığı eklenmemiş.</p>
+}
+else
+{
 <div class="table-responsive">
     <table class="table align-middle">
         <thead>
@@ -46,14 +55,18 @@
         </tbody>
     </table>
 </div>
+}
 
-<form asp-action="AddAvailability" asp-route-id="@Model.Id" method="post" class="mb-4">
+<form asp-action="AddAvailability" asp-route-id="@Model.Id" method="post">
     <partial name="_AvailabilityFields" model="new AvailabilityViewModel()" />
     <button type="submit" class="btn btn-primary">Aralık Ekle</button>
 </form>
+</section>
 
-<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Düzenle</a>
-<a asp-action="Index" class="btn btn-link">Listeye dön</a>
+<div class="d-flex flex-wrap gap-2 mt-4">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Düzenle</a>
+    <a asp-action="Index" class="btn btn-link">Listeye dön</a>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

@@ -6,10 +6,11 @@
     var today = Vetality.Web.Services.ClinicClock.Today.ToString("yyyy-MM-dd");
 }
 
+<div class="form-card">
 <h1 class="h3 mb-3">@ViewData["Title"]</h1>
 
 @* Posts to the current URL, so petId (query string) and id (route) come from the address, not from the form. *@
-<form method="post">
+<form method="post" class="card card-body">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
     <div class="mb-3">
@@ -55,9 +56,12 @@
         <span asp-validation-for="Notes" class="text-danger small"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary">Kaydet</button>
-    <a asp-controller="Pets" asp-action="Details" asp-route-id="@ViewBag.PetId" class="btn btn-link">Vazgeç</a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a asp-controller="Pets" asp-action="Details" asp-route-id="@ViewBag.PetId" class="btn btn-link">Vazgeç</a>
+    </div>
 </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

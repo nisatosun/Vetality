@@ -3,34 +3,45 @@
     ViewData["Title"] = Model.Name;
 }
 
-<h1 class="h3 mb-3">@Model.Name</h1>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card overflow-hidden">
+            @* Read-only (D66): no upload/remove forms. src = Admin Photo action; v = file name (browser cache, D64). *@
+            @if (Model.PhotoPath is not null)
+            {
+                <img src="@Url.Action("Photo", new { id = Model.Id, v = Model.PhotoPath })" alt="@Model.Name fotoğrafı" class="pet-photo" />
+            }
+            else
+            {
+                <div class="pet-photo pet-initial" aria-hidden="true">@Model.Name[..1]</div>
+            }
+            <div class="card-body">
+                <h1 class="h3 text-break">@Model.Name</h1>
+                <dl class="row mb-0">
+                    <dt class="col-12">Sahip</dt>
+                    <dd class="col-12 text-break">@Model.OwnerName (@Model.OwnerEmail)</dd>
 
-@* Read-only (D66): no upload/remove forms. src = Admin Photo action; v = file name (browser cache, D64). *@
-@if (Model.PhotoPath is not null)
-{
-    <img src="@Url.Action("Photo", new { id = Model.Id, v = Model.PhotoPath })" alt="@Model.Name fotoğrafı"
-         class="img-thumbnail mb-3 d-block" style="max-width: 320px;" />
-}
+                    <dt class="col-6">Tür</dt>
+                    <dd class="col-6 text-end">@Model.Species?.GetDisplayName()</dd>
 
-<dl class="row">
-    <dt class="col-sm-3">Sahip</dt>
-    <dd class="col-sm-9">@Model.OwnerName (@Model.OwnerEmail)</dd>
+                    <dt class="col-6">Irk</dt>
+                    <dd class="col-6 text-end text-break">@(string.IsNullOrEmpty(Model.Breed) ? "—" : Model.Breed)</dd>
 
-    <dt class="col-sm-3">Tür</dt>
-    <dd class="col-sm-9">@Model.Species?.GetDisplayName()</dd>
+                    <dt class="col-6">Doğum tarihi</dt>
+                    <dd class="col-6 text-end">@Model.BirthDate?.ToString("d")</dd>
 
-    <dt class="col-sm-3">Irk</dt>
-    <dd class="col-sm-9">@(string.IsNullOrEmpty(Model.Breed) ? "—" : Model.Breed)</dd>
+                    <dt class="col-6">Kilo</dt>
+                    <dd class="col-6 text-end">@Model.WeightKg?.ToString("0.##") kg</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
 
-    <dt class="col-sm-3">Doğum tarihi</dt>
-    <dd class="col-sm-9">@Model.BirthDate?.ToString("d")</dd>
+    <div class="col-lg-8">
+        @* Admin enters vaccinations here (D65): the partial draws the add/edit/delete buttons. *@
+        @{ ViewData["Editable"] = true; }
+        <partial name="_Vaccinations" />
+    </div>
+</div>
 
-    <dt class="col-sm-3">Kilo</dt>
-    <dd class="col-sm-9">@Model.WeightKg?.ToString("0.##") kg</dd>
-</dl>
-
-@* Admin enters vaccinations here (D65): the partial draws the add/edit/delete buttons. *@
-@{ ViewData["Editable"] = true; }
-<partial name="_Vaccinations" />
-
-<a asp-action="Index" class="btn btn-link px-0">← Hayvanlar</a>
+<a asp-action="Index" class="btn btn-link px-0 mt-3">← Hayvanlar</a>

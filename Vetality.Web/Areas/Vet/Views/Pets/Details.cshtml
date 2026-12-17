@@ -4,82 +4,96 @@
     ViewData["Title"] = pet.Name;
 }
 
-<h1 class="h3 mb-3">@pet.Name</h1>
-
 @* D77: photo, details, vaccinations and the appointments with this veterinarian. No owner details (D84). *@
-@if (pet.PhotoPath is not null)
-{
-    <img src="@Url.Action("Photo", new { id = pet.Id, v = pet.PhotoPath })" alt="@pet.Name fotoğrafı"
-         class="img-thumbnail mb-3 d-block" style="max-width: 320px;" />
-}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card overflow-hidden">
+            @* src = the Vet area's own Photo action (D64, D77); no photo → first letter of the name. *@
+            @if (pet.PhotoPath is not null)
+            {
+                <img src="@Url.Action("Photo", new { id = pet.Id, v = pet.PhotoPath })" alt="@pet.Name fotoğrafı" class="pet-photo" />
+            }
+            else
+            {
+                <div class="pet-photo pet-initial" aria-hidden="true">@pet.Name[..1]</div>
+            }
+            <div class="card-body">
+                <h1 class="h3 text-break">@pet.Name</h1>
+                <dl class="row mb-0">
+                    <dt class="col-6">Tür</dt>
+                    <dd class="col-6 text-end">@pet.Species?.GetDisplayName()</dd>
 
-<dl class="row">
-    <dt class="col-sm-3">Tür</dt>
-    <dd class="col-sm-9">@pet.Species?.GetDisplayName()</dd>
+                    <dt class="col-6">Irk</dt>
+                    <dd class="col-6 text-end text-break">@(string.IsNullOrEmpty(pet.Breed) ? "—" : pet.Breed)</dd>
 
-    <dt class="col-sm-3">Irk</dt>
-    <dd class="col-sm-9">@(string.IsNullOrEmpty(pet.Breed) ? "—" : pet.Breed)</dd>
+                    <dt class="col-6">Doğum tarihi</dt>
+                    <dd class="col-6 text-end">@pet.BirthDate?.ToString("d")</dd>
 
-    <dt class="col-sm-3">Doğum tarihi</dt>
-    <dd class="col-sm-9">@pet.BirthDate?.ToString("d")</dd>
-
-    <dt class="col-sm-3">Kilo</dt>
-    <dd class="col-sm-9">@pet.WeightKg?.ToString("0.##") kg</dd>
-</dl>
-
-@* Veterinarian adds vaccinations; edit/delete buttons only on own records (CanEdit, D76). *@
-@{
-    ViewData["Editable"] = true;
-    ViewData["VaccinationArea"] = "Vet";
-}
-<partial name="_Vaccinations" model="pet" />
-
-@* Only this veterinarian's appointments with the pet, any status; other veterinarians' notes are not shown (D77). *@
-<h2 class="h5 mt-4 mb-2">Sizinle olan randevular</h2>
-@if (Model.Appointments.Count == 0)
-{
-    <p class="text-muted">Randevu yok.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr><th>Tarih</th><th>Hizmet</th><th>Durum</th><th>Muayene notu</th><th></th></tr>
-            </thead>
-            <tbody>
-                @foreach (var appointment in Model.Appointments)
-                {
-                    <tr>
-                        <td class="text-nowrap">@appointment.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
-                        <td>@appointment.ServiceName</td>
-                        <td>@appointment.Status.GetDisplayName()</td>
-                        <td style="white-space: pre-line">
-                            @if (appointment.Diagnosis is not null)
-                            {
-                                <div><span class="fw-semibold">Tanı:</span> @appointment.Diagnosis</div>
-                                @if (appointment.Treatment is not null)
-                                {
-                                    <div><span class="fw-semibold">Tedavi:</span> @appointment.Treatment</div>
-                                }
-                                @if (appointment.ExaminationNotes is not null)
-                                {
-                                    <div><span class="fw-semibold">Notlar:</span> @appointment.ExaminationNotes</div>
-                                }
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </td>
-                        <td class="text-end">
-                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                    <dt class="col-6">Kilo</dt>
+                    <dd class="col-6 text-end">@pet.WeightKg?.ToString("0.##") kg</dd>
+                </dl>
+            </div>
+        </div>
     </div>
-}
 
-<a asp-controller="Appointments" asp-action="Index" class="btn btn-link px-0">← Randevularım</a>
+    <div class="col-lg-8">
+        @* Veterinarian adds vaccinations; edit/delete buttons only on own records (CanEdit, D76). *@
+        @{
+            ViewData["Editable"] = true;
+            ViewData["VaccinationArea"] = "Vet";
+        }
+        <partial name="_Vaccinations" model="pet" />
+
+        @* Only this veterinarian's appointments with the pet, any status; other veterinarians' notes are not shown (D77). *@
+        <section class="card card-body mt-4">
+            <h2 class="h5 mb-3">Sizinle olan randevular</h2>
+            @if (Model.Appointments.Count == 0)
+            {
+                <p class="text-muted mb-0">Randevu yok.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Tarih</th><th>Hizmet</th><th>Durum</th><th style="min-width: 12rem">Muayene notu</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var appointment in Model.Appointments)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@appointment.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@appointment.ServiceName</td>
+                                    <td><partial name="_StatusBadge" model="appointment.Status" /></td>
+                                    <td>
+                                        @if (appointment.Diagnosis is not null)
+                                        {
+                                            <div style="white-space: pre-line"><span class="fw-semibold">Tanı:</span> @appointment.Diagnosis</div>
+                                            @if (appointment.Treatment is not null)
+                                            {
+                                                <div style="white-space: pre-line"><span class="fw-semibold">Tedavi:</span> @appointment.Treatment</div>
+                                            }
+                                            @if (appointment.ExaminationNotes is not null)
+                                            {
+                                                <div style="white-space: pre-line"><span class="fw-semibold">Notlar:</span> @appointment.ExaminationNotes</div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Appointments" asp-action="Details" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+<a asp-controller="Appointments" asp-action="Index" class="btn btn-link px-0 mt-3">← Günlük Programım</a>
