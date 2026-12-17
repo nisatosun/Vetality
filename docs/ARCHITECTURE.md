@@ -39,12 +39,20 @@ Vetality/
    ├─ Areas/Vet/            Veteriner paneli
    ├─ Mcp/                  VetalityTools (araçlar), McpToolResults (sonuç → MCP cevabı, D101), token doğrulama (D53)
    ├─ Authorization/        Roles sabit sınıfı (D17), TurkishIdentityErrorDescriber, yardımcılar
-   ├─ Views/
+   ├─ Views/                üye ve ortak sayfalar; Views/Home/Status (durum kodu sayfası, D115)
+   ├─ Views/Shared/         _Layout, _RoleMenu (role göre menü, D114), _LoginPartial, _Notifications (TempData, D115),
+   │                        _AppointmentFilter (D111), _StatusBadge, _StatusCard, _AppointmentDetails (D84), _Vaccinations,
+   │                        _RejectForm; Vet ve Admin'in ortak formları: ExaminationNote, VaccinationForm
    ├─ App_Data/uploads/     hayvan fotoğrafları (git dışı, D64)
-   └─ wwwroot/              css, js, lib
+   └─ wwwroot/              css/site.css (tek tema dosyası, D113), js/appointment-form.js (D72),
+                            js/site.js (mobil menüyü kapatır, D114), lib
 ```
 
 Migration komutu: `dotnet ef migrations add <Ad> --project Vetality.Web --output-dir Data/Migrations` (D18).
+
+**Giriş sayfaları (D108, D109):** herkese açık `/` (hizmetler, çalışma saatleri, iletişim veritabanından, D112). Girişten sonra Admin → `/Admin` (özet), Veteriner → `/Vet` (Günlük Programım), Üye → `/Pets`; site içi `returnUrl` varsa önce o. Yönlendirme yalnızca `AccountController`'da.
+
+**Durum kodu sayfası (D115):** gövdesiz 400/404/405 cevapları `UseStatusCodePagesWithReExecute("/Home/Status/{0}")` ile Türkçe sayfa olur, durum kodu değişmez. `/api` ve `/mcp` yolları `UseWhen` ile hariçtir: onlar çıplak kod veya ProblemDetails döndürür (§7, §8).
 
 ## 3. Roller ve yetkiler
 Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabitleri üzerinden kullanılır.
