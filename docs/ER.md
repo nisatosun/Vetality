@@ -1,6 +1,7 @@
 # Veritabanı Modeli (ER Diyagramı) — Vetality
 
-> Kaynak: `Vetality.Web/Models/Entities` + `Data/Configurations` (EF Core Code First, migration `InitialCreate`).
+> Kaynak: `Vetality.Web/Models/Entities` + `Data/Configurations` (EF Core Code First).
+> Migration'lar: `20261130204214_InitialCreate`, `20261203184330_AddMcpAccessToken`, `20261217161916_AddVeterinarianPhotoAndTokenLastUsed`.
 > Tablo adları veritabanındaki adlardır. Identity tablolarından yalnızca kullanıcı ve rol tabloları gösterilmiştir.
 
 ```mermaid
@@ -9,6 +10,7 @@ erDiagram
     AspNetRoles ||--o{ AspNetUserRoles : "kullanıcıya verilir"
     AspNetUsers ||--o{ Pets : "sahibidir"
     AspNetUsers ||--o| Veterinarians : "hekim hesabı (1:1)"
+    AspNetUsers ||--o{ McpAccessTokens : "MCP erişim token'ı"
 
     Veterinarians ||--o{ VeterinarianSpecialties : ""
     Specialties ||--o{ VeterinarianSpecialties : ""
@@ -40,6 +42,16 @@ erDiagram
     AspNetUserRoles {
         text UserId PK, FK
         text RoleId PK, FK
+    }
+    McpAccessTokens {
+        int Id PK
+        text UserId FK
+        varchar Name
+        varchar TokenHash UK "SHA-256 (64 hex), token değeri saklanmaz"
+        timestamptz CreatedAt "UTC"
+        timestamptz ExpiresAt "UTC, null = süresiz"
+        timestamptz RevokedAt "UTC, null = iptal edilmedi"
+        timestamptz LastUsedAt "UTC, null = hiç kullanılmadı (D120)"
     }
     ClinicInfos {
         int Id PK "her zaman 1 (CHECK)"
@@ -146,6 +158,7 @@ erDiagram
 | VeterinarianSpecialties, VeterinarianServiceOfferings → her iki taraf | Cascade | Ara tablo yalnızca etikettir (D20) |
 | VeterinarianAvailabilities → Veterinarians | Cascade | Hekime ait alt kayıt (D20) |
 | Pets → AspNetUsers, Veterinarians → AspNetUsers | Restrict | Kullanıcı silmek tıbbi geçmişi silmemeli (D44) |
+| McpAccessTokens → AspNetUsers | Cascade | Token'ın geçmiş değeri yoktur, kullanıcısı olmadan işe yaramaz (D52) |
 
 ## Notlar
 - **Gösterilmeyen Identity tabloları:** AspNetUserClaims, AspNetRoleClaims, AspNetUserLogins, AspNetUserTokens (Identity'nin kendi tabloları; projede doğrudan kullanılmıyor).

@@ -485,4 +485,4 @@ for t in ClinicInfos ClinicWorkingHours Specialties VeterinarianSpecialties; do 
 | 54 | 17.12.2026 | `1d62f20` Arayüz HTML taslaklarıyla aynı: tüm sayfalar; hekim fotoğrafı, hizmet sayfası ve çalışma saatleri, muayene geçmişi, token süresi, kullanıcı listesi; migration (S1, S4, S6, S8, F5, F6, F8, F10, F20, D118-D122) | 09 (ek) |
 | 55 | 17.12.2026 | `60c167a` Oturum 09 ek: D118-D122, mimari, ER ve proje durumu güncellendi; commit günlüğüne #52 | 09 (ek) |
 | 56 | 17.12.2026 | `89fe7c2` Tarih üst sınırında taşma düzeltildi: gün sonu hesabı AppointmentService'te tek yerde, randevu listeleri, ciro raporu ve uygun saatler 9999-12-31'de çalışıyor; Production hata sayfası denendi (S3, D4, D123-D126); commit günlüğüne #53-#55 | 10 |
-| 57 | 17.12.2026 | Oturum 10 kapanışı: S8 genel turu 719/719, G3 son hâl ve geçmiş taraması temiz; gereksinim durumları, oturum günlüğü, D123-D128, ARCHITECTURE §5.10 (S3, S8, G3); commit günlüğüne #56 | 10 |
+| 57 | 17.12.2026 | `3a8b00b` Oturum 10 kapanışı: S8 genel turu 719/719, G3 son hâl ve geçmiş taraması temiz; gereksinim durumları, oturum günlüğü, D123-D128, ARCHITECTURE §5.10 (S3, S8, G3); commit günlüğüne #56 | 10 |
