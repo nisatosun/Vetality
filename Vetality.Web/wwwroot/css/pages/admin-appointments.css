@@ -1,0 +1,72 @@
+/* Design 37: only this page's rules. Shared ones are in site.css. Names starting with v- are also Bootstrap class names. */
+
+main {
+  padding: 38px 0 64px;
+}
+
+.page-head {
+  margin-bottom: 26px;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.tab-btn {
+  padding: 8px 15px;
+  font-size: 0.84rem;
+}
+
+.vet-filter {
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.table-card {
+  padding: 24px 28px;
+}
+
+table {
+  font-size: 0.88rem;
+}
+
+th {
+  font-size: 0.75rem;
+  padding: 0 12px 13px;
+}
+
+td {
+  padding: 15px 12px;
+  vertical-align: middle;
+}
+
+.v-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}

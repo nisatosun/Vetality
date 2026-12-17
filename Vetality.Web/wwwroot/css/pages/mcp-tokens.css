@@ -1,0 +1,267 @@
+/* Design 17: only this page's rules. Shared ones are in site.css. Names starting with v- are also Bootstrap class names. */
+
+code, pre {
+  font-family: "JetBrains Mono", monospace;
+}
+
+main {
+  padding: 40px 0 64px;
+}
+
+.page-head {
+  margin-bottom: 30px;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+
+.page-sub {
+  max-width: 68ch;
+}
+
+.reveal-banner {
+  background: var(--sage);
+  border: 1.5px solid #bfd1be;
+  border-radius: 24px;
+  padding: 22px 26px;
+  margin-bottom: 26px;
+  display: none;
+  animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-banner.show {
+  display: block;
+}
+
+.reveal-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--green);
+  font-weight: 800;
+  font-size: 0.96rem;
+  margin-bottom: 6px;
+}
+
+.reveal-desc {
+  font-size: 0.86rem;
+  color: var(--ink);
+  margin: 0 0 14px;
+}
+
+.token-copy-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.token-value-box {
+  flex: 1;
+  background: var(--paper);
+  border: 1px solid #c8d7c6;
+  border-radius: 14px;
+  padding: 11px 16px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 18px;
+  border-radius: 14px;
+  background: var(--green);
+  color: white;
+  border: 0;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-copy:hover {
+  background: #244b3b;
+}
+
+.mcp-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 26px;
+  align-items: start;
+}
+
+.v-card {
+  padding: 28px 30px;
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.v-card h2 {
+  font-size: 1.25rem;
+  margin: 0 0 6px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.v-card h2 i {
+  color: var(--green);
+}
+
+.card-desc {
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin: 0 0 20px;
+}
+
+.field {
+  margin-bottom: 16px;
+}
+
+.field label {
+  font-size: 0.84rem;
+  margin-bottom: 6px;
+}
+
+.field input, .field select {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--cream);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.91rem;
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+.field input:focus, .field select:focus {
+  background: var(--paper);
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px rgba(49, 94, 75, 0.1);
+}
+
+.btn-submit {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 20px;
+  font-size: 0.92rem;
+  box-shadow: 0 10px 22px rgba(49, 94, 75, 0.18);
+  transition: all 0.25s ease;
+}
+
+.btn-submit:hover {
+  transform: translateY(-1px);
+}
+
+.right-stack {
+  display: grid;
+  gap: 24px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  font-size: 0.88rem;
+}
+
+th {
+  font-size: 0.76rem;
+  padding: 0 12px 12px;
+}
+
+td {
+  padding: 14px 12px;
+  vertical-align: middle;
+}
+
+.v-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.badge-active {
+  background: var(--sage);
+  color: var(--green);
+}
+
+.badge-revoked {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.badge-expired {
+  background: var(--gray-bg);
+  color: var(--gray-ink);
+}
+
+.btn-revoke {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(180, 106, 87, 0.3);
+  background: var(--paper);
+  color: var(--danger);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-revoke:hover {
+  background: var(--danger-bg);
+}
+
+.config-box {
+  background: #1f332c;
+  color: #e8eee5;
+  border-radius: 18px;
+  padding: 18px 20px;
+  font-size: 0.81rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  margin: 0;
+}
+
+.config-key {
+  color: #9fd0b4;
+}
+
+.config-str {
+  color: #f6d5b8;
+}
+
+@media (max-width: 900px) {
+  .mcp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 580px) {
+  .token-copy-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

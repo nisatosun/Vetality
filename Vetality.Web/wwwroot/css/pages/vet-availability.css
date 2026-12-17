@@ -1,0 +1,180 @@
+/* Design 25: only this page's rules. Shared ones are in site.css. Names starting with v- are also Bootstrap class names. */
+
+main {
+  padding: 38px 0 64px;
+}
+
+.page-head {
+  margin-bottom: 28px;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+
+.schedule-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 26px;
+  align-items: start;
+}
+
+.v-card {
+  padding: 28px 32px;
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.v-card h2 {
+  font-size: 1.25rem;
+  margin: 0 0 6px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.v-card h2 i {
+  color: var(--green);
+}
+
+.card-desc {
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin: 0 0 20px;
+}
+
+.days-list {
+  display: grid;
+  gap: 10px;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: 170px 1fr 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  transition: opacity 0.2s ease;
+}
+
+.day-row.off {
+  opacity: 0.55;
+}
+
+.day-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.day-check input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.time-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.time-field input[type="time"] {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  font-weight: 600;
+  outline: none;
+}
+
+.time-field input[type="time"]:focus {
+  border-color: var(--green);
+}
+
+.save-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.btn-submit {
+  gap: 8px;
+  padding: 13px 24px;
+  font-size: 0.92rem;
+  box-shadow: 0 10px 22px rgba(49, 94, 75, 0.2);
+  transition: all 0.25s ease;
+}
+
+.btn-submit:hover {
+  transform: translateY(-1px);
+}
+
+.spec-badge {
+  display: inline-block;
+  background: var(--sage);
+  color: var(--green);
+  font-weight: 800;
+  font-size: 0.82rem;
+  padding: 6px 14px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+}
+
+.service-chips {
+  display: grid;
+  gap: 10px;
+}
+
+.service-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.service-chip strong {
+  color: var(--ink);
+}
+
+.service-chip span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 880px) {
+  .schedule-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .day-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

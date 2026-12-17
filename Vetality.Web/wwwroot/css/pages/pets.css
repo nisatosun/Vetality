@@ -1,0 +1,222 @@
+/* Design 11: only this page's rules. Shared ones are in site.css. Names starting with v- are also Bootstrap class names. */
+
+main {
+  padding: 40px 0 64px;
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 34px;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+
+.v-btn-primary {
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 22px;
+  font-size: 0.92rem;
+  border: 1px solid var(--green);
+  box-shadow: 0 10px 24px rgba(49, 94, 75, 0.18);
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+}
+
+.v-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(49, 94, 75, 0.25);
+}
+
+.pet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.pet-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pet-card:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.pet-card:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.pet-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-md);
+  border-color: #c8d7c6;
+}
+
+.pet-cover {
+  height: 210px;
+  position: relative;
+  background: linear-gradient(145deg, var(--sage), #d6e3d3);
+  overflow: hidden;
+}
+
+.pet-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pet-card:hover .pet-cover img {
+  transform: scale(1.05);
+}
+
+.species-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  color: var(--green);
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(32, 55, 47, 0.1);
+}
+
+.pet-body {
+  padding: 22px 24px 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.pet-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pet-title-row h2 {
+  font-size: 1.35rem;
+  margin: 0;
+  font-weight: 800;
+}
+
+.pet-breed {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.pet-specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--cream);
+  border-radius: 16px;
+  margin-bottom: 18px;
+  font-size: 0.84rem;
+}
+
+.spec-item span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.spec-item strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pet-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.btn-detail {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--sage);
+  color: var(--green);
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: all 0.25s ease;
+}
+
+.btn-detail:hover {
+  background: var(--green);
+  color: white;
+}
+
+.btn-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.btn-icon:hover {
+  background: var(--sage-light);
+  color: var(--green);
+  border-color: #c8d7c6;
+}
+
+.btn-icon.delete:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: rgba(180, 106, 87, 0.3);
+}
+
+@media (max-width: 900px) {
+  .pet-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pet-grid {
+    grid-template-columns: 1fr;
+  }
+}

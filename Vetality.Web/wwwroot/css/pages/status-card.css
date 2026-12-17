@@ -1,0 +1,95 @@
+/* Design 04: only this page's rules. Shared ones are in site.css. Names starting with v- are also Bootstrap class names. */
+
+.nav-wrap {
+  background: rgba(247, 248, 243, 0.88);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(32, 55, 47, 0.06);
+}
+
+nav {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  font-size: 1.48rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--green), var(--green2));
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 1.08rem;
+}
+
+main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.status-card {
+  width: min(460px, calc(100% - 32px));
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 46px 38px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.status-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  background: var(--peach);
+  color: var(--peach-ink);
+  display: grid;
+  place-items: center;
+  font-size: 1.85rem;
+  margin: 0 auto 22px;
+}
+
+.status-card h1 {
+  font-size: 1.85rem;
+  margin: 0 0 10px;
+  font-weight: 800;
+}
+
+.status-card p {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0 0 28px;
+}
+
+.v-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 14px 24px;
+  border-radius: 999px;
+  background: var(--green);
+  color: white;
+  font-weight: 700;
+  font-size: 0.93rem;
+  box-shadow: 0 10px 24px rgba(49, 94, 75, 0.18);
+  transition: all 0.25s ease;
+}
+
+.v-btn:hover {
+  background: #244b3b;
+  transform: translateY(-2px);
+}

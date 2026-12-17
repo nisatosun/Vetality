@@ -1,0 +1,247 @@
+/* Design 24: only this page's rules. Shared ones are in site.css. Names starting with v- are also Bootstrap class names. */
+
+main {
+  padding: 36px 0 64px;
+}
+
+.btn-back {
+  gap: 8px;
+  padding: 9px 16px;
+  background: var(--paper);
+  font-size: 0.88rem;
+  transition: all 0.25s ease;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 26px;
+  align-items: start;
+}
+
+.profile-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-photo {
+  height: 220px;
+  position: relative;
+  background: var(--sage);
+}
+
+.profile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.species-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--green);
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 5px 13px;
+  border-radius: 999px;
+}
+
+.profile-body {
+  padding: 22px 24px 24px;
+}
+
+.profile-body h1 {
+  font-size: 1.7rem;
+  margin: 0 0 2px;
+  font-weight: 800;
+}
+
+.profile-breed {
+  color: var(--muted);
+  font-size: 0.9rem;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.info-list {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--cream);
+  border-radius: 18px;
+  margin-bottom: 18px;
+  font-size: 0.86rem;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.info-row span {
+  color: var(--muted);
+}
+
+.v-btn-primary {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  font-size: 0.9rem;
+  transition: all 0.25s ease;
+}
+
+.records-col {
+  display: grid;
+  gap: 24px;
+}
+
+.section-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 28px 30px;
+  box-shadow: var(--shadow-sm);
+}
+
+.v-card-header {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.v-card-header h2 {
+  font-size: 1.25rem;
+  gap: 10px;
+}
+
+.btn-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--sage);
+  color: var(--green);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.btn-mini:hover {
+  background: var(--green);
+  color: white;
+}
+
+table {
+  font-size: 0.89rem;
+}
+
+th {
+  font-size: 0.76rem;
+  padding: 0 12px 12px;
+}
+
+td {
+  padding: 14px 12px;
+}
+
+.dose-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--peach);
+  color: var(--peach-ink);
+}
+
+.notes-list {
+  display: grid;
+  gap: 14px;
+}
+
+.note-item {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px 20px;
+}
+
+.note-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.84rem;
+}
+
+.note-service {
+  font-weight: 800;
+  color: var(--green);
+}
+
+.note-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+
+.note-field span {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.note-field p {
+  margin: 0;
+}
+
+.note-full {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+@media (max-width: 860px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.note-meta {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* An appointment without an examination note: only the heading line. */
+.note-meta-only {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.note-link {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.dose-pill.dose-done {
+  background: var(--sage-light);
+  color: var(--green);
+}
