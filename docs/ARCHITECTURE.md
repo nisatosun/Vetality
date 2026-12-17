@@ -29,23 +29,28 @@ Vetality/
    ├─ Models/Entities/      veritabanı varlıkları
    ├─ Models/Enums/         AppointmentStatus, Species
    ├─ Data/                 AppDbContext, Configurations/ (Fluent API), Seed/, Migrations/ (D18)
-   ├─ Services/             IXxxService + XxxService (iş kuralları), ServiceResult
+   ├─ Services/             IXxxService + XxxService (iş kuralları), ServiceResult,
+   │                        PhotoStorage (hayvan ve hekim fotoğrafı: tür/boyut/ad kuralı tek yerde, D64, D119)
    │                        (istisna: Service entity'si için IServiceCatalogService / ServiceCatalogService — D41)
    ├─ DTOs/                 API (ve MCP) giriş/çıkış modelleri, FromEntity ile (D89)
    ├─ ViewModels/           MVC form ve ekran modelleri
    ├─ Controllers/          üye tarafı MVC controller'ları (McpTokensController dahil, D103) + AccountController (D30)
    ├─ Controllers/Api/      REST API: ApiControllerBase + *ApiController'lar (D89)
-   ├─ Areas/Admin/          Admin paneli
-   ├─ Areas/Vet/            Veteriner paneli
+   ├─ Areas/Admin/          Admin paneli (Users: salt okunur kullanıcı listesi, D122)
+   ├─ Areas/Vet/            Veteriner paneli (Availability: kendi çalışma saatleri, D121)
    ├─ Mcp/                  VetalityTools (araçlar), McpToolResults (sonuç → MCP cevabı, D101), token doğrulama (D53)
    ├─ Authorization/        Roles sabit sınıfı (D17), TurkishIdentityErrorDescriber, yardımcılar
    ├─ Views/                üye ve ortak sayfalar; Views/Home/Status (durum kodu sayfası, D115)
    ├─ Views/Shared/         _Layout, _RoleMenu (role göre menü, D114), _LoginPartial, _Notifications (TempData, D115),
    │                        _AppointmentFilter (D111), _StatusBadge, _StatusCard, _AppointmentDetails (D84), _Vaccinations,
-   │                        _RejectForm; Vet ve Admin'in ortak formları: ExaminationNote, VaccinationForm
-   ├─ App_Data/uploads/     hayvan fotoğrafları (git dışı, D64)
-   └─ wwwroot/              css/site.css (tek tema dosyası, D113), js/appointment-form.js (D72),
-                            js/site.js (mobil menüyü kapatır, D114), lib
+   │                        _RejectForm, _RejectModal (listelerdeki red penceresi), _AppointmentInfo, _NoteFields, _PetPhoto;
+   │                        Vet ve Admin'in ortak formları: ExaminationNote, VaccinationForm
+   ├─ App_Data/uploads/     hayvan ve hekim fotoğrafları (git dışı, D64, D119)
+   └─ wwwroot/              css/site.css (ortak tema), css/pages/ (sayfaya özel stil, D118), images/,
+                            js/site.js (menü, onay sorusu, filtre, fotoğraf önizleme, red penceresi),
+                            js/appointment-form.js (saat düğmeleri, özet; D72, D118),
+                            js/{home,mcp-tokens,users,vet-availability}.js,
+                            lib/ (Bootstrap, jQuery, bootstrap-icons, fonts — hepsi yerel)
 ```
 
 Migration komutu: `dotnet ef migrations add <Ad> --project Vetality.Web --output-dir Data/Migrations` (D18).
@@ -63,8 +68,10 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 | Hizmet CRUD (referanslıysa soft delete, D20) | ✅ | – | – |
 | Uzmanlık CRUD (seed + basit CRUD, D22) | ✅ | – | – |
 | Veteriner CRUD (hesap, uzmanlık, hizmet, müsaitlik; D21) | ✅ | – | – |
-| Evcil hayvan CRUD | Tümünü listeler ve detay görür, düzenlemez (D66) | Kendisiyle Bekliyor/Onaylandı/Tamamlandı randevusu olanların sayfasını görür: bilgiler, fotoğraf, aşılar, yalnızca kendisiyle olan randevular ve notları; sahip bilgisi ve başka hekimin notları yok. Liste yok, giriş randevu detayından (D27, D77) | Yalnızca kendi hayvanları |
+| Evcil hayvan CRUD | Tümünü listeler ve detay görür, düzenlemez (D66) | Kendisiyle Bekliyor/Onaylandı/Tamamlandı randevusu olanların sayfasını görür: bilgiler, fotoğraf, aşılar, yalnızca kendisiyle olan randevular ve notları; sahibin yalnızca adı (D121), başka hekimin notları yok. Liste yok, giriş randevu detayından (D27, D77) | Yalnızca kendi hayvanları |
 | Aşı kaydı CRUD | ✅ | Görebildiği hayvana ekler (hekim = kendisi); yalnızca kendi kayıtlarını düzenler/siler, Admin'in onun adına girdikleri dahil (D27, D65, D76) | Görüntüler |
+| Çalışma saatleri (müsaitlik) | ✅ (tümü) | ✅ (yalnızca kendi, D121) | – |
+| Kullanıcı listesi (salt okunur, D122) | ✅ | – | – |
 | Randevu oluşturma | – (D15) | – | ✅ (kendi hayvanına) |
 | Randevu düzenleme (hizmet/hekim/tarih) | – | – | ✅ (kendi, yalnızca Bekliyor; D19) |
 | Randevu kalıcı silme | ✅ (D19) | – | – |
@@ -83,7 +90,7 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 - **ClinicWorkingHour**: Id, DayOfWeek, OpenTime, CloseTime, IsClosed
 - **Service**: Id, Name, Description, DurationMinutes, Price (decimal), IsActive
 - **Specialty**: Id, Name
-- **Veterinarian**: Id, UserId (FK → AspNetUsers, unique), Title, Bio, IsActive (ad, soyad, e-posta ve telefon `ApplicationUser`'da: FirstName, LastName, Email, PhoneNumber — tekrar tutulmaz)
+- **Veterinarian**: Id, UserId (FK → AspNetUsers, unique), Title, Bio, IsActive, PhotoPath? (D119) (ad, soyad, e-posta ve telefon `ApplicationUser`'da: FirstName, LastName, Email, PhoneNumber — tekrar tutulmaz)
 - **VeterinarianSpecialty**: VeterinarianId + SpecialtyId (M:N)
 - **VeterinarianServiceOffering**: VeterinarianId + ServiceId (M:N — hekimin verebildiği hizmetler; ad D41)
 - **VeterinarianAvailability**: Id, VeterinarianId, DayOfWeek, StartTime, EndTime (haftalık tekrar eden)
@@ -92,7 +99,7 @@ Rol adları (D17): `Admin`, `Veteriner`, `Uye` — kodda yalnızca `Roles` sabit
 - **Appointment**: Id, PetId, VeterinarianId, ServiceId, StartTime, EndTime, DurationMinutes*, Price*, Status, OwnerNote, RejectionReason, CreatedAt, DecidedAt
   (*snapshot: hizmet ücreti/süresi sonradan değişse de randevu ve ciro raporu bozulmaz)
 - **ExaminationNote**: Id, AppointmentId (FK, unique → 1:1), Diagnosis, Treatment, Notes, CreatedAt
-- **McpAccessToken**: Id, UserId, TokenHash, Name, CreatedAt, ExpiresAt?, RevokedAt? (Oturum 03'te `AddMcpAccessToken` migration'ı ile eklendi — D37; `TokenHash` unique, `UserId` Cascade — D52)
+- **McpAccessToken**: Id, UserId, TokenHash, Name, CreatedAt, ExpiresAt?, RevokedAt?, LastUsedAt? (D120) (Oturum 03'te `AddMcpAccessToken` migration'ı ile eklendi — D37; `TokenHash` unique, `UserId` Cascade — D52)
 
 Enum'lar (veritabanına **string** olarak yazılır, `HasConversion<string>()` — D32):
 - `AppointmentStatus`: Pending (Bekliyor), Approved (Onaylandı), Rejected (Reddedildi), Completed (Tamamlandı), Cancelled (İptal)

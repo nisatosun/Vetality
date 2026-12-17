@@ -73,6 +73,7 @@ erDiagram
         text UserId FK, UK
         varchar Title
         varchar Bio "null olabilir"
+        varchar PhotoPath "null olabilir (D119)"
         boolean IsActive "soft delete"
     }
     VeterinarianSpecialties {
