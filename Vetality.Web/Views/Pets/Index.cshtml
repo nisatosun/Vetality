@@ -2,52 +2,59 @@
 @{
     ViewData["Title"] = "Evcil Hayvanlarım";
 }
-
-<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h3">Evcil Hayvanlarım</h1>
-        <p class="text-muted mb-0">Kayıtlı dostlarınızın bilgilerini ve aşı takvimlerini inceleyin.</p>
-    </div>
-    <a asp-action="Create" class="btn btn-primary">Yeni Hayvan Ekle</a>
-</div>
-
-@if (Model.Count == 0)
-{
-    <p class="text-muted">Henüz kayıtlı hayvanınız yok.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/pets.css" asp-append-version="true" />
 }
-else
-{
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+
+<div class="v-container">
+    <div class="page-head">
+        <div>
+            <div class="kicker"><i class="bi bi-hearts"></i> Üye Paneli</div>
+            <h1>Evcil Hayvanlarım</h1>
+            <p class="page-sub">Kayıtlı dostlarınızın bilgilerini görüntüleyebilir, aşı takvimlerini ve muayene geçmişlerini inceleyebilirsiniz.</p>
+        </div>
+        <a asp-action="Create" class="v-btn-primary"><i class="bi bi-plus-lg"></i> Yeni Hayvan Ekle</a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <p class="empty-state">Henüz kayıtlı hayvanınız yok.</p>
+    }
+    <div class="pet-grid">
         @foreach (var pet in Model)
         {
-            <div class="col">
-                <div class="card h-100 overflow-hidden">
-                    @* Photo through the ownership-checked action (D64); no photo → first letter of the name. *@
-                    @if (pet.PhotoPath is not null)
-                    {
-                        <img src="@Url.Action("Photo", new { id = pet.Id, v = pet.PhotoPath })" alt="@pet.Name fotoğrafı" class="pet-photo" />
-                    }
-                    else
-                    {
-                        <div class="pet-photo pet-initial" aria-hidden="true">@pet.Name[..1]</div>
-                    }
-                    <div class="card-body">
-                        <h2 class="h5">@pet.Name</h2>
-                        <p class="text-muted">@pet.Species?.GetDisplayName()@(string.IsNullOrEmpty(pet.Breed) ? "" : $" · {pet.Breed}")</p>
-                        <dl class="row mb-3">
-                            <dt class="col-6">Doğum tarihi</dt>
-                            @* "d" = short date in the request culture (tr-TR, D54): 05.01.2024 *@
-                            <dd class="col-6 text-end">@pet.BirthDate?.ToString("d")</dd>
-                            <dt class="col-6">Kilo</dt>
-                            <dd class="col-6 text-end mb-0">@pet.WeightKg?.ToString("0.##") kg</dd>
-                        </dl>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-primary">Detaylar ve Aşılar</a>
-                            <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+            <article class="pet-card">
+                <div class="pet-cover">
+                    <span class="species-pill">@pet.Species?.GetDisplayName()</span>
+                    <partial name="_PetPhoto" model="pet" />
+                </div>
+                <div class="pet-body">
+                    <div>
+                        <div class="pet-title-row">
+                            <h2>@pet.Name</h2>
+                            <span class="pet-breed">@pet.Breed</span>
+                        </div>
+                        <div class="pet-specs">
+                            <div class="spec-item">
+                                <span>Doğum Tarihi</span>
+                                <strong>@pet.BirthDate?.ToString("dd.MM.yyyy")</strong>
+                            </div>
+                            <div class="spec-item">
+                                <span>Kilo</span>
+                                <strong>@pet.WeightKg?.ToString("0.00") kg</strong>
+                            </div>
                         </div>
                     </div>
+                    <div class="pet-actions">
+                        <a asp-action="Details" asp-route-id="@pet.Id" class="btn-detail">Detaylar &amp; Aşılar <i class="bi bi-arrow-right"></i></a>
+                        <a asp-action="Edit" asp-route-id="@pet.Id" class="btn-icon" title="Düzenle" aria-label="@pet.Name: düzenle"><i class="bi bi-pencil"></i></a>
+                        @* POST + anti-forgery token (added by the form tag helper). A pet with appointments is not deleted (D20). *@
+                        <form asp-action="Delete" asp-route-id="@pet.Id" method="post" data-confirm="@pet.Name silinsin mi?">
+                            <button type="submit" class="btn-icon delete" title="Sil" aria-label="@pet.Name: sil"><i class="bi bi-trash3"></i></button>
+                        </form>
+                    </div>
                 </div>
-            </div>
+            </article>
         }
     </div>
-}
+</div>

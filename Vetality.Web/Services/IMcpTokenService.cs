@@ -7,11 +7,13 @@ namespace Vetality.Web.Services;
 public interface IMcpTokenService
 {
     // Returns the token's owner if the token exists, is not revoked and not expired; otherwise null.
+    // A successful call also records the time of use (D120).
     Task<ApplicationUser?> FindUserByTokenAsync(string rawToken);
 
     // Returns the raw token: the only moment it exists outside the member's client.
     // The database keeps just its hash. Empty or too long name → Validation.
-    Task<ServiceResult<string>> CreateAsync(string userId, string name);
+    // expiryDays: 30, 90, 365 or null = until it is revoked (D120).
+    Task<ServiceResult<string>> CreateAsync(string userId, string name, int? expiryDays);
 
     // The member's own tokens, newest first, revoked ones included.
     Task<List<McpAccessToken>> ListForUserAsync(string userId);

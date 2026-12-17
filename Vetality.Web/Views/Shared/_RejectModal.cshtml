@@ -1,0 +1,19 @@
+@model Vetality.Web.ViewModels.Appointments.AppointmentRejectViewModel
+@* Reject window of the Veterinarian and Admin lists (D23, D118): one window for every row. The "Reddet" button
+   carries the row's address in data-url; site.js copies it into the form when the window opens. *@
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-card">
+            <h3 id="rejectTitle">Randevu Talebini Reddet</h3>
+            <p>Hayvan sahibine iletilecek red nedenini giriniz (bu alan zorunludur).</p>
+            <form method="post" asp-antiforgery="true">
+                <textarea asp-for="Reason" aria-label="Red nedeni" placeholder="Örn. İlgili saat aralığında acil operasyon planlanmıştır..."></textarea>
+                <span asp-validation-for="Reason" class="field-error"></span>
+                <div class="modal-actions">
+                    <button type="button" class="btn-act" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn-act btn-danger-solid">Reddetmeyi Onayla</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

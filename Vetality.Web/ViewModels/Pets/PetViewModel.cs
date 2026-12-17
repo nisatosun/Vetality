@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Models.Enums;
+using Vetality.Web.ViewModels.Appointments;
 
 namespace Vetality.Web.ViewModels.Pets;
 
@@ -50,6 +51,14 @@ public class PetViewModel
     // Details pages (F9, D65): newest first, as ordered by the PetService query.
     [BindNever]
     public List<VaccinationViewModel> Vaccinations { get; set; } = [];
+
+    // The member's details page (D119): completed appointments with an examination note, newest first.
+    [BindNever]
+    public List<AppointmentViewModel> Examinations { get; set; } = [];
+
+    // "Kedi · Tekir", or "Kedi" without a breed.
+    public static string KindOf(Pet pet) =>
+        pet.Species.GetDisplayName() + (string.IsNullOrEmpty(pet.Breed) ? "" : $" · {pet.Breed}");
 
     // Entity → view model, shared by the member and Admin controllers.
     // Owner is filled only when the query loaded it (Include); otherwise pet.Owner is null.

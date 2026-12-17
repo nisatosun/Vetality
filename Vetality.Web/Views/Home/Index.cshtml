@@ -2,130 +2,225 @@
 @using System.Globalization
 @{
     ViewData["Title"] = "Ana Sayfa";
-    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+@functions {
+    // Icon of a service card, chosen by a word in its name (the Service table has no icon column).
+    static string Icon(string name)
+    {
+        (string Word, string Icon)[] icons =
+            [("aşı", "bi-shield-plus"), ("diş", "bi-emoji-smile"), ("kısır", "bi-bandaid"), ("tıraş", "bi-scissors"), ("kontrol", "bi-clipboard2-pulse")];
+        var lower = name.ToLower(CultureInfo.CurrentCulture);
+        return icons.FirstOrDefault(i => lower.Contains(i.Word)).Icon ?? "bi-heart-pulse";
+    }
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/home.css" asp-append-version="true" />
 }
 
-<section class="hero">
-    <h1>Sağlıklı patiler, mutlu yarınlar.</h1>
-    <p class="lead text-muted">
-        Minik dostlarınızın sağlığı için güvenilir veterinerlik hizmeti. Muayeneden aşı takibine, ihtiyaç duyduğunuz her şey tek bir yerde.
-    </p>
-    <div class="d-flex flex-wrap gap-2 justify-content-center">
-        @* Admin and Veterinarian cannot book (D15), so they get a link to their own panel instead (D108). *@
-        @if (User.IsInRole(Roles.Admin))
-        {
-            <a class="btn btn-primary" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Panelime Git</a>
-        }
-        else if (User.IsInRole(Roles.Veteriner))
-        {
-            <a class="btn btn-primary" asp-area="Vet" asp-controller="Appointments" asp-action="Index">Panelime Git</a>
-        }
-        else
-        {
-            @* Not signed in: the form needs a member, so [Authorize] sends the visitor to the login page with returnUrl. *@
-            <a class="btn btn-primary" asp-controller="Appointments" asp-action="Create">Randevu Oluştur</a>
-            <a class="btn btn-outline-secondary" href="#services">Hizmetleri Keşfet</a>
-        }
-    </div>
-</section>
-
-<section id="services" class="home-section">
-    <h2>İyi hissettiren bakım, tek çatı altında.</h2>
-    <p class="text-muted">Temel veterinerlik hizmetlerimiz, süre ve ücret bilgisiyle.</p>
-    @if (Model.Services.Count == 0)
-    {
-        <p class="text-muted">Şu an listelenen hizmet yok.</p>
-    }
-    else
-    {
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var service in Model.Services)
+  @* Hero *@
+  <section class="hero">
+    <div class="v-container hero-grid">
+      <div class="reveal visible">
+        <div class="eyebrow">Onlar ailemizin bir parçası</div>
+        <h1>Sağlıklı patiler,<br><em>mutlu yarınlar.</em></h1>
+        <p class="hero-copy">Minik dostlarınızın sağlığı için güvenilir veterinerlik hizmeti. Muayeneden aşı takibine, ihtiyaç duyduğunuz her şey tek bir yerde.</p>
+        <div class="hero-buttons">
+          @* Admin and Veterinarian cannot book (D15), so they get a link to their own panel instead (D108). *@
+            @if (User.IsInRole(Roles.Admin))
             {
-                <div class="col">
-                    <div class="card h-100">
-                        <div class="card-body d-flex flex-column">
-                            <h3 class="h5">@service.Name</h3>
-                            @if (!string.IsNullOrEmpty(service.Description))
-                            {
-                                <p class="text-muted">@service.Description</p>
-                            }
-                            <div class="d-flex justify-content-between mt-auto pt-2">
-                                <span class="text-muted">@service.DurationMinutes dakika</span>
-                                @* "C" = currency in the request culture (tr-TR, D54). *@
-                                <strong>@service.Price.ToString("C")</strong>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <a class="v-btn" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Panelime Git <i class="bi bi-arrow-up-right"></i></a>
             }
+            else if (User.IsInRole(Roles.Veteriner))
+            {
+                <a class="v-btn" asp-area="Vet" asp-controller="Appointments" asp-action="Index">Panelime Git <i class="bi bi-arrow-up-right"></i></a>
+            }
+            else
+            {
+                @* Not signed in: the form needs a member, so [Authorize] sends the visitor to the login page with returnUrl. *@
+                <a class="v-btn" asp-controller="Appointments" asp-action="Create">Randevu Oluştur <i class="bi bi-arrow-up-right"></i></a>
+            }
+          <a class="v-btn v-btn-light" href="#services">Hizmetleri Keşfet</a>
         </div>
-    }
-</section>
+        <div class="trust">
+          <div class="avatars"><span>🐶</span><span>🐱</span><span>🐾</span></div>
+          <div><strong>Her pati özel.</strong><br>Her ziyaret sevgiyle başlar.</div>
+        </div>
+      </div>
 
-<section class="home-section">
-    <div class="card">
-        <div class="card-body">
-            <h2>Sağlıkları için birlikteyiz.</h2>
-            <p class="text-muted">
-                Bizim için veterinerlik, yalnızca tedavi değil; dostlarımızın her yaşam evresinde yanında olmak demek.
-                Bu yüzden her ziyarette güveni, ilgiyi ve şeffaf iletişimi ön planda tutuyoruz.
-            </p>
-            <ul class="mb-0">
-                <li>Dostunuza özel ilgi ve muayene geçmişi</li>
-                <li>Düzenli aşı takvimi ve kolay randevu planlaması</li>
-                <li>Dijital ortamda erişilebilir sağlık kayıtları</li>
-            </ul>
+      <div class="hero-visual reveal delay-1">
+        <div class="hero-photo">
+          <img src="~/images/hero-dog.jpg" alt="Doğada mutlu bir golden retriever">
         </div>
+        <div class="floating-note">
+          <span class="note-icon"><i class="bi bi-heart-pulse"></i></span>
+          <div>
+            <strong>Özenli bakım</strong>
+            <small>Her dostumuz için</small>
+          </div>
+        </div>
+        <div class="round-stamp">SEVGİYLE<br>BAKIM<br><i class="bi bi-stars"></i></div>
+      </div>
     </div>
-</section>
+  </section>
 
-<section id="visit" class="home-section">
-    <h2>Bir merhaba kadar yakınız.</h2>
-    <p class="text-muted">Çalışma saatlerimizi inceleyebilir, sorularınız için doğrudan bizimle iletişime geçebilirsiniz.</p>
-    <div class="row g-4">
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3 class="h5">Çalışma Saatleri</h3>
-                    <dl class="hours mb-0">
-                        @foreach (var hour in Model.WorkingHours)
-                        {
-                            <div>
-                                <dt>@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(hour.Day)</dt>
-                                <dd>@(hour.IsClosed ? "Kapalı" : $"{hour.OpenTime:HH:mm} – {hour.CloseTime:HH:mm}")</dd>
-                            </div>
-                        }
-                    </dl>
-                </div>
-            </div>
+  @* Hizmetler (Service: Name, Description, DurationMinutes, Price) *@
+  <section class="section services" id="services">
+    <div class="v-container">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-kicker">Yanınızdayız</div>
+          <h2>İyi hissettiren<br>bakım, tek çatı altında.</h2>
         </div>
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h3 class="h5">@Model.ClinicName</h3>
-                    @if (!string.IsNullOrEmpty(Model.Description))
-                    {
-                        <p class="text-muted">@Model.Description</p>
-                    }
-                    <dl class="mb-0">
-                        <dt>Adres</dt>
-                        <dd>@Model.Address</dd>
-                        <dt>Telefon</dt>
-                        <dd>@Model.Phone</dd>
-                        <dt>E-posta</dt>
-                        <dd class="mb-0 text-break">@Model.Email</dd>
-                    </dl>
-                </div>
+        <p class="section-intro">Dostunuzun yaşam kalitesini destekleyen temel veterinerlik hizmetlerini, şeffaf süre ve ücret bilgisiyle sunuyoruz.</p>
+      </div>
+
+      @if (Model.Services.Count == 0)
+      {
+          <p class="empty-state">Şu an listelenen hizmet yok.</p>
+      }
+      <div class="service-grid">
+        @for (var i = 0; i < Model.Services.Count; i++)
+        {
+          var service = Model.Services[i];
+          <article class="service-card reveal @(i % 3 == 0 ? "" : $"delay-{i % 3}")">
+            <div>
+              <div class="service-icon"><i class="bi @Icon(service.Name)"></i></div>
+              <h3>@service.Name</h3>
+              @if (!string.IsNullOrEmpty(service.Description))
+              {
+                <p>@service.Description</p>
+              }
             </div>
-        </div>
+            <div class="service-meta">
+              <span class="service-duration"><i class="bi bi-clock"></i> @service.DurationMinutes dakika</span>
+              @* "N2" in the request culture (tr-TR, D54): 1.500,00 *@
+              <span class="service-price">@service.Price.ToString("N2") ₺</span>
+            </div>
+          </article>
+        }
+      </div>
     </div>
-</section>
+  </section>
 
-@if (!signedIn)
-{
-    <section class="home-section text-center">
-        <h2>Onların sağlığı, içinizin rahatlığı.</h2>
-        <p class="text-muted">İlk randevunuzu oluşturmak için hemen bize katılın.</p>
-        <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Hemen Üye Ol</a>
+  @* Hakkımızda *@
+  <section class="section" id="about">
+    <div class="v-container about-grid">
+      <div class="about-image reveal">
+        <img src="~/images/about-dog.jpg" alt="Veteriner kliniğinde sevimli köpek">
+        <div class="image-tag"><i class="bi bi-heart-fill" style="color:#c17b67"></i> Küçük dostlara büyük sevgi</div>
+      </div>
+      <div class="about-copy reveal delay-1">
+        <div class="section-kicker">Vetality'yi tanıyın</div>
+        <h2>Sağlıkları için<br>birlikteyiz.</h2>
+        <p>Bizim için veterinerlik, yalnızca tedavi değil; dostlarımızın her yaşam evresinde yanında olmak demek. Bu yüzden her ziyarette güveni, ilgiyi ve şeffaf iletişimi ön planda tutuyoruz.</p>
+        <div class="feature-list">
+          <div class="feature"><i class="bi bi-check-circle-fill"></i> Dostunuza özel ilgi ve muayene geçmişi</div>
+          <div class="feature"><i class="bi bi-check-circle-fill"></i> Düzenli aşı takvimi ve kolay randevu planlaması</div>
+          <div class="feature"><i class="bi bi-check-circle-fill"></i> Dijital ortamda her an erişilebilir sağlık kayıtları</div>
+        </div>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+          <a class="v-btn" asp-controller="Account" asp-action="Register">Hemen Katılın <i class="bi bi-arrow-up-right"></i></a>
+        }
+      </div>
+    </div>
+  </section>
+
+  @* Değerler Şeridi *@
+  <section class="stats">
+    <div class="v-container stats-grid">
+      <div class="stat reveal"><strong>1:1</strong><span>Her dosta özel yaklaşım</span></div>
+      <div class="stat reveal delay-1"><strong>360°</strong><span>Muayene ve aşı takibi</span></div>
+      <div class="stat reveal delay-2"><strong>@Model.Services.Count</strong><span>Randevuya açık klinik hizmeti</span></div>
+    </div>
+  </section>
+
+  @* Klinik Bilgileri (ClinicInfo) ve Çalışma Saatleri (ClinicWorkingHour) *@
+  <section class="section visit" id="visit">
+    <div class="v-container">
+      <div class="section-head reveal">
+        <div>
+          <div class="section-kicker">Bize ulaşın</div>
+          <h2>Bir merhaba kadar<br>yakınız.</h2>
+        </div>
+        <p class="section-intro">Kliniğimizin çalışma saatlerini inceleyebilir, sorularınız için doğrudan bizimle iletişime geçebilirsiniz.</p>
+      </div>
+
+      <div class="visit-grid">
+        @* ClinicWorkingHour *@
+        <div class="visit-card reveal">
+          <h3><i class="bi bi-clock"></i> Çalışma Saatleri</h3>
+          <div class="hours">
+              @foreach (var hour in Model.WorkingHours)
+              {
+                <div class="hour">
+                  <span>@CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(hour.Day)</span>
+                  @if (hour.IsClosed)
+                  {
+                    <strong class="closed">Kapalı</strong>
+                  }
+                  else
+                  {
+                    <strong>@hour.OpenTime?.ToString("HH:mm") – @hour.CloseTime?.ToString("HH:mm")</strong>
+                  }
+                </div>
+              }
+          </div>
+        </div>
+
+        @* ClinicInfo *@
+        <div class="visit-card reveal delay-1">
+          <h3><i class="bi bi-hospital"></i> @Model.ClinicName</h3>
+          @if (!string.IsNullOrEmpty(Model.Description))
+          {
+            <p class="clinic-desc">@Model.Description</p>
+          }
+          <div class="contact-line">
+            <span class="contact-icon"><i class="bi bi-geo-alt"></i></span>
+            <div><strong>Adres</strong><span>@Model.Address</span></div>
+          </div>
+          <div class="contact-line">
+            <span class="contact-icon"><i class="bi bi-telephone"></i></span>
+            <div><strong>Telefon</strong><span>@Model.Phone</span></div>
+          </div>
+          <div class="contact-line">
+            <span class="contact-icon"><i class="bi bi-envelope"></i></span>
+            <div><strong>E-posta</strong><span class="text-break">@Model.Email</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  @if (User.Identity?.IsAuthenticated != true)
+  {
+    @* Alt Çağrı Alanı *@
+    <section class="cta">
+      <div class="v-container">
+        <div class="cta-panel reveal">
+          <div>
+            <h2>Onların sağlığı,<br>içinizin rahatlığı.</h2>
+            <p>İlk randevunuzu oluşturmak için hemen bize katılın.</p>
+          </div>
+          <a class="v-btn" asp-controller="Account" asp-action="Register">Hemen Üye Ol <i class="bi bi-arrow-up-right"></i></a>
+        </div>
+      </div>
     </section>
+  }
+
+@section Footer {
+    <footer>
+        <div class="v-container footer-inner">
+            <a class="brand footer-brand" href="#top">
+                <span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span>
+                vetality.
+            </a>
+            <span>© 2026 Vetality · Sevgiyle, sağlıkla.</span>
+            <a class="back-top" href="#top">Yukarı dön ↑</a>
+        </div>
+    </footer>
+}
+
+@section Scripts {
+    <script src="~/js/home.js" asp-append-version="true"></script>
 }

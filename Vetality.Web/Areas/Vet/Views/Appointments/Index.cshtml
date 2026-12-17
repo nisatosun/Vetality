@@ -4,42 +4,99 @@
     ViewData["Title"] = "Günlük Programım";
     var filter = (AppointmentFilterViewModel)ViewData["Filter"]!;
 }
-
-<h1 class="h3">Günlük Programım</h1>
-<p class="text-muted mb-4">Size atanan randevular. Onay, red, tamamlama ve muayene notu için randevunun detayını açın.</p>
-
-<partial name="_AppointmentFilter" model="filter" />
-
-@if (Model.Count == 0)
-{
-    @* An inactive veterinarian gets an empty list from the service and sees the same text (D80). *@
-    <p class="text-muted">@(filter.IsActive ? "Bu filtreye uyan randevu yok." : "Size ait randevu yok.")</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/vet-appointments.css" asp-append-version="true" />
 }
-else
-{
-    <div class="d-grid gap-3">
+
+<div class="v-container">
+    <div class="page-head">
+        <div>
+            <div class="kicker"><i class="bi bi-clipboard2-pulse"></i> Veteriner Hekim Paneli</div>
+            <h1>Günlük Programım</h1>
+            <p class="page-sub">Size atanan randevu taleplerini onaylayabilir, tamamlanan muayeneler için tanı notu ve aşı kaydı oluşturabilirsiniz.</p>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <partial name="_AppointmentFilter" model="filter" />
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        @* An inactive veterinarian gets an empty list from the service and sees the same text (D80). *@
+        <p class="empty-state">@(filter.IsActive ? "Bu filtreye uyan randevu yok." : "Size ait randevu yok.")</p>
+    }
+    <div class="apt-list">
         @foreach (var appointment in Model)
         {
-            <div class="card">
-                <div class="card-body row g-3 align-items-center">
-                    <div class="col-md-3">
-                        <div class="h5 mb-0">@appointment.StartTime.ToString("HH:mm") – @appointment.EndTime.ToString("HH:mm")</div>
-                        <div class="text-muted">@appointment.StartTime.ToString("dd.MM.yyyy") · @appointment.DurationMinutes dk</div>
-                    </div>
-                    <div class="col-md-7">
-                        <div class="mb-1"><strong>@appointment.ServiceName</strong> <partial name="_StatusBadge" model="appointment.Status" /></div>
-                        @* Owner: name only (D84). *@
-                        <div>Hayvan: @appointment.PetName <span class="text-muted">· Sahibi: @appointment.OwnerName</span></div>
-                        @if (appointment.OwnerNote is not null)
-                        {
-                            <div class="text-muted small text-break">Üye notu: @appointment.OwnerNote</div>
-                        }
-                    </div>
-                    <div class="col-md-2 text-md-end">
-                        <a asp-action="Details" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
-                    </div>
+            <article class="apt-card">
+                <div class="time-box">
+                    <span class="time-range">@appointment.StartTime.ToString("HH:mm") – @appointment.EndTime.ToString("HH:mm")</span>
+                    <span class="time-date">@appointment.StartTime.ToString("dd MMM yyyy")</span>
+                    <span class="time-dur">@appointment.DurationMinutes dakika</span>
                 </div>
-            </div>
+
+                <div class="apt-info">
+                    <div class="apt-top-row">
+                        <h2><a asp-action="Details" asp-route-id="@appointment.Id">@appointment.ServiceName</a></h2>
+                        <partial name="_StatusBadge" model="appointment.Status" />
+                    </div>
+                    <div class="patient-line">
+                        <span><i class="bi bi-suit-heart"></i> Hasta:
+                            @if (appointment.Status is AppointmentStatus.Rejected or AppointmentStatus.Cancelled)
+                            {
+                                @* The pet page may be closed to this veterinarian (D27), so no link. *@
+                                <strong>@appointment.PetName (@appointment.PetKind)</strong>
+                            }
+                            else
+                            {
+                                <a asp-controller="Pets" asp-action="Details" asp-route-id="@appointment.PetId">@appointment.PetName (@appointment.PetKind)</a>
+                            }
+                        </span>
+                        @* Owner: name only (D84). *@
+                        <span><i class="bi bi-person"></i> Sahibi: <strong>@appointment.OwnerName</strong></span>
+                    </div>
+                    @if (appointment.OwnerNote is not null)
+                    {
+                        <div class="owner-note text-break"><strong>Üye Notu:</strong> @appointment.OwnerNote</div>
+                    }
+                </div>
+
+                @* Which buttons: decided by AppointmentService (§5.2). *@
+                <div class="apt-actions">
+                    @if (appointment.CanApprove)
+                    {
+                        <form asp-action="Approve" asp-route-id="@appointment.Id" asp-route-toList="true" method="post">
+                            <button type="submit" class="btn-act btn-approve"><i class="bi bi-check2-circle"></i> Onayla</button>
+                        </form>
+                    }
+                    @if (appointment.CanReject)
+                    {
+                        <button type="button" class="btn-act btn-reject" data-bs-toggle="modal" data-bs-target="#rejectModal"
+                                data-url="@Url.Action("Reject", new { id = appointment.Id, toList = true })"><i class="bi bi-x-circle"></i> Reddet</button>
+                    }
+                    @if (appointment.CanComplete)
+                    {
+                        <form asp-action="CompleteAndWriteNote" asp-route-id="@appointment.Id" method="post">
+                            <button type="submit" class="btn-act btn-complete"><i class="bi bi-check2-all"></i> Tamamla &amp; Not Yaz</button>
+                        </form>
+                    }
+                    @if (appointment.CanWriteNote)
+                    {
+                        <a asp-action="ExaminationNote" asp-route-id="@appointment.Id" class="btn-act v-btn-secondary"><i class="bi bi-pencil-square"></i> Muayene Notu</a>
+                    }
+                    @if (appointment.Status is AppointmentStatus.Approved or AppointmentStatus.Completed)
+                    {
+                        <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@appointment.PetId" class="btn-act v-btn-secondary"><i class="bi bi-shield-plus"></i> Aşı Ekle</a>
+                    }
+                </div>
+            </article>
         }
     </div>
+</div>
+
+<partial name="_RejectModal" model="new AppointmentRejectViewModel()" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
 }

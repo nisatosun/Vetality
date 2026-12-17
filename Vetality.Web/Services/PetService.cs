@@ -7,18 +7,13 @@ using Vetality.Web.Models.Enums;
 
 namespace Vetality.Web.Services;
 
-public class PetService(AppDbContext db, IWebHostEnvironment environment, IVaccinationService vaccinationService) : IPetService
+public class PetService(AppDbContext db, PhotoStorage photos, IVaccinationService vaccinationService) : IPetService
 {
     // D27: a Rejected or Cancelled appointment does not open the pet's record.
     private static readonly AppointmentStatus[] VisibleStatuses =
         [AppointmentStatus.Pending, AppointmentStatus.Approved, AppointmentStatus.Completed];
 
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
-
-    private const long MaxPhotoBytes = 2 * 1024 * 1024;   // 2 MB (D64)
-
-    // Outside wwwroot, so a photo is only reachable through the ownership-checked Photo action (D64, S8).
-    private string PhotoFolder => Path.Combine(environment.ContentRootPath, "App_Data", "uploads");
 
     public Task<List<Pet>> GetOwnedAsync(string ownerId) =>
         db.Pets.AsNoTracking()
@@ -58,7 +53,7 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
             ? $"{p.Name} ({p.Species.GetDisplayName()})"
             : $"{p.Name} ({p.Species.GetDisplayName()}, {p.Breed})"));
 
-    public async Task<ServiceResult<int>> CreateAsync(string ownerId, Pet pet)
+    public async Task<ServiceResult<int>> CreateAsync(string ownerId, Pet pet, IFormFile? photo = null)
     {
         var error = Validate(pet);
         if (error is not null)
@@ -67,13 +62,15 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
         // A new entity with only the allowed fields: the owner comes from the parameter.
         var created = new Pet { OwnerId = ownerId };
         CopyFields(pet, created);
-
         db.Pets.Add(created);
-        await db.SaveChangesAsync();
-        return ServiceResult<int>.Success(created.Id);   // EF fills Id after the INSERT
+
+        var saved = await SaveWithPhotoAsync(created, photo);
+        return saved.Succeeded
+            ? ServiceResult<int>.Success(created.Id)   // EF fills Id after the INSERT
+            : ServiceResult<int>.Failure(saved.ErrorType!.Value, [.. saved.Errors]);
     }
 
-    public async Task<ServiceResult> UpdateAsync(string ownerId, int id, Pet updated)
+    public async Task<ServiceResult> UpdateAsync(string ownerId, int id, Pet updated, IFormFile? photo = null)
     {
         var pet = await db.Pets.SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId);
         if (pet is null)
@@ -84,8 +81,7 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
             return ServiceResult.Failure(ServiceErrorType.Validation, error);
 
         CopyFields(updated, pet);   // OwnerId is not among the copied fields
-        await db.SaveChangesAsync();
-        return ServiceResult.Success();
+        return await SaveWithPhotoAsync(pet, photo);
     }
 
     public async Task<ServiceResult> DeleteAsync(string ownerId, int id)
@@ -113,7 +109,7 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
         }
 
         // After SaveChanges: if the delete had failed, the record would still need its file (D64, D69).
-        TryDeleteFile(pet.PhotoPath);
+        photos.TryDelete(pet.PhotoPath);
         return ServiceResult.Success();
     }
 
@@ -123,38 +119,38 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
         if (pet is null)
             return ServiceResult.Failure(ServiceErrorType.NotFound, "Hayvan bulunamadı.");
 
-        if (photo is null || photo.Length == 0)
-            return ServiceResult.Failure(ServiceErrorType.Validation, "Bir fotoğraf dosyası seçin.");
-        if (photo.Length > MaxPhotoBytes)
-            return ServiceResult.Failure(ServiceErrorType.Validation, "Fotoğraf en fazla 2 MB olabilir.");
+        return photo is null
+            ? ServiceResult.Failure(ServiceErrorType.Validation, "Bir fotoğraf dosyası seçin.")
+            : await SaveWithPhotoAsync(pet, photo);
+    }
 
-        // The user's file name and Content-Type are never used: both can be anything.
-        var extension = await DetectImageExtensionAsync(photo);
-        if (extension is null)
-            return ServiceResult.Failure(ServiceErrorType.Validation, "Yalnızca JPEG veya PNG fotoğraf yüklenebilir.");
-
-        // Random name (D9): no user text reaches the path, and names cannot be guessed.
-        var fileName = Guid.NewGuid().ToString("N") + extension;
-        Directory.CreateDirectory(PhotoFolder);   // does nothing if it already exists
-        await using (var file = new FileStream(Path.Combine(PhotoFolder, fileName), FileMode.CreateNew))
+    // Saves the pet, with a new photo if one was sent (D119). Order (D64): new file, then the record, then the old file.
+    // A refused photo stops everything: nothing is saved.
+    private async Task<ServiceResult> SaveWithPhotoAsync(Pet pet, IFormFile? photo)
+    {
+        if (photo is null)
         {
-            await photo.CopyToAsync(file);   // opens a new read stream, from the first byte
+            await db.SaveChangesAsync();
+            return ServiceResult.Success();
         }
 
-        // Order (D64): new file first, then the record, then the old file.
+        var saved = await photos.SaveAsync(photo);
+        if (!saved.Succeeded)
+            return saved;
+
         var oldFileName = pet.PhotoPath;
-        pet.PhotoPath = fileName;
+        pet.PhotoPath = saved.Value;
         try
         {
             await db.SaveChangesAsync();
         }
         catch
         {
-            TryDeleteFile(fileName);   // the record does not point to it → remove it
+            photos.TryDelete(saved.Value);   // the record does not point to it → remove it
             throw;
         }
 
-        TryDeleteFile(oldFileName);
+        photos.TryDelete(oldFileName);
         return ServiceResult.Success();
     }
 
@@ -171,12 +167,12 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
         // Record first, then the file: the database never points to a missing file.
         pet.PhotoPath = null;
         await db.SaveChangesAsync();
-        TryDeleteFile(fileName);
+        photos.TryDelete(fileName);
         return ServiceResult.Success();
     }
 
     public async Task<PetPhoto?> GetPhotoAsync(string ownerId, int id) =>
-        ToPhoto(await db.Pets
+        photos.Find(await db.Pets
             .Where(p => p.Id == id && p.OwnerId == ownerId)
             .Select(p => p.PhotoPath)
             .SingleOrDefaultAsync());
@@ -202,7 +198,7 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
             .ThenInclude(v => v.User);
 
     public async Task<PetPhoto?> GetPhotoForAdminAsync(int id) =>
-        ToPhoto(await db.Pets
+        photos.Find(await db.Pets
             .Where(p => p.Id == id)
             .Select(p => p.PhotoPath)
             .SingleOrDefaultAsync());
@@ -226,9 +222,15 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
         if (veterinarian is null)
             return null;
 
-        // No Owner: the pet page shows no owner details (D77, D84).
         var pet = await WithVaccinations(db.Pets.AsNoTracking()).SingleOrDefaultAsync(p => p.Id == id);
-        return pet is null ? null : new VeterinarianPetAccess(pet, veterinarian.Id, veterinarian.Name);
+        if (pet is null)
+            return null;
+
+        // Only the owner's name is read (D84, D121): the e-mail never leaves the database here.
+        var ownerName = await db.Pets.Where(p => p.Id == id)
+            .Select(p => p.Owner.FirstName + " " + p.Owner.LastName)
+            .SingleAsync();
+        return new VeterinarianPetAccess(pet, veterinarian.Id, veterinarian.Name, ownerName);
     }
 
     public async Task<PetPhoto?> GetPhotoForVeterinarianAsync(string userId, int id) =>
@@ -282,52 +284,8 @@ public class PetService(AppDbContext db, IWebHostEnvironment environment, IVacci
     private static ServiceResult VaccinationNotFound() =>
         ServiceResult.Failure(ServiceErrorType.NotFound, "Aşı kaydı bulunamadı.");
 
-    // Shared by the member and Admin photo methods: file name → full path + MIME type.
-    // null when there is no photo or the file is missing on disk.
-    private PetPhoto? ToPhoto(string? fileName)
-    {
-        if (fileName is null)
-            return null;
-
-        var path = Path.Combine(PhotoFolder, fileName);
-        if (!File.Exists(path))
-            return null;
-
-        // The extension was decided from the file's own bytes when it was saved.
-        return new PetPhoto(path, fileName.EndsWith(".png") ? "image/png" : "image/jpeg");
-    }
-
-    // Reads the "magic number" at the start of the file: the real type, whatever its name says.
-    // JPEG: FF D8 FF · PNG: 89 50 4E 47 0D 0A 1A 0A. Anything else → null.
-    private static async Task<string?> DetectImageExtensionAsync(IFormFile photo)
-    {
-        var header = new byte[8];
-        await using var stream = photo.OpenReadStream();
-        var read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false);
-
-        if (read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
-            return ".jpg";
-        if (read == 8 && header.SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
-            return ".png";
-        return null;
-    }
-
-    // A file that cannot be deleted does not make the operation fail (D64): at worst an unused file remains.
     private static ServiceResult HasAppointments() =>
         ServiceResult.Failure(ServiceErrorType.Conflict, "Bu hayvanın randevu kayıtları olduğu için silinemez.");
-
-    private void TryDeleteFile(string? fileName)
-    {
-        if (fileName is null)
-            return;
-        try
-        {
-            File.Delete(Path.Combine(PhotoFolder, fileName));   // no error if it does not exist
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-        }
-    }
 
     // Rules that must hold for MVC, API and MCP alike (D4, D67). Messages match the form's.
     private static string? Validate(Pet pet)

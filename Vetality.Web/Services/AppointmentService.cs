@@ -35,6 +35,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     public Task<List<Veterinarian>> GetVeterinariansForServiceAsync(int serviceId) =>
         db.Veterinarians.AsNoTracking()
             .Include(v => v.User)
+            .Include(v => v.Specialties).ThenInclude(s => s.Specialty)
             .Where(v => v.IsActive && v.ServiceOfferings.Any(o => o.ServiceId == serviceId && o.Service.IsActive))
             .OrderBy(v => v.User.FirstName).ThenBy(v => v.User.LastName)
             .ToListAsync();
@@ -56,6 +57,13 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         WithDetails(db.Appointments.AsNoTracking())
             .SingleOrDefaultAsync(a => a.Id == id && a.Pet.OwnerId == ownerId);
 
+    // Examination history on the pet page (D119): the member's own pet only (S8), completed appointments with a note (F10).
+    public Task<List<Appointment>> GetExaminationHistoryAsync(string ownerId, int petId) =>
+        OwnedQuery(ownerId)
+            .Where(a => a.PetId == petId && a.Status == AppointmentStatus.Completed && a.ExaminationNote != null)
+            .OrderByDescending(a => a.StartTime)
+            .ToListAsync();
+
     public bool CanOwnerEdit(Appointment appointment) => appointment.Status == AppointmentStatus.Pending;   // D19
 
     public bool CanOwnerCancel(Appointment appointment) =>
@@ -63,8 +71,22 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
 
     // ---------- free times (§5.3) ----------
 
-    public Task<ServiceResult<List<DateTime>>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date) =>
-        GetSlotsAsync(veterinarianId, serviceId, date, excludeAppointmentId: 0);
+    public async Task<ServiceResult<List<DateTime>>> GetAvailableSlotsAsync(int veterinarianId, int serviceId, DateOnly date) =>
+        OnlyFree(await GetSlotsAsync(veterinarianId, serviceId, date, excludeAppointmentId: 0));
+
+    // The booking form (D118) also shows the taken times, as disabled buttons.
+    public async Task<ServiceResult<List<DaySlot>>> GetDaySlotsAsync(
+        string ownerId, int? appointmentId, int veterinarianId, int serviceId, DateOnly date)
+    {
+        if (appointmentId is { } id && !await IsOwnPendingAsync(ownerId, id))
+            return ServiceResult<List<DaySlot>>.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
+
+        return await GetSlotsAsync(veterinarianId, serviceId, date, appointmentId ?? 0);
+    }
+
+    private static ServiceResult<List<DateTime>> OnlyFree(ServiceResult<List<DaySlot>> slots) => slots.Succeeded
+        ? ServiceResult<List<DateTime>>.Success(slots.Value!.Where(s => s.IsFree).Select(s => s.Start).ToList())
+        : ServiceResult<List<DateTime>>.Failure(slots.ErrorType!.Value, [.. slots.Errors]);
 
     // D93: no rule of its own. The service check is rule 2's own (CheckServiceAsync), so a missing or inactive
     // service gives the same Validation message even when no veterinarian offers it; the free times of each
@@ -92,24 +114,27 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     public async Task<ServiceResult<List<DateTime>>> GetAvailableSlotsForEditAsync(
         string ownerId, int appointmentId, int veterinarianId, int serviceId, DateOnly date)
     {
-        if (!await db.Appointments.AnyAsync(a => a.Id == appointmentId && a.Pet.OwnerId == ownerId
-                                                 && a.Status == AppointmentStatus.Pending))
+        if (!await IsOwnPendingAsync(ownerId, appointmentId))
             return ServiceResult<List<DateTime>>.Failure(ServiceErrorType.NotFound, AppointmentNotFound);
 
-        return await GetSlotsAsync(veterinarianId, serviceId, date, appointmentId);
+        return OnlyFree(await GetSlotsAsync(veterinarianId, serviceId, date, appointmentId));
     }
 
-    // Every 15 minutes of each availability window is a candidate; it stays if
-    // [start, start + duration] passes rule 5 and rule 6a and the start is in the future.
-    private async Task<ServiceResult<List<DateTime>>> GetSlotsAsync(int veterinarianId, int serviceId, DateOnly date, int excludeAppointmentId)
+    private Task<bool> IsOwnPendingAsync(string ownerId, int appointmentId) =>
+        db.Appointments.AnyAsync(a => a.Id == appointmentId && a.Pet.OwnerId == ownerId
+                                      && a.Status == AppointmentStatus.Pending);
+
+    // Every 15 minutes of each availability window is a candidate; it stays if [start, start + duration] passes
+    // rule 5, and it is free if it also passes rule 6a and the start is in the future.
+    private async Task<ServiceResult<List<DaySlot>>> GetSlotsAsync(int veterinarianId, int serviceId, DateOnly date, int excludeAppointmentId)
     {
         var (service, error) = await CheckServiceAndVeterinarianAsync(serviceId, veterinarianId);
         if (error is not null)
-            return ServiceResult<List<DateTime>>.Failure(ServiceErrorType.Validation, error);
+            return ServiceResult<List<DaySlot>>.Failure(ServiceErrorType.Validation, error);
 
-        var slots = new List<DateTime>();
+        var slots = new List<DaySlot>();
         if (date < ClinicClock.Today)
-            return ServiceResult<List<DateTime>>.Success(slots);
+            return ServiceResult<List<DaySlot>>.Success(slots);
 
         var day = await LoadDayScheduleAsync(veterinarianId, date.DayOfWeek);
         var dayStart = date.ToDateTime(TimeOnly.MinValue);
@@ -127,14 +152,13 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
             for (var start = date.ToDateTime(window.StartTime); start < windowEnd; start = start.AddMinutes(SlotStepMinutes))
             {
                 var end = start.AddMinutes(service!.DurationMinutes);
-                if (start > now
-                    && CheckWorkingTime(day, start, end) is null
-                    && !taken.Any(a => start < a.EndTime && end > a.StartTime))
-                    slots.Add(start);
+                if (CheckWorkingTime(day, start, end) is null)
+                    slots.Add(new DaySlot(start,
+                        IsFree: start > now && !taken.Any(a => start < a.EndTime && end > a.StartTime)));
             }
         }
 
-        return ServiceResult<List<DateTime>>.Success(slots);
+        return ServiceResult<List<DaySlot>>.Success(slots);
     }
 
     // ---------- create and edit (§5.1) ----------
@@ -567,6 +591,8 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         // An undefined status (99, "abc") never gets here: query-string binding already answers 400.
         if (filter.Status is { } status)
             query = query.Where(a => a.Status == status);
+        if (filter.VeterinarianId is { } veterinarianId)
+            query = query.Where(a => a.VeterinarianId == veterinarianId);
         if (filter.From is { } from)
         {
             var fromStart = from.ToDateTime(TimeOnly.MinValue);

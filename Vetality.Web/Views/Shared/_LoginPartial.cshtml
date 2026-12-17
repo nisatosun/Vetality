@@ -1,31 +1,39 @@
 @using Microsoft.AspNetCore.Identity
 @using Vetality.Web.Models.Entities
+@using Vetality.Web.Services
+@using Vetality.Web.ViewModels
 @inject UserManager<ApplicationUser> UserManager
-@* Right side of the navbar: the user's name + logout, or login + register (S5, S6, D114).
+@inject IVeterinarianService VeterinarianService
+@* Right side of the menu: the user's name + logout, or login + register (S5, S6, D114).
    User = the ClaimsPrincipal read from the authentication cookie (UseAuthentication). *@
-<ul class="navbar-nav align-items-xl-center">
-    @if (User.Identity?.IsAuthenticated == true)
+@if (User.Identity?.IsAuthenticated == true)
+{
+    // The cookie holds only the e-mail (D46), so the name is read from the database on each page.
+    var user = await UserManager.GetUserAsync(User);
+    var name = user is null ? User.Identity.Name : $"{user.FirstName} {user.LastName}";
+    var icon = "bi-person-circle";
+    if (User.IsInRole(Roles.Admin))
     {
-        // The cookie holds only the e-mail (D46), so the name is read from the database: one query per page.
-        var user = await UserManager.GetUserAsync(User);
-        <li class="nav-item">
-            <span class="nav-link user-name">@(user is null ? User.Identity.Name : $"{user.FirstName} {user.LastName}")</span>
-        </li>
-
+        (name, icon) = ("Klinik Yöneticisi", "bi-shield-check");
+    }
+    else if (user is not null && User.IsInRole(Roles.Veteriner))
+    {
+        // null for an inactive veterinarian: then only the name.
+        var veterinarian = await VeterinarianService.GetOwnAsync(user.Id);
+        (name, icon) = (veterinarian is null ? name : VeterinarianName.Short(veterinarian), "bi-person-badge");
+    }
+    <div class="user-menu">
+        <span class="user-chip"><i class="bi @icon"></i> @name</span>
         @* Logout is POST + anti-forgery token (the form tag helper adds the token). *@
-        <li class="nav-item">
-            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Çıkış</button>
-            </form>
-        </li>
-    }
-    else
-    {
-        <li class="nav-item">
-            <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
-        </li>
-        <li class="nav-item">
-            <a class="btn btn-sm btn-primary" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
-        </li>
-    }
-</ul>
+        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit" class="btn-logout">Çıkış Yap</button>
+        </form>
+    </div>
+}
+else
+{
+    <div class="nav-actions collapsible">
+        <a class="login" asp-area="" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+        <a class="v-btn" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+}

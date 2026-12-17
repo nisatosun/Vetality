@@ -1,0 +1,19 @@
+@model Vetality.Web.ViewModels.Appointments.AppointmentViewModel
+@* Diagnosis, treatment and notes of one appointment (F10): pet pages and appointment details. *@
+<div class="note-grid">
+    <div class="note-field">
+        <span>Tanı</span>
+        <p class="user-text">@Model.Diagnosis</p>
+    </div>
+    <div class="note-field">
+        <span>Tedavi</span>
+        <p class="user-text">@(Model.Treatment ?? "—")</p>
+    </div>
+    @if (Model.ExaminationNotes is not null)
+    {
+        <div class="note-field note-full">
+            <span>Hekim Notu</span>
+            <p class="user-text">@Model.ExaminationNotes</p>
+        </div>
+    }
+</div>

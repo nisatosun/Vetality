@@ -1,0 +1,69 @@
+@model Vetality.Web.ViewModels.Appointments.WorkingWeekViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Çalışma Saatlerim";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/vet-availability.css" asp-append-version="true" />
+}
+
+<div class="v-container">
+    <div class="page-head">
+        <div class="kicker"><i class="bi bi-clock"></i> Müsaitlik Ayarları</div>
+        <h1>Çalışma Saatlerim</h1>
+        <p class="page-sub">Randevu sisteminde hastalara açık görünecek haftalık çalışma gün ve saat aralıklarınızı düzenleyebilirsiniz.</p>
+    </div>
+
+    <div class="schedule-grid">
+        <section class="v-card">
+            <h2><i class="bi bi-calendar-week"></i> Haftalık Mesai Planı</h2>
+            <p class="card-desc">Pasif olarak işaretlenen günlerde yeni randevu talebi alınmaz.</p>
+
+            <form asp-action="Index" method="post">
+                <div asp-validation-summary="All" class="val-summary" role="alert"></div>
+                <div class="days-list">
+                    @* Names like Days[0].StartTime: model binding rebuilds the list from the index.
+                       A day with two windows (e.g. a lunch break) has two rows. *@
+                    @for (var i = 0; i < Model.Days.Count; i++)
+                    {
+                        var working = Model.Days[i].IsWorking;
+                        var name = CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(Model.Days[i].DayOfWeek);
+                        <div class="day-row @(working ? "" : "off")">
+                            <input type="hidden" asp-for="Days[i].DayOfWeek" />
+                            <label class="day-check"><input asp-for="Days[i].IsWorking" /> @name</label>
+                            @* required: checked by the browser's own validation, skipped while disabled. *@
+                            <div class="time-field"><span>Başlangıç</span><input type="time" name="Days[@i].StartTime" value="@((Model.Days[i].StartTime ?? (working ? null : new TimeOnly(9, 0)))?.ToString("HH:mm"))" aria-label="@name başlangıç" required disabled="@(!working)" /></div>
+                            <div class="time-field"><span>Bitiş</span><input type="time" name="Days[@i].EndTime" value="@((Model.Days[i].EndTime ?? (working ? null : new TimeOnly(17, 0)))?.ToString("HH:mm"))" aria-label="@name bitiş" required disabled="@(!working)" /></div>
+                        </div>
+                    }
+                </div>
+                <div class="save-bar">
+                    <button type="submit" class="btn-submit"><i class="bi bi-check2"></i> Çalışma Saatlerini Kaydet</button>
+                </div>
+            </form>
+        </section>
+
+        @* Assigned by the Admin; read-only here. *@
+        <aside class="v-card">
+            <h2><i class="bi bi-award"></i> Uzmanlık &amp; Hizmetler</h2>
+            <p class="card-desc">Klinik yönetimi tarafından profilinize tanımlanan uzmanlık ve hizmet kalemleri.</p>
+            @foreach (var specialty in Model.Specialties)
+            {
+                <span class="spec-badge">@specialty</span>
+            }
+            <div class="service-chips">
+                @foreach (var service in Model.Services)
+                {
+                    <div class="service-chip">
+                        <strong>@service.Name</strong>
+                        <span>@service.DurationMinutes dk</span>
+                    </div>
+                }
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/vet-availability.js" asp-append-version="true"></script>
+}

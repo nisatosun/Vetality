@@ -7,7 +7,9 @@ using Vetality.Web.Authorization;
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Models.Enums;
 using Vetality.Web.Services;
+using Vetality.Web.ViewModels;
 using Vetality.Web.ViewModels.Appointments;
+using Vetality.Web.ViewModels.Pets;
 
 namespace Vetality.Web.Controllers;
 
@@ -34,8 +36,9 @@ public class AppointmentsController(
         if (!result.Succeeded)
             return BadRequest();
 
-        ViewData["Filter"] = new AppointmentFilterViewModel(status);
-        return View(result.Value!.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Member)).ToList());
+        var total = status is null ? result.Value!.Count : (await appointmentService.GetOwnedAsync(UserId)).Count;
+        ViewData["Filter"] = new AppointmentFilterViewModel(status, total);
+        return View(result.Value!.Select(ToViewModel).ToList());
     }
 
     [HttpGet]
@@ -45,10 +48,16 @@ public class AppointmentsController(
         if (appointment is null)
             return NotFound();   // another member's appointment (D14)
 
+        return View(ToViewModel(appointment));
+    }
+
+    // With the buttons the service's rules allow; used by the list (D118) and the details page.
+    private AppointmentViewModel ToViewModel(Appointment appointment)
+    {
         var model = AppointmentViewModel.FromEntity(appointment, AppointmentViewer.Member);
         model.CanEdit = appointmentService.CanOwnerEdit(appointment);
         model.CanCancel = appointmentService.CanOwnerCancel(appointment);
-        return View(model);
+        return model;
     }
 
     // ---------- create ----------
@@ -96,6 +105,7 @@ public class AppointmentsController(
         {
             Id = id,
             PetName = appointment.Pet.Name,
+            PetLabel = PetLabel(appointment.Pet),
             ServiceId = appointment.ServiceId,
             VeterinarianId = appointment.VeterinarianId,
             Date = DateOnly.FromDateTime(appointment.StartTime),
@@ -116,6 +126,7 @@ public class AppointmentsController(
 
         model.Id = id;
         model.PetName = appointment.Pet.Name;
+        model.PetLabel = PetLabel(appointment.Pet);
         ModelState.Remove(nameof(model.PetId));   // the pet does not change and is not posted (D83)
 
         if (!ModelState.IsValid)
@@ -133,10 +144,10 @@ public class AppointmentsController(
 
     // ---------- cancel (D23, D74) ----------
 
-    // No confirmation page (as pet delete, D69); the button is on the details page.
+    // No confirmation page (as pet delete, D69). toList: the button on the list goes back to the list (D118).
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Cancel([FromRoute] int id)
+    public async Task<IActionResult> Cancel([FromRoute] int id, [FromQuery] bool toList)
     {
         var result = await appointmentService.CancelByOwnerAsync(UserId, id);
         if (result.ErrorType == ServiceErrorType.NotFound)
@@ -146,7 +157,7 @@ public class AppointmentsController(
             TempData["Success"] = "Randevu iptal edildi.";
         else
             TempData["Error"] = string.Join(" ", result.Errors);
-        return RedirectToAction(nameof(Details), new { id });
+        return toList ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id });
     }
 
     // ---------- JSON for the jQuery form (D72) ----------
@@ -159,29 +170,35 @@ public class AppointmentsController(
         return Json(veterinarians.Select(v => new
         {
             id = v.Id,
-            name = $"{v.User.FirstName} {v.User.LastName} ({v.Title})"
+            name = VeterinarianName.Short(v),
+            specialties = string.Join(", ", v.Specialties.Select(s => s.Specialty.Name))
         }));
     }
 
-    // Free start times, e.g. ["09:00", "09:15"]. With appointmentId (edit form) the appointment's own
-    // time counts as free — only for the member's own Pending appointment, else 404 (S8).
+    // Start times of the day, e.g. [{ "time": "09:00", "free": true }]; taken ones are drawn disabled (D118).
+    // With appointmentId (edit form) the appointment's own time counts as free — only for the member's own
+    // Pending appointment, else 404 (S8).
     // A failed rule → 400 with the reason.
     [HttpGet]
     public async Task<IActionResult> Slots([FromQuery] int veterinarianId, [FromQuery] int serviceId, [FromQuery] DateOnly date, [FromQuery] int? appointmentId)
     {
-        var result = appointmentId is { } editedId
-            ? await appointmentService.GetAvailableSlotsForEditAsync(UserId, editedId, veterinarianId, serviceId, date)
-            : await appointmentService.GetAvailableSlotsAsync(veterinarianId, serviceId, date);
+        var result = await appointmentService.GetDaySlotsAsync(UserId, appointmentId, veterinarianId, serviceId, date);
 
         if (result.ErrorType == ServiceErrorType.NotFound)
             return NotFound();
         if (!result.Succeeded)
             return BadRequest(new { errors = result.Errors });
 
-        return Json(result.Value!.Select(s => s.ToString("HH:mm", CultureInfo.InvariantCulture)));
+        return Json(result.Value!.Select(s => new
+        {
+            time = s.Start.ToString("HH:mm", CultureInfo.InvariantCulture),
+            free = s.IsFree
+        }));
     }
 
     // ---------- helpers ----------
+
+    private static string PetLabel(Pet pet) => $"{pet.Name} ({PetViewModel.KindOf(pet)})";
 
     // Date + time → clinic local time, Kind=Unspecified (D29, D42). Called after ModelState.IsValid.
     private static DateTime StartTime(AppointmentFormViewModel model) => model.Date!.Value.ToDateTime(model.Time!.Value);
@@ -199,10 +216,10 @@ public class AppointmentsController(
     private async Task<AppointmentFormViewModel> WithOptionsAsync(AppointmentFormViewModel model)
     {
         model.Pets = (await petService.GetOwnedAsync(UserId))   // own pets only (S8)
-            .Select(p => new SelectListItem(p.Name, p.Id.ToString()))
+            .Select(p => new SelectListItem($"{p.Name} ({PetViewModel.KindOf(p)})", p.Id.ToString()))
             .ToList();
         model.Services = (await appointmentService.GetBookableServicesAsync())   // active services only
-            .Select(s => new SelectListItem($"{s.Name} – {s.DurationMinutes} dk – {s.Price.ToString("C")}", s.Id.ToString()))
+            .Select(s => new BookingService(s.Id, s.Name, s.DurationMinutes, s.Price))
             .ToList();
         return model;
     }

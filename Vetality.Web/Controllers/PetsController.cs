@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Vetality.Web.Authorization;
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Services;
+using Vetality.Web.ViewModels.Appointments;
 using Vetality.Web.ViewModels.Pets;
 
 namespace Vetality.Web.Controllers;
@@ -11,7 +12,8 @@ namespace Vetality.Web.Controllers;
 // A member's own pets (F7, F8, S2). Create and Edit share the same view (Form.cshtml).
 // Ownership is checked in PetService (D4); here we only pass the signed-in user's id.
 [Authorize(Roles = Roles.Uye)]
-public class PetsController(IPetService petService, UserManager<ApplicationUser> userManager) : Controller
+public class PetsController(
+    IPetService petService, IAppointmentService appointmentService, UserManager<ApplicationUser> userManager) : Controller
 {
     // Read from the authentication cookie, never from the form or the URL (S8).
     // [Authorize] guarantees a signed-in user, so it is not null.
@@ -28,7 +30,7 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
     public async Task<IActionResult> Details([FromRoute] int id)
     {
         var pet = await petService.GetOwnedByIdAsync(UserId, id);
-        return pet is null ? NotFound() : View(PetViewModel.FromEntity(pet));   // another member's pet → 404 (D14)
+        return pet is null ? NotFound() : await DetailsViewAsync(pet);   // another member's pet → 404 (D14)
     }
 
     [HttpGet]
@@ -36,12 +38,12 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(PetViewModel model)
+    public async Task<IActionResult> Create(PetViewModel model, IFormFile? photo)
     {
         if (!ModelState.IsValid)
             return View("Form", model);
 
-        var result = await petService.CreateAsync(UserId, ToEntity(model));
+        var result = await petService.CreateAsync(UserId, ToEntity(model), photo);
         return result.Succeeded
             ? RedirectToAction("Details", new { id = result.Value })
             : FormErrors(result, model);
@@ -56,12 +58,18 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit([FromRoute] int id, PetViewModel model)
+    public async Task<IActionResult> Edit([FromRoute] int id, PetViewModel model, IFormFile? photo)
     {
+        // Another member's (or a missing) pet is 404 before any form error (D14); also gives the form its current photo.
+        var pet = await petService.GetOwnedByIdAsync(UserId, id);
+        if (pet is null)
+            return NotFound();
+        model.PhotoPath = pet.PhotoPath;
+
         if (!ModelState.IsValid)
             return View("Form", model);
 
-        var result = await petService.UpdateAsync(UserId, id, ToEntity(model));
+        var result = await petService.UpdateAsync(UserId, id, ToEntity(model), photo);
         return result.Succeeded
             ? RedirectToAction("Details", new { id })
             : FormErrors(result, model);
@@ -114,7 +122,15 @@ public class PetsController(IPetService petService, UserManager<ApplicationUser>
 
         foreach (var error in result.Errors)
             ModelState.AddModelError(string.Empty, error);
-        return View("Details", PetViewModel.FromEntity(pet));
+        return await DetailsViewAsync(pet);
+    }
+
+    private async Task<IActionResult> DetailsViewAsync(Pet pet)
+    {
+        var model = PetViewModel.FromEntity(pet);
+        model.Examinations = (await appointmentService.GetExaminationHistoryAsync(UserId, pet.Id))
+            .Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Member)).ToList();
+        return View("Details", model);
     }
 
     // Service result → HTTP (D51): NotFound → 404, other errors → back to the form.

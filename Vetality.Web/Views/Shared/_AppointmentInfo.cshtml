@@ -1,0 +1,35 @@
+@model Vetality.Web.ViewModels.Appointments.AppointmentViewModel
+@* Left card of the three appointment details pages (member, Admin, Veterinarian). Owner, contact and audit rows
+   follow the model's Show* flags, set from the viewer's role (D84).
+   Stored details (F13): duration and price are the snapshot taken at booking (D10, D83). *@
+<h1>@Model.ServiceName</h1>
+<span class="profile-breed"><partial name="_StatusBadge" model="Model.Status" /></span>
+
+<div class="info-list">
+    <div class="info-row">
+        <span>Hayvan</span>
+        @* Pets page of the same area (member, Admin, Veterinarian). *@
+        <strong><a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="text-link">@Model.PetName</a></strong>
+    </div>
+    @if (Model.ShowOwner)
+    {
+        <div class="info-row"><span>Sahibi</span><strong>@Model.OwnerName</strong></div>
+    }
+    @if (Model.ShowOwnerContact)
+    {
+        <div class="info-row"><span>E-posta</span><strong>@Model.OwnerEmail</strong></div>
+    }
+    <div class="info-row"><span>Hekim</span><strong>@Model.VeterinarianName</strong></div>
+    <div class="info-row"><span>Tarih</span><strong>@Model.StartTime.ToString("dd.MM.yyyy")</strong></div>
+    <div class="info-row"><span>Saat</span><strong>@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</strong></div>
+    <div class="info-row"><span>Süre</span><strong>@Model.DurationMinutes dakika</strong></div>
+    <div class="info-row"><span>Ücret</span><strong>@Model.Price.ToString("N2") ₺</strong></div>
+    @if (Model.ShowAuditTimes)
+    {
+        <div class="info-row"><span>Oluşturulma</span><strong>@Model.CreatedAt?.ToString("dd.MM.yyyy HH:mm")</strong></div>
+        @if (Model.DecidedAt is { } decidedAt)
+        {
+            <div class="info-row"><span>Karar zamanı</span><strong>@decidedAt.ToString("dd.MM.yyyy HH:mm")</strong></div>
+        }
+    }
+</div>

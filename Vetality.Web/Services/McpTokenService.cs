@@ -10,21 +10,29 @@ public class McpTokenService(AppDbContext db) : IMcpTokenService
 {
     private const int NameMaxLength = 100;   // column length (D60)
     private const int TokenBytes = 32;       // 256 random bits (D53)
+    private static readonly int[] AllowedExpiryDays = [30, 90, 365];   // or null = no time limit (D120)
 
     public async Task<ApplicationUser?> FindUserByTokenAsync(string rawToken)
     {
         var hash = ComputeHash(rawToken);
         var now = DateTime.UtcNow;   // compared with timestamptz columns → UTC (D42)
 
-        return await db.McpAccessTokens
+        var token = await db.McpAccessTokens.AsNoTracking()
             .Where(t => t.TokenHash == hash                          // uses the unique index
                         && t.RevokedAt == null                       // not revoked
                         && (t.ExpiresAt == null || t.ExpiresAt > now)) // not expired
-            .Select(t => t.User)
+            .Include(t => t.User)
             .SingleOrDefaultAsync();
+        if (token is null)
+            return null;
+
+        // "Son kullanım" on the member's token page (D120).
+        await db.McpAccessTokens.Where(t => t.Id == token.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.LastUsedAt, now));
+        return token.User;
     }
 
-    public async Task<ServiceResult<string>> CreateAsync(string userId, string name)
+    public async Task<ServiceResult<string>> CreateAsync(string userId, string name, int? expiryDays)
     {
         name = name?.Trim() ?? string.Empty;   // D60
         if (name.Length == 0)
@@ -32,16 +40,21 @@ public class McpTokenService(AppDbContext db) : IMcpTokenService
         if (name.Length > NameMaxLength)
             return ServiceResult<string>.Failure(ServiceErrorType.Validation, $"Token adı en fazla {NameMaxLength} karakter olabilir.");
 
+        if (expiryDays is { } days && !AllowedExpiryDays.Contains(days))
+            return ServiceResult<string>.Failure(ServiceErrorType.Validation, "Geçerlilik süresi geçersiz.");
+
         // RandomNumberGenerator = cryptographic randomness (System.Random can be predicted).
         var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(TokenBytes));
 
-        // ExpiresAt stays null: no time limit, the member revokes it instead (D104).
+        // expiryDays null → ExpiresAt null: no time limit, the member revokes it instead (D104, D120).
+        var now = DateTime.UtcNow;
         db.McpAccessTokens.Add(new McpAccessToken
         {
             UserId = userId,
             Name = name,
             TokenHash = ComputeHash(rawToken),
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now,
+            ExpiresAt = expiryDays is { } validDays ? now.AddDays(validDays) : null
         });
         await db.SaveChangesAsync();
         return ServiceResult<string>.Success(rawToken);

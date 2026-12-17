@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Vetality.Web.Authorization;
 using Vetality.Web.Data;
 using Vetality.Web.Models.Entities;
@@ -36,6 +37,22 @@ public class AccountService(AppDbContext db, UserManager<ApplicationUser> userMa
         await transaction.CommitAsync();
         return ServiceResult<ApplicationUser>.Success(user);
     }
+
+    // Subqueries instead of Include: only the shown columns are read, never the password hash.
+    // AspNetUserRoles + AspNetRoles are Identity's tables; each user has one role here.
+    public Task<List<UserSummary>> GetUsersAsync() =>
+        db.Users
+            .OrderBy(u => u.CreatedAt)
+            .Select(u => new UserSummary(
+                u.FirstName + " " + u.LastName,
+                u.Email!,
+                u.CreatedAt,
+                db.UserRoles.Where(ur => ur.UserId == u.Id)
+                    .Join(db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => r.Name)
+                    .FirstOrDefault(),
+                db.Pets.Count(p => p.OwnerId == u.Id),
+                db.Veterinarians.Where(v => v.UserId == u.Id).Select(v => (int?)v.Id).FirstOrDefault()))
+            .ToListAsync();
 
     // Identity errors → Validation with Turkish texts (TurkishIdentityErrorDescriber).
     // Distinct: an existing e-mail produces DuplicateUserName + DuplicateEmail with the same text.

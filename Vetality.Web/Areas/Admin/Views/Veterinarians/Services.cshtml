@@ -1,0 +1,45 @@
+@model VeterinarianServicesViewModel
+@{
+    ViewData["Title"] = "Hekim Hizmet Ataması";
+    ViewData["SimpleFooter"] = true;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/veterinarian-services.css" asp-append-version="true" />
+}
+
+<div class="assign-card">
+    <div class="card-top">
+        <div>
+            <div class="kicker"><i class="bi bi-list-check"></i> Yetkili Hizmet Tanımı</div>
+            <h1>Hekim Hizmet Ataması</h1>
+            <div class="vet-sub">Hekim: <strong>@Model.VeterinarianName</strong>@if (Model.Specialties.Length > 0) {<text> · Uzmanlık: <strong>@Model.Specialties</strong></text>}</div>
+        </div>
+        <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> Hekimlere Dön</a>
+    </div>
+
+    <form asp-action="Services" asp-route-id="@Model.VeterinarianId" method="post">
+        @* Same name on every box: the checked values arrive as one list (ServiceIds, F5).
+           The "checked" look follows the box in CSS (:has), no JavaScript. *@
+        <div class="services-checklist">
+            @foreach (var service in Model.Services)
+            {
+                <label class="check-item">
+                    <span class="check-left">
+                        <input type="checkbox" name="ServiceIds" value="@service.Id" checked="@Model.ServiceIds.Contains(service.Id)" />
+                        <span class="check-name">@service.Name</span>
+                    </span>
+                    <span class="check-meta">@service.DurationMinutes dk · @service.Price?.ToString("#,0.##") ₺</span>
+                </label>
+            }
+        </div>
+        @if (Model.Services.Count == 0)
+        {
+            <p class="empty-state">Aktif hizmet yok.</p>
+        }
+
+        <div class="form-actions">
+            <a asp-action="Index" class="btn-cancel">Vazgeç</a>
+            <button type="submit" class="btn-submit"><i class="bi bi-check2"></i> Atamaları Kaydet</button>
+        </div>
+    </form>
+</div>

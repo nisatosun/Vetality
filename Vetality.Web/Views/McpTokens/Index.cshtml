@@ -1,79 +1,140 @@
 @model McpTokenViewModel
 @{
-    ViewData["Title"] = "MCP Token'ları";
+    ViewData["Title"] = "MCP Tokenlarım";
+    var mcpUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/mcp";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/mcp-tokens.css" asp-append-version="true" />
 }
 
-<h1 class="h3 mb-3">MCP Token'ları</h1>
-<p class="text-muted">
-    Token, bir yapay zekâ asistanının (ör. VS Code) sizin adınıza hayvanlarınızın aşı takvimini görmesini
-    ve randevu oluşturmasını sağlar. Kullanmadığınız token'ı iptal edin.
-</p>
-
-@* Only in the answer to a successful create (D104); the list below never contains the value. *@
-@if (Model.NewToken is not null)
-{
-    <div class="alert alert-success" role="alert">
-        <p class="mb-2"><strong>Token oluşturuldu.</strong> Şimdi kopyalayın, bu değer bir daha gösterilmez.</p>
-        <code id="new-token" class="user-select-all text-break">@Model.NewToken</code>
-    </div>
-}
-
-<div class="row g-4">
-<div class="col-lg-4">
-<form asp-action="Create" method="post" class="card card-body">
-    <h2 class="h5 mb-3">Yeni token</h2>
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
-
-    <div class="mb-3">
-        <label asp-for="Name" class="form-label"></label>
-        <input asp-for="Name" class="form-control" placeholder="ör. VS Code" autocomplete="off" />
-        <span asp-validation-for="Name" class="text-danger small"></span>
+<div class="v-container">
+    <div class="page-head">
+        <div class="kicker"><i class="bi bi-cpu"></i> Yapay Zekâ Asistan Entegrasyonu</div>
+        <h1>MCP Erişim Tokenlarım</h1>
+        <p class="page-sub">VS Code veya uyumlu bir MCP istemcisi üzerinden kendi evcil hayvanlarınız ve randevularınızla işlem yapabilmek için kişisel erişim tokenı üretebilirsiniz.</p>
     </div>
 
-    <button type="submit" class="btn btn-primary">Token oluştur</button>
-</form>
-</div>
+    @* Only in the answer to a successful create (D104); the list below never contains the value. *@
+    @if (Model.NewToken is not null)
+    {
+        <div class="reveal-banner show" role="status">
+            <div class="reveal-top"><i class="bi bi-shield-check"></i> Yeni MCP Tokenınız Oluşturuldu</div>
+            <p class="reveal-desc">Güvenliğiniz gereği veritabanında tokenın yalnızca SHA-256 özeti saklanır ve değer <strong>bir daha görüntülenemez</strong>. Lütfen şimdi kopyalayıp istemci ayarlarınıza yapıştırın.</p>
+            <div class="token-copy-row">
+                <div class="token-value-box" id="new-token">@Model.NewToken</div>
+                <button type="button" class="btn-copy" id="copyBtn"><i class="bi bi-clipboard"></i> Kopyala</button>
+            </div>
+        </div>
+    }
 
-<div class="col-lg-8">
-<section class="card card-body">
-<h2 class="h5 mb-3">Token'larınız</h2>
+    <div class="mcp-grid">
+        <section class="v-card">
+            <h2><i class="bi bi-plus-circle"></i> Yeni Token Üret</h2>
+            <p class="card-desc">Hangi cihaz veya uygulama için kullanacağınızı belirten bir etiket girin.</p>
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="val-summary" role="alert"></div>
+                <div class="field">
+                    <label asp-for="Name">Token Etiketi</label>
+                    <input asp-for="Name" placeholder="Örn. MacBook VS Code" autocomplete="off" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="ExpiryDays">Geçerlilik Süresi</label>
+                    <select asp-for="ExpiryDays">
+                        <option value="30">30 Gün</option>
+                        <option value="90">90 Gün</option>
+                        <option value="365">1 Yıl</option>
+                        <option value="">Süresiz (İptal edilene kadar)</option>
+                    </select>
+                    <span asp-validation-for="ExpiryDays" class="field-error"></span>
+                </div>
+                <button type="submit" class="btn-submit"><i class="bi bi-key-fill"></i> Token Oluştur</button>
+            </form>
+        </section>
 
-@if (Model.Tokens.Count == 0)
-{
-    <p class="text-muted mb-0">Henüz token'ınız yok.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table align-middle mb-0 token-table">
-            <thead>
-                <tr><th>Ad</th><th>Oluşturma</th><th>Durum</th><th></th></tr>
-            </thead>
-            <tbody>
-                @foreach (var token in Model.Tokens)
+        <div class="right-stack">
+            <section class="v-card">
+                <h2><i class="bi bi-list-check"></i> Kayıtlı Tokenlar</h2>
+                <p class="card-desc">Artık kullanmadığınız anahtarları istediğiniz an iptal edebilirsiniz.</p>
+                @if (Model.Tokens.Count == 0)
                 {
-                    <tr>
-                        <td class="text-break">@token.Name</td>
-                        <td>@token.CreatedAt.ToString("g")</td>
-                        <td>@(token.RevokedAt is { } revokedAt ? $"İptal edildi ({revokedAt:g})" : "Etkin")</td>
-                        <td class="text-end">
-                            @if (token.RevokedAt is null)
-                            {
-                                <form asp-action="Revoke" asp-route-id="@token.Id" method="post">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">İptal et</button>
-                                </form>
-                            }
-                        </td>
-                    </tr>
+                    <p class="empty-state">Henüz tokenınız yok.</p>
                 }
-            </tbody>
-        </table>
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Etiket</th><th>Oluşturulma</th><th>Son Kullanım</th><th>Durum</th><th class="cell-end">İşlem</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var token in Model.Tokens)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong class="text-break">@token.Name</strong>
+                                            @if (token.ExpiresAt is { } expiresAt)
+                                            {
+                                                <span class="cell-sub">Son geçerlilik: @expiresAt.ToString("dd.MM.yyyy")</span>
+                                            }
+                                        </td>
+                                        <td>@token.CreatedAt.ToString("dd.MM.yyyy")</td>
+                                        <td>@(token.LastUsedAt?.ToString("dd.MM.yyyy HH:mm") ?? "Henüz kullanılmadı")</td>
+                                        <td>
+                                            @if (token.RevokedAt is not null)
+                                            {
+                                                <span class="v-badge badge-revoked">İptal Edildi</span>
+                                            }
+                                            else if (token.IsExpired)
+                                            {
+                                                <span class="v-badge badge-expired">Süresi Doldu</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="v-badge badge-active">Aktif</span>
+                                            }
+                                        </td>
+                                        <td class="cell-end">
+                                            @if (token.RevokedAt is null)
+                                            {
+                                                <form asp-action="Revoke" asp-route-id="@token.Id" method="post" class="m-0"
+                                                      data-confirm="Bu tokenı iptal etmek istediğinize emin misiniz?">
+                                                    <button type="submit" class="btn-revoke">İptal Et</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="muted">—</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+
+            <section class="v-card">
+                <h2><i class="bi bi-terminal"></i> MCP İstemci Yapılandırması</h2>
+                <p class="card-desc">VS Code için <code>.vscode/mcp.json</code> dosyanıza aşağıdaki sunucu tanımını ekleyebilirsiniz:</p>
+<pre class="config-box">{
+  <span class="config-key">"servers"</span>: {
+    <span class="config-key">"vetality"</span>: {
+      <span class="config-key">"type"</span>: <span class="config-str">"http"</span>,
+      <span class="config-key">"url"</span>: <span class="config-str">"@mcpUrl"</span>,
+      <span class="config-key">"headers"</span>: {
+        <span class="config-key">"Authorization"</span>: <span class="config-str">"Bearer &lt;BURAYA_TOKEN_GELECEK&gt;"</span>
+      }
+    }
+  }
+}</pre>
+            </section>
+        </div>
     </div>
-}
-</section>
-</div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/mcp-tokens.js" asp-append-version="true"></script>
 }

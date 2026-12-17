@@ -1,47 +1,39 @@
 @model PetViewModel
 @{
     ViewData["Title"] = Model.Name;
+    ViewData["Editable"] = true;   // Admin enters vaccinations here (D65)
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/vet-pet.css" asp-append-version="true" />
 }
 
-<div class="row g-4">
-    <div class="col-lg-4">
-        <div class="card overflow-hidden">
-            @* Read-only (D66): no upload/remove forms. src = Admin Photo action; v = file name (browser cache, D64). *@
-            @if (Model.PhotoPath is not null)
-            {
-                <img src="@Url.Action("Photo", new { id = Model.Id, v = Model.PhotoPath })" alt="@Model.Name fotoğrafı" class="pet-photo" />
-            }
-            else
-            {
-                <div class="pet-photo pet-initial" aria-hidden="true">@Model.Name[..1]</div>
-            }
-            <div class="card-body">
-                <h1 class="h3 text-break">@Model.Name</h1>
-                <dl class="row mb-0">
-                    <dt class="col-12">Sahip</dt>
-                    <dd class="col-12 text-break">@Model.OwnerName (@Model.OwnerEmail)</dd>
+<div class="v-container">
+    <div class="top-bar">
+        <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> Hayvanlara Dön</a>
+    </div>
 
-                    <dt class="col-6">Tür</dt>
-                    <dd class="col-6 text-end">@Model.Species?.GetDisplayName()</dd>
-
-                    <dt class="col-6">Irk</dt>
-                    <dd class="col-6 text-end text-break">@(string.IsNullOrEmpty(Model.Breed) ? "—" : Model.Breed)</dd>
-
-                    <dt class="col-6">Doğum tarihi</dt>
-                    <dd class="col-6 text-end">@Model.BirthDate?.ToString("d")</dd>
-
-                    <dt class="col-6">Kilo</dt>
-                    <dd class="col-6 text-end">@Model.WeightKg?.ToString("0.##") kg</dd>
-                </dl>
+    <div class="detail-grid">
+        @* Read-only (D66): no upload/remove forms. *@
+        <aside class="profile-card">
+            <div class="profile-photo">
+                <span class="species-badge">@Model.Species?.GetDisplayName()</span>
+                <partial name="_PetPhoto" />
             </div>
+            <div class="profile-body">
+                <h1 class="text-break">@Model.Name</h1>
+                <span class="profile-breed text-break">@Model.Breed</span>
+                <div class="info-list">
+                    <div class="info-row"><span>Hayvan Sahibi</span><strong>@Model.OwnerName</strong></div>
+                    <div class="info-row"><span>E-posta</span><strong>@Model.OwnerEmail</strong></div>
+                    <div class="info-row"><span>Doğum Tarihi</span><strong>@Model.BirthDate?.ToString("dd.MM.yyyy")</strong></div>
+                    <div class="info-row"><span>Güncel Kilo</span><strong>@Model.WeightKg?.ToString("0.00") kg</strong></div>
+                </div>
+                <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="v-btn-primary"><i class="bi bi-shield-plus"></i> Yeni Aşı Kaydı Ekle</a>
+            </div>
+        </aside>
+
+        <div class="records-col">
+            <partial name="_Vaccinations" />
         </div>
     </div>
-
-    <div class="col-lg-8">
-        @* Admin enters vaccinations here (D65): the partial draws the add/edit/delete buttons. *@
-        @{ ViewData["Editable"] = true; }
-        <partial name="_Vaccinations" />
-    </div>
 </div>
-
-<a asp-action="Index" class="btn btn-link px-0 mt-3">← Hayvanlar</a>

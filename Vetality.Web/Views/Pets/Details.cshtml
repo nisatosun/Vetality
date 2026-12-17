@@ -2,77 +2,66 @@
 @{
     ViewData["Title"] = Model.Name;
 }
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/pet-details.css" asp-append-version="true" />
+}
 
-@* Service errors, e.g. "has appointments" when deleting (D69). *@
-<div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+<div class="v-container">
+    <div class="top-bar">
+        <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> Evcil Hayvanlarıma Dön</a>
+    </div>
 
-<div class="row g-4">
-    <div class="col-lg-4">
-        <div class="card overflow-hidden">
-            @* Photo (F8, D64). src = the ownership-checked Photo action; v = file name, which changes with every
-               upload, so the browser asks for the new image instead of showing the cached one. *@
-            @if (Model.PhotoPath is not null)
-            {
-                <img src="@Url.Action("Photo", new { id = Model.Id, v = Model.PhotoPath })" alt="@Model.Name fotoğrafı" class="pet-photo" />
-            }
-            else
-            {
-                <div class="pet-photo pet-initial" aria-hidden="true">@Model.Name[..1]</div>
-            }
-            <div class="card-body">
-                <h1 class="h3 text-break">@Model.Name</h1>
-                <dl class="row">
-                    <dt class="col-6">Tür</dt>
-                    <dd class="col-6 text-end">@Model.Species?.GetDisplayName()</dd>
+    @* Service errors, e.g. "has appointments" when deleting (D69). *@
+    <div asp-validation-summary="ModelOnly" class="val-summary" role="alert"></div>
 
-                    <dt class="col-6">Irk</dt>
-                    <dd class="col-6 text-end text-break">@(string.IsNullOrEmpty(Model.Breed) ? "—" : Model.Breed)</dd>
+    <div class="detail-grid">
+        <aside class="profile-card">
+            <div class="profile-photo">
+                <span class="species-badge">@Model.Species?.GetDisplayName()</span>
+                <partial name="_PetPhoto" />
+            </div>
+            <div class="profile-body">
+                <h1 class="text-break">@Model.Name</h1>
+                <span class="profile-breed text-break">@Model.Breed</span>
 
-                    <dt class="col-6">Doğum tarihi</dt>
-                    <dd class="col-6 text-end">@Model.BirthDate?.ToString("d")</dd>
-
-                    <dt class="col-6">Kilo</dt>
-                    <dd class="col-6 text-end">@Model.WeightKg?.ToString("0.##") kg</dd>
-                </dl>
-
-                <div class="d-flex flex-wrap gap-2">
-                    @* Plain link to the booking form; the pet is chosen there (D108). *@
-                    <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary">Randevu Al</a>
-                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Düzenle</a>
-                    @* POST + anti-forgery token (added by the form tag helper); no confirmation page (D69). *@
-                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-                        <button type="submit" class="btn btn-outline-danger">Sil</button>
-                    </form>
+                <div class="info-list">
+                    <div class="info-row"><span>Doğum Tarihi</span><strong>@Model.BirthDate?.ToString("dd.MM.yyyy")</strong></div>
+                    <div class="info-row"><span>Güncel Kilo</span><strong>@Model.WeightKg?.ToString("0.00") kg</strong></div>
                 </div>
 
-                <hr />
-
-                <h2 class="h6">Fotoğraf</h2>
-                @if (Model.PhotoPath is null)
-                {
-                    <p class="text-muted mb-2">Fotoğraf yok.</p>
-                }
-                @* multipart/form-data: required to send a file. accept only filters the browser's file picker;
-                   the type and the 2 MB limit are checked on the server (D64). *@
-                <form asp-action="UploadPhoto" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
-                    <input type="file" name="photo" accept="image/jpeg,image/png" aria-label="Fotoğraf dosyası" class="form-control form-control-sm" />
-                    <div class="form-text mb-2">JPEG veya PNG, en fazla 2 MB.</div>
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Fotoğraf yükle</button>
-                </form>
-                @if (Model.PhotoPath is not null)
-                {
-                    <form asp-action="RemovePhoto" asp-route-id="@Model.Id" method="post" class="mt-2">
-                        <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">Fotoğrafı kaldır</button>
-                    </form>
-                }
+                <div class="profile-actions">
+                    <a asp-controller="Appointments" asp-action="Create" class="v-btn-primary"><i class="bi bi-calendar-plus"></i> Randevu Al</a>
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="v-btn-secondary"><i class="bi bi-pencil"></i> Bilgileri Düzenle</a>
+                </div>
             </div>
+        </aside>
+
+        <div class="records-col">
+            @* Read-only for members (D6, D65). *@
+            <partial name="_Vaccinations" />
+
+            <section class="section-card">
+                <div class="v-card-header">
+                    <h2><i class="bi bi-clipboard2-pulse"></i> Muayene Geçmişi ve Hekim Notları</h2>
+                    <span class="readonly-tag">Tamamlanan Randevular</span>
+                </div>
+                @if (Model.Examinations.Count == 0)
+                {
+                    <p class="empty-state">Henüz muayene notu yok.</p>
+                }
+                <div class="notes-list">
+                    @foreach (var examination in Model.Examinations)
+                    {
+                        <article class="note-item">
+                            <div class="note-meta">
+                                <span class="note-service">@examination.ServiceName · @examination.StartTime.ToString("dd.MM.yyyy")</span>
+                                <span class="note-vet"><i class="bi bi-person-badge"></i> @examination.VeterinarianName</span>
+                            </div>
+                            <partial name="_NoteFields" model="examination" />
+                        </article>
+                    }
+                </div>
+            </section>
         </div>
     </div>
-
-    <div class="col-lg-8">
-        @* Read-only for members (D6, D65). *@
-        <partial name="_Vaccinations" />
-    </div>
 </div>
-
-<a asp-action="Index" class="btn btn-link px-0 mt-3">← Evcil Hayvanlarım</a>

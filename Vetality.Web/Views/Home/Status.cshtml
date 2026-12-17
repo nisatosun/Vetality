@@ -1,2 +1,7 @@
 @* Title and message are set by HomeController.Status. *@
+@{
+    ViewData["Nav"] = "brand";
+}
+@section Styles { <link rel="stylesheet" href="~/css/pages/status-card.css" asp-append-version="true" /> }
+
 <partial name="_StatusCard" />

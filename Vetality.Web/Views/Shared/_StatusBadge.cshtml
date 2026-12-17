@@ -1,4 +1,14 @@
 @model Vetality.Web.Models.Enums.AppointmentStatus
-@using Vetality.Web.Models.Enums
 @* Appointment status as a coloured badge: text from [Display] (D82), colour from site.css (.status-pending ...). *@
-<span class="badge status-@Model.ToString().ToLowerInvariant()">@Model.GetDisplayName()</span>
+@{
+    var icon = Model switch
+    {
+        AppointmentStatus.Pending => "bi-hourglass-split",
+        AppointmentStatus.Approved => "bi-check-circle",
+        AppointmentStatus.Completed => "bi-clipboard2-check",
+        AppointmentStatus.Rejected => "bi-slash-circle",
+        _ => "bi-dash-circle"
+    };
+    var text = Model == AppointmentStatus.Pending && User.IsInRole(Roles.Veteriner) ? "Onay Bekliyor" : Model.GetDisplayName();
+}
+<span class="status-badge status-@Model.ToString().ToLowerInvariant()"><i class="bi @icon"></i> @text</span>

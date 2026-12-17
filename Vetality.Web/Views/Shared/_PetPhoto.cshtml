@@ -1,0 +1,11 @@
+@model PetViewModel
+@* Photo of a pet through the current area's ownership-checked Photo action (D64, S8). v = file name: it changes
+   with every upload, so the browser asks for the new image. No photo → icon (D118). *@
+@if (Model.PhotoPath is not null)
+{
+    <img src="@Url.Action("Photo", "Pets", new { id = Model.Id, v = Model.PhotoPath })" alt="@Model.Name" />
+}
+else
+{
+    <div class="photo-placeholder"><i class="bi @(Model.Species == Species.Bird ? "bi-feather" : "bi-suit-heart")"></i></div>
+}

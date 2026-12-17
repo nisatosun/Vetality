@@ -1,39 +1,52 @@
 @model Vetality.Web.ViewModels.Appointments.AppointmentFilterViewModel
 @using System.Globalization
-@using Vetality.Web.Models.Enums
-@using Vetality.Web.Services
-@* Filter of the three appointment lists (D111): plain GET links and a GET form, no JavaScript.
-   asp-action="Index" stays in the current area and controller. The service does the filtering (D95). *@
+@* Filter of the three appointment lists (D111, D118): GET links drawn as tabs; the Veterinarian also has a day,
+   the Admin a veterinarian. site.js sends the small form when a value is chosen. The service filters (D95). *@
 @{
-    // yyyy-MM-dd, the format of the address and of the date input; null → not written into the address.
-    var date = Model.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    var today = ClinicClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);   // Istanbul date (D29, D67)
-}
-<div class="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4">
-    <nav class="nav nav-pills" aria-label="Duruma göre filtrele">
-        <a asp-action="Index" asp-route-date="@date" class="nav-link @(Model.Status is null ? "active" : "")">Tümü</a>
-        @foreach (var status in Enum.GetValues<AppointmentStatus>())
-        {
-            <a asp-action="Index" asp-route-status="@status" asp-route-date="@date"
-               class="nav-link @(Model.Status == status ? "active" : "")">@status.GetDisplayName()</a>
-        }
-    </nav>
+    var date = Model.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);   // format of the address and the date input
+    var isVeterinarian = User.IsInRole(Roles.Veteriner);
 
-    @if (Model.ShowDate)
+    string Label(AppointmentStatus status) => !isVeterinarian ? status.GetDisplayName() : status switch
     {
-        <form asp-action="Index" method="get" class="d-flex flex-wrap gap-2 align-items-center">
-            @if (Model.Status is not null)
-            {
-                <input type="hidden" name="status" value="@Model.Status" />
-            }
-            <a asp-action="Index" asp-route-status="@Model.Status" asp-route-date="@today"
-               class="btn btn-sm @(date == today ? "btn-primary" : "btn-outline-secondary")">Bugün</a>
-            <input type="date" name="date" value="@date" aria-label="Tarih" class="form-control form-control-sm w-auto" />
-            <button type="submit" class="btn btn-sm btn-outline-secondary">Göster</button>
-            @if (date is not null)
-            {
-                <a asp-action="Index" asp-route-status="@Model.Status" class="btn btn-sm btn-link">Tüm günler</a>
-            }
-        </form>
+        AppointmentStatus.Pending => "Onay Bekleyenler",
+        AppointmentStatus.Approved => "Onaylananlar",
+        AppointmentStatus.Completed => "Tamamlananlar",
+        AppointmentStatus.Rejected => "Reddedilenler",
+        _ => "İptal Edilenler"
+    };
+    AppointmentStatus[] order = [AppointmentStatus.Pending, AppointmentStatus.Approved, AppointmentStatus.Completed,
+        AppointmentStatus.Rejected, AppointmentStatus.Cancelled];
+}
+<div class="filter-tabs" role="navigation" aria-label="Duruma göre filtrele">
+    <a asp-action="Index" asp-route-date="@date" asp-route-veterinarianId="@Model.VeterinarianId"
+       class="tab-btn @(Model.Status is null ? "active" : "")">Tümü (@Model.Total)</a>
+    @foreach (var status in order)
+    {
+        <a asp-action="Index" asp-route-status="@status" asp-route-date="@date" asp-route-veterinarianId="@Model.VeterinarianId"
+           class="tab-btn @(Model.Status == status ? "active" : "")">@Label(status)</a>
     }
 </div>
+
+@if (Model.ShowDate || Model.Veterinarians is not null)
+{
+    <form asp-action="Index" method="get" class="auto-submit">
+        @if (Model.Status is not null)
+        {
+            <input type="hidden" name="status" value="@Model.Status" />
+        }
+        @if (Model.ShowDate)
+        {
+            <label class="date-picker-wrap">
+                <i class="bi bi-calendar3"></i>
+                <input type="date" name="date" value="@date" aria-label="Gün" />
+            </label>
+        }
+        @if (Model.Veterinarians is not null)
+        {
+            <select name="veterinarianId" class="vet-filter" aria-label="Veteriner hekim" asp-items="Model.Veterinarians">
+                <option value="">Tüm Veteriner Hekimler</option>
+            </select>
+        }
+        <noscript><button type="submit" class="tab-btn">Göster</button></noscript>
+    </form>
+}

@@ -2,51 +2,63 @@
 @{
     ViewData["Title"] = "Randevu Detayı";
 }
-
-<h1 class="h3 mb-3">Randevu Detayı</h1>
-
-@{ ViewData["PetLinkArea"] = "Admin"; }
-<partial name="_AppointmentDetails" model="Model" view-data="ViewData" />
-
-@* Only the transitions §5.2 allows Admin now (AppointmentService.CanAdminChangeTo). POST + antiforgery. *@
-<div class="d-flex flex-wrap gap-2 mt-4">
-    @if (Model.CanApprove)
-    {
-        <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
-            <button type="submit" class="btn btn-success">Onayla</button>
-        </form>
-    }
-    @if (Model.CanComplete)
-    {
-        <form asp-action="Complete" asp-route-id="@Model.Id" method="post">
-            <button type="submit" class="btn btn-primary">Tamamlandı</button>
-        </form>
-    }
-    @if (Model.CanWriteNote)
-    {
-        @* F10, D75: add or edit; no delete. *@
-        <a asp-action="ExaminationNote" asp-route-id="@Model.Id" class="btn btn-outline-primary">@(Model.Diagnosis is null ? "Muayene notu ekle" : "Muayene notunu düzenle")</a>
-    }
-    @if (Model.CanCancel)
-    {
-        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">
-            <button type="submit" class="btn btn-outline-secondary">İptal et</button>
-        </form>
-    }
-    @* Permanent delete, any status (D19); no confirmation page (as D69). *@
-    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
-        <button type="submit" class="btn btn-outline-danger">Kalıcı olarak sil</button>
-    </form>
-</div>
-
-@if (Model.CanReject)
-{
-    ViewData["AppointmentId"] = Model.Id;
-    var rejectModel = ViewData["RejectModel"];
-    <partial name="_RejectForm" model="rejectModel" view-data="ViewData" />
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/pet-details.css" asp-append-version="true" />
 }
 
-<a asp-action="Index" class="btn btn-link px-0 mt-3">Randevular</a>
+<div class="v-container">
+    <div class="top-bar">
+        <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> Tüm Randevulara Dön</a>
+    </div>
+
+    <div class="detail-grid">
+        <aside class="profile-card">
+            <div class="profile-body">
+                <partial name="_AppointmentInfo" />
+
+                @* Only the transitions §5.2 allows now (decided by AppointmentService). POST + antiforgery. *@
+                <div class="profile-actions">
+                    @if (Model.CanApprove)
+                    {
+                        <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
+                            <button type="submit" class="btn-act btn-approve"><i class="bi bi-check2-circle"></i> Onayla</button>
+                        </form>
+                    }
+                    @if (Model.CanComplete)
+                    {
+                        <form asp-action="Complete" asp-route-id="@Model.Id" method="post">
+                            <button type="submit" class="btn-act btn-complete"><i class="bi bi-check2-all"></i> Tamamlandı</button>
+                        </form>
+                    }
+                    @if (Model.CanWriteNote)
+                    {
+                        @* F10, D75: add or edit; no delete. *@
+                        <a asp-action="ExaminationNote" asp-route-id="@Model.Id" class="btn-act btn-approve"><i class="bi bi-pencil-square"></i> @(Model.Diagnosis is null ? "Muayene Notu Ekle" : "Muayene Notunu Düzenle")</a>
+                    }
+                    @if (Model.CanCancel)
+                    {
+                        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Randevu iptal edilsin mi?">
+                            <button type="submit" class="btn-act btn-reject"><i class="bi bi-x-circle"></i> İptal Et</button>
+                        </form>
+                    }
+                    @* Permanent delete, any status (D19). *@
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Randevu kalıcı olarak silinsin mi?">
+                        <button type="submit" class="btn-act btn-reject"><i class="bi bi-trash3"></i> Kalıcı Olarak Sil</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <div class="records-col">
+            <partial name="_AppointmentDetails" />
+            @if (Model.CanReject)
+            {
+                ViewData["AppointmentId"] = Model.Id;
+                <partial name="_RejectForm" model='@ViewData["RejectModel"]' view-data="ViewData" />
+            }
+        </div>
+    </div>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

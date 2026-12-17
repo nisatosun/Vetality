@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Vetality.Web.Authorization;
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Services;
+using Vetality.Web.ViewModels;
 using Vetality.Web.ViewModels.Admin;
 
 namespace Vetality.Web.Areas.Admin.Controllers;
@@ -34,12 +35,12 @@ public class VeterinariansController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(VeterinarianCreateViewModel model)
+    public async Task<IActionResult> Create(VeterinarianCreateViewModel model, IFormFile? photo)
     {
         if (!ModelState.IsValid)
             return await FormAsync(model);
 
-        return await FormResultAsync(await veterinarianService.CreateAsync(ToEntity(model), model.Password), model);
+        return await FormResultAsync(await veterinarianService.CreateAsync(ToEntity(model), model.Password, photo), model);
     }
 
     [HttpGet]
@@ -51,12 +52,12 @@ public class VeterinariansController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit([FromRoute] int id, VeterinarianViewModel model)
+    public async Task<IActionResult> Edit([FromRoute] int id, VeterinarianViewModel model, IFormFile? photo)
     {
         if (!ModelState.IsValid)
             return await FormAsync(model);
 
-        return await FormResultAsync(await veterinarianService.UpdateAsync(id, ToEntity(model)), model);
+        return await FormResultAsync(await veterinarianService.UpdateAsync(id, ToEntity(model), photo), model);
     }
 
     [HttpPost]
@@ -100,11 +101,50 @@ public class VeterinariansController(
         return result.Succeeded ? RedirectToAction("Details", new { id }) : NotFound();
     }
 
+    // ---------- services (F5, D119) ----------
+
+    [HttpGet]
+    public async Task<IActionResult> Services([FromRoute] int id)
+    {
+        var veterinarian = await veterinarianService.GetByIdAsync(id);
+        if (veterinarian is null)
+            return NotFound();
+
+        return View(new VeterinarianServicesViewModel
+        {
+            VeterinarianId = id,
+            VeterinarianName = VeterinarianName.Short(veterinarian),
+            Specialties = string.Join(", ", veterinarian.Specialties.Select(s => s.Specialty.Name)),
+            ServiceIds = veterinarian.ServiceOfferings.Select(o => o.ServiceId).ToList(),
+            Services = (await serviceCatalogService.GetAllAsync()).Where(s => s.IsActive)
+                .Select(s => new ServiceViewModel { Id = s.Id, Name = s.Name, DurationMinutes = s.DurationMinutes, Price = s.Price }).ToList()
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Services([FromRoute] int id, VeterinarianServicesViewModel model)
+    {
+        var result = await veterinarianService.UpdateServicesAsync(id, model.ServiceIds);
+        if (!result.Succeeded)
+            return NotFound();
+
+        TempData["Success"] = "Hizmet atamaları kaydedildi.";
+        return RedirectToAction("Index");
+    }
+
+    // Profile photo (D119); outside wwwroot as pet photos (D64). "v" in the address is only for the browser cache.
+    [HttpGet]
+    public async Task<IActionResult> Photo([FromRoute] int id)
+    {
+        var photo = await veterinarianService.GetPhotoAsync(id);
+        return photo is null ? NotFound() : PhysicalFile(photo.FilePath, photo.ContentType);
+    }
+
     // Loads the checkbox options, then shows the view named after the current action (Create or Edit).
     private async Task<IActionResult> FormAsync(VeterinarianViewModel model)
     {
         ViewBag.Specialties = await specialtyService.GetAllAsync();
-        ViewBag.Services = (await serviceCatalogService.GetAllAsync()).Where(s => s.IsActive);
         return View(model);
     }
 
@@ -133,7 +173,9 @@ public class VeterinariansController(
         Bio = veterinarian.Bio,
         IsActive = veterinarian.IsActive,
         SpecialtyIds = veterinarian.Specialties.Select(s => s.SpecialtyId).ToList(),
-        ServiceIds = veterinarian.ServiceOfferings.Select(o => o.ServiceId).ToList(),
+        PhotoPath = veterinarian.PhotoPath,
+        ShortName = VeterinarianName.Short(veterinarian),
+        ServiceCount = veterinarian.ServiceOfferings.Count(o => o.Service.IsActive),
         SpecialtyNames = veterinarian.Specialties.Select(s => s.Specialty.Name).ToList(),
         ServiceNames = veterinarian.ServiceOfferings
             .Select(o => o.Service.IsActive ? o.Service.Name : $"{o.Service.Name} (pasif)").ToList(),
@@ -158,7 +200,6 @@ public class VeterinariansController(
         Title = model.Title,
         Bio = model.Bio,
         IsActive = model.IsActive,
-        Specialties = model.SpecialtyIds.Select(id => new VeterinarianSpecialty { SpecialtyId = id }).ToList(),
-        ServiceOfferings = model.ServiceIds.Select(id => new VeterinarianServiceOffering { ServiceId = id }).ToList()
+        Specialties = model.SpecialtyIds.Select(id => new VeterinarianSpecialty { SpecialtyId = id }).ToList()
     };
 }

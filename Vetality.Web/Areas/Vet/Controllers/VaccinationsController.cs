@@ -74,6 +74,8 @@ public class VaccinationsController(
 
         ViewBag.PetId = access.Pet.Id;
         ViewBag.PetName = access.Pet.Name;
+        ViewBag.PetKind = PetViewModel.KindOf(access.Pet);
+        ViewBag.OwnerName = access.OwnerName;   // name only (D84, D121)
         ViewBag.VeterinarianName = access.VeterinarianName;
         return View("VaccinationForm", model);
     }

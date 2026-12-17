@@ -12,6 +12,7 @@ namespace Vetality.Web.Controllers;
 // creates or removes the authentication cookie, so SignInManager is used here directly.
 public class AccountController(
     IAccountService accountService,
+    IClinicService clinicService,
     SignInManager<ApplicationUser> signInManager) : Controller
 {
     // ---------- Register (S5, F7) ----------
@@ -63,10 +64,10 @@ public class AccountController(
         if (!ModelState.IsValid)
             return View(model);
 
-        // User name = e-mail (D46). isPersistent: false → no "remember me".
+        // User name = e-mail (D46). isPersistent: "Beni hatırla" (D118).
         // lockoutOnFailure: true → wrong attempts are counted (5 → 5 min lock, D50).
         var result = await signInManager.PasswordSignInAsync(
-            model.Email, model.Password, isPersistent: false, lockoutOnFailure: true);
+            model.Email, model.Password, isPersistent: model.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
@@ -107,6 +108,12 @@ public class AccountController(
             return RedirectToAction("Index", "Appointments", new { area = "Vet" });
         return RedirectToAction("Index", "Pets");
     }
+
+    // ---------- Forgotten password (D118) ----------
+
+    // The project sends no e-mail (D46), so there is no reset link: the page shows how to reach the clinic.
+    [HttpGet]
+    public async Task<IActionResult> ForgotPassword() => View(await clinicService.GetInfoAsync());
 
     // ---------- Logout ----------
 

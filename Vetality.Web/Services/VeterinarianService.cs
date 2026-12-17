@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Vetality.Web.Authorization;
@@ -6,11 +7,16 @@ using Vetality.Web.Models.Entities;
 
 namespace Vetality.Web.Services;
 
-public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> userManager) : IVeterinarianService
+public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> userManager, PhotoStorage photos) : IVeterinarianService
 {
+    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+
     public Task<List<Veterinarian>> GetAllAsync() =>
         db.Veterinarians.AsNoTracking()
             .Include(v => v.User)
+            .Include(v => v.Specialties).ThenInclude(s => s.Specialty)
+            .Include(v => v.ServiceOfferings).ThenInclude(o => o.Service)
+            .AsSplitQuery()
             .OrderBy(v => v.User.FirstName).ThenBy(v => v.User.LastName)
             .ToListAsync();
 
@@ -34,6 +40,13 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
     }
 
     public Task<Veterinarian?> GetByIdAsync(int id) =>
+        WithProfile().SingleOrDefaultAsync(v => v.Id == id);
+
+    // An inactive veterinarian gets nothing in their own panel (D80a).
+    public Task<Veterinarian?> GetOwnAsync(string userId) =>
+        WithProfile().SingleOrDefaultAsync(v => v.UserId == userId && v.IsActive);
+
+    private IQueryable<Veterinarian> WithProfile() =>
         db.Veterinarians.AsNoTracking()
             .Include(v => v.User)
             .Include(v => v.Specialties).ThenInclude(s => s.Specialty)
@@ -41,10 +54,9 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
             // Monday first, as in ClinicService: (day + 6) % 7 makes Monday 0 and Sunday 6.
             .Include(v => v.Availabilities
                 .OrderBy(a => ((int)a.DayOfWeek + 6) % 7).ThenBy(a => a.StartTime))
-            .AsSplitQuery()   // one query per list, instead of one join that repeats the rows
-            .SingleOrDefaultAsync(v => v.Id == id);
+            .AsSplitQuery();   // one query per list, instead of one join that repeats the rows
 
-    public async Task<ServiceResult> CreateAsync(Veterinarian veterinarian, string password)
+    public async Task<ServiceResult> CreateAsync(Veterinarian veterinarian, string password, IFormFile? photo = null)
     {
         var created = new Veterinarian { User = new ApplicationUser { CreatedAt = DateTime.UtcNow } };
         CopyFields(veterinarian, created);
@@ -62,32 +74,76 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
         if (!roleResult.Succeeded)
             return IdentityFailure(roleResult);
 
-        await SetAssignmentsAsync(veterinarian, created);
-        db.Veterinarians.Add(created);   // EF fills UserId from created.User
-        await db.SaveChangesAsync();
+        await SetSpecialtiesAsync(veterinarian, created);
+        await SetServicesAsync(veterinarian.ServiceOfferings.Select(o => o.ServiceId).ToList(), created);
 
-        await transaction.CommitAsync();
+        // Last check before saving: a refused photo rolls back the account too.
+        if (photo is not null)
+        {
+            var saved = await photos.SaveAsync(photo);
+            if (!saved.Succeeded)
+                return saved;
+            created.PhotoPath = saved.Value;
+        }
+
+        try
+        {
+            db.Veterinarians.Add(created);   // EF fills UserId from created.User
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            photos.TryDelete(created.PhotoPath);   // no record points to it
+            throw;
+        }
         return ServiceResult.Success();
     }
 
-    public async Task<ServiceResult> UpdateAsync(int id, Veterinarian updated)
+    public async Task<ServiceResult> UpdateAsync(int id, Veterinarian updated, IFormFile? photo = null)
     {
         var veterinarian = await FindWithUserAsync(id);
         if (veterinarian is null)
             return NotFound();
 
-        // Current assignments must be loaded, so that EF can see which ones were added or removed.
+        // Current specialties must be loaded, so that EF can see which ones were added or removed.
+        // Services are not touched here: they have their own page (D119).
         await db.Entry(veterinarian).Collection(v => v.Specialties).LoadAsync();
-        await db.Entry(veterinarian).Collection(v => v.ServiceOfferings).LoadAsync();
 
         CopyFields(updated, veterinarian);
-        await SetAssignmentsAsync(updated, veterinarian);
+        await SetSpecialtiesAsync(updated, veterinarian);
+
+        // Order as in PetService (D64): new file, then the record, then the old file.
+        var oldFileName = veterinarian.PhotoPath;
+        if (photo is not null)
+        {
+            var saved = await photos.SaveAsync(photo);
+            if (!saved.Succeeded)
+                return saved;
+            veterinarian.PhotoPath = saved.Value;
+        }
 
         // Checks that the e-mail is unique, then calls SaveChanges on the same AppDbContext:
-        // the user, the profile and the assignments are saved together, or not at all.
+        // the user, the profile and the specialties are saved together, or not at all.
         var result = await userManager.UpdateAsync(veterinarian.User);
+        if (photo is not null)
+            photos.TryDelete(result.Succeeded ? oldFileName : veterinarian.PhotoPath);
         return result.Succeeded ? ServiceResult.Success() : IdentityFailure(result);
     }
+
+    public async Task<ServiceResult> UpdateServicesAsync(int id, List<int> serviceIds)
+    {
+        var veterinarian = await db.Veterinarians.Include(v => v.ServiceOfferings).SingleOrDefaultAsync(v => v.Id == id);
+        if (veterinarian is null)
+            return NotFound();
+
+        await SetServicesAsync(serviceIds, veterinarian);
+        await db.SaveChangesAsync();
+        return ServiceResult.Success();
+    }
+
+    public async Task<PetPhoto?> GetPhotoAsync(int id) =>
+        photos.Find(await db.Veterinarians.Where(v => v.Id == id).Select(v => v.PhotoPath).SingleOrDefaultAsync());
 
     public async Task<ServiceResult> DeleteAsync(int id)
     {
@@ -111,32 +167,26 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
 
         // One SaveChanges = one transaction: profile and user are deleted together.
         await db.SaveChangesAsync();
+        if (!isReferenced)
+            photos.TryDelete(veterinarian.PhotoPath);
         return ServiceResult.Success();
     }
 
     // Clinic working hours are not checked here but when an appointment is made (D58).
     public async Task<ServiceResult> AddAvailabilityAsync(VeterinarianAvailability availability)
     {
-        // An enum variable can hold any int (e.g. 99); such a day would never match a date.
-        if (!Enum.IsDefined(availability.DayOfWeek))
-            return ServiceResult.Failure(ServiceErrorType.Validation, "Geçerli bir gün seçin.");
-
-        if (availability.StartTime >= availability.EndTime)
-            return ServiceResult.Failure(ServiceErrorType.Validation, "Başlangıç saati bitiş saatinden önce olmalıdır.");
+        var error = CheckWindow(availability);
+        if (error is not null)
+            return ServiceResult.Failure(ServiceErrorType.Validation, error);
 
         if (!await db.Veterinarians.AnyAsync(v => v.Id == availability.VeterinarianId))
             return NotFound();
 
-        // "<=" and ">=" also reject adjacent windows: an appointment must fit in ONE window,
-        // so 09-12 + 12-14 would wrongly refuse 11:45-12:15 (D58).
-        var existing = await db.VeterinarianAvailabilities.AsNoTracking()
-            .Where(a => a.VeterinarianId == availability.VeterinarianId
-                && a.DayOfWeek == availability.DayOfWeek
-                && availability.StartTime <= a.EndTime
-                && availability.EndTime >= a.StartTime)
+        var sameDay = await db.VeterinarianAvailabilities.AsNoTracking()
+            .Where(a => a.VeterinarianId == availability.VeterinarianId && a.DayOfWeek == availability.DayOfWeek)
             .OrderBy(a => a.StartTime)
-            .FirstOrDefaultAsync();
-        if (existing is not null)
+            .ToListAsync();
+        if (sameDay.FirstOrDefault(a => Touches(a, availability)) is { } existing)
             return ServiceResult.Failure(
                 ServiceErrorType.Conflict,
                 $"Bu aralık, kayıtlı {existing.StartTime:HH:mm}–{existing.EndTime:HH:mm} aralığıyla çakışıyor veya ona bitişik. " +
@@ -146,6 +196,49 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
         await db.SaveChangesAsync();
         return ServiceResult.Success();
     }
+
+    // The whole week at once (D121). Same window rules as AddAvailabilityAsync (D58), checked inside the posted list.
+    public async Task<ServiceResult> SaveOwnWeekAsync(string userId, List<VeterinarianAvailability> week)
+    {
+        var veterinarian = await db.Veterinarians.Include(v => v.Availabilities)
+            .SingleOrDefaultAsync(v => v.UserId == userId && v.IsActive);   // own profile only, and active (S8, D80a)
+        if (veterinarian is null)
+            return NotFound();
+
+        for (var i = 0; i < week.Count; i++)
+        {
+            var error = CheckWindow(week[i]);
+            if (error is null && week.Take(i).Any(a => a.DayOfWeek == week[i].DayOfWeek && Touches(a, week[i])))
+                error = "Aynı günün aralıkları çakışmamalı veya bitişik olmamalıdır.";
+            if (error is not null)
+                return ServiceResult.Failure(ServiceErrorType.Validation,
+                    Enum.IsDefined(week[i].DayOfWeek) ? $"{Turkish.DateTimeFormat.GetDayName(week[i].DayOfWeek)}: {error}" : error);
+        }
+
+        // Unchanged windows keep their row; EF deletes the ones left out and inserts the new ones, in one SaveChanges.
+        veterinarian.Availabilities = week
+            .Select(w => veterinarian.Availabilities.FirstOrDefault(a =>
+                    a.DayOfWeek == w.DayOfWeek && a.StartTime == w.StartTime && a.EndTime == w.EndTime)
+                ?? new VeterinarianAvailability { DayOfWeek = w.DayOfWeek, StartTime = w.StartTime, EndTime = w.EndTime })
+            .ToList();
+        await db.SaveChangesAsync();
+        return ServiceResult.Success();
+    }
+
+    private static string? CheckWindow(VeterinarianAvailability availability)
+    {
+        // An enum variable can hold any int (e.g. 99); such a day would never match a date.
+        if (!Enum.IsDefined(availability.DayOfWeek))
+            return "Geçerli bir gün seçin.";
+        if (availability.StartTime >= availability.EndTime)
+            return "Başlangıç saati bitiş saatinden önce olmalıdır.";
+        return null;
+    }
+
+    // "<=" and ">=" also find adjacent windows: an appointment must fit in ONE window,
+    // so 09-12 + 12-14 would wrongly refuse 11:45-12:15 (D58).
+    private static bool Touches(VeterinarianAvailability a, VeterinarianAvailability b) =>
+        a.StartTime <= b.EndTime && a.EndTime >= b.StartTime;
 
     public async Task<ServiceResult> DeleteAvailabilityAsync(int veterinarianId, int availabilityId)
     {
@@ -174,22 +267,13 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
         to.User.UserName = to.User.Email;   // user name = e-mail (D46)
     }
 
-    // Specialties (F4) and services (F5). Only changes the entity; the caller saves.
+    // Specialties (F4). Only changes the entity; the caller saves.
     // The ids to save are read from the database, so an id that does not exist is ignored.
-    private async Task SetAssignmentsAsync(Veterinarian from, Veterinarian to)
+    private async Task SetSpecialtiesAsync(Veterinarian from, Veterinarian to)
     {
-        var selectedSpecialties = from.Specialties.Select(s => s.SpecialtyId).ToList();
-        var selectedServices = from.ServiceOfferings.Select(o => o.ServiceId).ToList();
-        var currentServices = to.ServiceOfferings.Select(o => o.ServiceId).ToList();
-
+        var selected = from.Specialties.Select(s => s.SpecialtyId).ToList();
         var specialtyIds = await db.Specialties
-            .Where(s => selectedSpecialties.Contains(s.Id))
-            .Select(s => s.Id)
-            .ToListAsync();
-
-        // Active service: the form decides. Inactive service: the current assignment stays as it is (D61).
-        var serviceIds = await db.Services
-            .Where(s => s.IsActive ? selectedServices.Contains(s.Id) : currentServices.Contains(s.Id))
+            .Where(s => selected.Contains(s.Id))
             .Select(s => s.Id)
             .ToListAsync();
 
@@ -198,6 +282,19 @@ public class VeterinarianService(AppDbContext db, UserManager<ApplicationUser> u
             .Select(id => to.Specialties.FirstOrDefault(s => s.SpecialtyId == id)
                 ?? new VeterinarianSpecialty { SpecialtyId = id })
             .ToList();
+    }
+
+    // Services (F5), same method.
+    private async Task SetServicesAsync(List<int> selected, Veterinarian to)
+    {
+        var current = to.ServiceOfferings.Select(o => o.ServiceId).ToList();
+
+        // Active service: the form decides. Inactive service: the current assignment stays as it is (D61).
+        var serviceIds = await db.Services
+            .Where(s => s.IsActive ? selected.Contains(s.Id) : current.Contains(s.Id))
+            .Select(s => s.Id)
+            .ToListAsync();
+
         to.ServiceOfferings = serviceIds
             .Select(id => to.ServiceOfferings.FirstOrDefault(o => o.ServiceId == id)
                 ?? new VeterinarianServiceOffering { ServiceId = id })

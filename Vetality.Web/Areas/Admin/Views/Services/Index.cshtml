@@ -2,49 +2,60 @@
 @{
     ViewData["Title"] = "Hizmetler";
 }
-
-<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">Hizmetler</h1>
-    <a asp-action="Create" class="btn btn-primary">Yeni Hizmet</a>
-</div>
-
-@if (Model.Count == 0)
-{
-    <p class="text-muted">Henüz hizmet yok.</p>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/services.css" asp-append-version="true" />
 }
-else
-{
-    <div class="card card-body">
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
+
+<div class="v-container">
+    <div class="page-head">
+        <div>
+            <div class="kicker"><i class="bi bi-bandaid"></i> Klinik Kataloğu</div>
+            <h1>Hizmetler</h1>
+            <p class="page-sub">Klinikte sunulan muayene, aşılama, cerrahi ve bakım hizmetlerinin süre ve ücret bilgilerini yönetin.</p>
+        </div>
+        <a asp-action="Create" class="v-btn-primary"><i class="bi bi-plus-lg"></i> Yeni Hizmet Ekle</a>
+    </div>
+
+    <div class="table-card">
+        @if (Model.Count == 0)
+        {
+            <p class="empty-state">Henüz hizmet yok.</p>
+        }
+        else
+        {
+            <table>
                 <thead>
-                    <tr><th>Hizmet</th><th>Süre</th><th>Ücret</th><th>Durum</th><th></th></tr>
+                    <tr><th>Hizmet Adı &amp; Açıklama</th><th>Süre</th><th>Ücret</th><th>Yetkili Hekim</th><th>Durum</th><th class="cell-end">İşlemler</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var service in Model)
                     {
-                        <tr>
+                        <tr class="@(service.IsActive ? "" : "passive-row")">
                             <td>
-                                @service.Name
-                                @if (service.Description is not null)
-                                {
-                                    <div class="small text-muted text-break">@service.Description</div>
-                                }
+                                <span class="srv-title">@service.Name</span>
+                                <span class="srv-desc text-break">@service.Description</span>
                             </td>
-                            <td class="text-nowrap">@service.DurationMinutes dk</td>
-                            @* "C" = currency in the request culture (tr-TR, D54): ₺1.250,50 *@
-                            <td>@service.Price?.ToString("C")</td>
-                            <td><span class="badge @(service.IsActive ? "status-approved" : "status-cancelled")">@(service.IsActive ? "Aktif" : "Pasif")</span></td>
-                            <td class="text-end text-nowrap">
-                                <a asp-action="Edit" asp-route-id="@service.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
-                                <form asp-action="Delete" asp-route-id="@service.Id" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
-                                </form>
+                            <td class="text-nowrap"><span class="dur-chip"><i class="bi bi-clock"></i> @service.DurationMinutes dk</span></td>
+                            @* "N2" in the request culture (tr-TR, D54): 1.500,00 *@
+                            <td class="text-nowrap"><span class="price-val">@service.Price?.ToString("N2") ₺</span></td>
+                            <td class="text-nowrap">@service.VeterinarianCount Hekim</td>
+                            <td><span class="status-pill @(service.IsActive ? "status-active" : "status-passive")">@(service.IsActive ? "Aktif" : "Pasif")</span></td>
+                            <td>
+                                <div class="row-actions">
+                                    <a asp-action="Edit" asp-route-id="@service.Id" class="v-btn-sm"><i class="bi bi-pencil"></i> Düzenle</a>
+                                    <form asp-action="SetActive" asp-route-id="@service.Id" asp-route-isActive="@(service.IsActive ? "false" : "true")" method="post">
+                                        <button type="submit" class="v-btn-sm toggle">@(service.IsActive ? "Pasife Al" : "Aktifleştir")</button>
+                                    </form>
+                                    @* A service used in appointments is only deactivated by the service layer (D56). *@
+                                    <form asp-action="Delete" asp-route-id="@service.Id" method="post" data-confirm="@service.Name silinsin mi? Randevularda kullanılmışsa yalnızca pasif yapılır.">
+                                        <button type="submit" class="v-btn-sm delete" title="Sil" aria-label="@service.Name: sil"><i class="bi bi-trash3"></i></button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
-        </div>
+        }
     </div>
-}
+</div>

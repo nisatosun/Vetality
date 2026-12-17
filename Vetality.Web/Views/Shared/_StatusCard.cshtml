@@ -1,8 +1,12 @@
-@* Card of the access-denied, error and status-code pages (D115). Title and message come from the page's ViewData. *@
-<div class="card narrow-card text-center">
-    <div class="card-body">
-        <h1 class="h3">@ViewData["Title"]</h1>
-        <p class="text-muted">@ViewData["Message"]</p>
-        <a class="btn btn-primary" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
-    </div>
+@* Card of the access-denied, error and status-code pages (D115). Title, message and icon come from the page's ViewData. *@
+<div class="status-card">
+    <div class="status-icon"><i class="bi @(ViewData["Icon"] ?? "bi-exclamation-circle")"></i></div>
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["Message"]</p>
+    @if (ViewData["RequestId"] is string requestId)
+    {
+        @* The same number is in the application log: helps to find the error. *@
+        <p>İstek numarası: <code class="text-break">@requestId</code></p>
+    }
+    <a class="v-btn" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-arrow-left"></i> Ana Sayfaya Dön</a>
 </div>

@@ -1,6 +1,7 @@
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Models.Enums;
 using Vetality.Web.Services;
+using Vetality.Web.ViewModels.Pets;
 
 namespace Vetality.Web.ViewModels.Appointments;
 
@@ -19,6 +20,8 @@ public class AppointmentViewModel
     public int Id { get; set; }
     public int PetId { get; set; }
     public string PetName { get; set; } = string.Empty;
+    public string PetKind { get; set; } = string.Empty;   // "Kedi · Tekir"
+    public string SpeciesName { get; set; } = string.Empty;
     public string ServiceName { get; set; } = string.Empty;
     public string VeterinarianName { get; set; } = string.Empty;
     public DateTime StartTime { get; set; }
@@ -68,8 +71,10 @@ public class AppointmentViewModel
             Id = a.Id,
             PetId = a.PetId,
             PetName = a.Pet.Name,
+            PetKind = PetViewModel.KindOf(a.Pet),
+            SpeciesName = a.Pet.Species.GetDisplayName(),
             ServiceName = a.Service.Name,
-            VeterinarianName = $"{a.Veterinarian.User.FirstName} {a.Veterinarian.User.LastName}",
+            VeterinarianName = ViewModels.VeterinarianName.Short(a.Veterinarian),
             StartTime = a.StartTime,
             EndTime = a.EndTime,
             DurationMinutes = a.DurationMinutes,

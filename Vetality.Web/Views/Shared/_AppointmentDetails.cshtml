@@ -1,105 +1,36 @@
 @model Vetality.Web.ViewModels.Appointments.AppointmentViewModel
-@using Vetality.Web.Models.Enums
-@* Appointment details + examination note, shared by the member, Admin and Veterinarian pages.
-   Owner, contact and audit rows follow the model's Show* flags, set from the viewer's role (D84). *@
-@* Stored details (F13): duration and price are the snapshot taken at booking (D10, D83). *@
-<div class="card card-body">
-<dl class="row mb-0">
-    <dt class="col-sm-3">Durum</dt>
-    <dd class="col-sm-9"><partial name="_StatusBadge" model="Model.Status" /></dd>
+@* Right column of the three appointment details pages: owner's note, reject reason, examination note. *@
+<section class="section-card">
+    <div class="v-card-header">
+        <h2><i class="bi bi-chat-left-text"></i> @(Model.ShowOwner ? "Üye Notu" : "Hekime Notunuz")</h2>
+    </div>
+    <p class="@(Model.OwnerNote is null ? "empty-state" : "user-text m-0")">@(Model.OwnerNote ?? "Not yazılmamış.")</p>
+</section>
 
-    <dt class="col-sm-3">Hayvan</dt>
-    @* The page sets the pet page's area (member: "", Admin: "Admin"); not set → plain text. *@
-    <dd class="col-sm-9">
-        @if (ViewData["PetLinkArea"] is string area)
-        {
-            <a asp-area="@area" asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId">@Model.PetName</a>
-        }
-        else
-        {
-            @Model.PetName
-        }
-    </dd>
-
-    @if (Model.ShowOwner)
-    {
-        <dt class="col-sm-3">Sahibi</dt>
-        @if (Model.ShowOwnerContact)
-        {
-            <dd class="col-sm-9">@Model.OwnerName (@Model.OwnerEmail)</dd>
-        }
-        else
-        {
-            <dd class="col-sm-9">@Model.OwnerName</dd>
-        }
-    }
-
-    <dt class="col-sm-3">Hizmet</dt>
-    <dd class="col-sm-9">@Model.ServiceName</dd>
-
-    <dt class="col-sm-3">Hekim</dt>
-    <dd class="col-sm-9">@Model.VeterinarianName</dd>
-
-    <dt class="col-sm-3">Tarih / saat</dt>
-    <dd class="col-sm-9">@Model.StartTime.ToString("dd.MM.yyyy HH:mm") – @Model.EndTime.ToString("HH:mm")</dd>
-
-    <dt class="col-sm-3">Süre</dt>
-    <dd class="col-sm-9">@Model.DurationMinutes dk</dd>
-
-    <dt class="col-sm-3">Ücret</dt>
-    <dd class="col-sm-9">@Model.Price.ToString("C")</dd>
-
-    @if (Model.OwnerNote is not null)
-    {
-        <dt class="col-sm-3">@(Model.ShowOwner ? "Sahibin notu" : "Notunuz")</dt>
-        <dd class="col-sm-9" style="white-space: pre-line">@Model.OwnerNote</dd>
-    }
-
-    @if (Model.ShowAuditTimes)
-    {
-        <dt class="col-sm-3">Oluşturulma</dt>
-        <dd class="col-sm-9">@Model.CreatedAt?.ToString("dd.MM.yyyy HH:mm")</dd>
-        @if (Model.DecidedAt is { } decidedAt)
-        {
-            <dt class="col-sm-3">Karar zamanı</dt>
-            <dd class="col-sm-9">@decidedAt.ToString("dd.MM.yyyy HH:mm")</dd>
-        }
-    }
-
-    @if (Model.Status == AppointmentStatus.Rejected && Model.RejectionReason is not null)
-    {
-        <dt class="col-sm-3">Red nedeni</dt>
-        <dd class="col-sm-9" style="white-space: pre-line">@Model.RejectionReason</dd>
-    }
-</dl>
-</div>
-
-@* Examination note (F10): entered by the veterinarian/Admin in Step 5; only for completed appointments. *@
-@if (Model.Status == AppointmentStatus.Completed)
+@if (Model.Status == AppointmentStatus.Rejected && Model.RejectionReason is not null)
 {
-    <section class="card card-body mt-4">
-    <h2 class="h5">Muayene notu</h2>
-    @if (Model.Diagnosis is null)
-    {
-        <p class="text-muted mb-0">Muayene notu henüz girilmedi.</p>
-    }
-    else
-    {
-        <dl class="row mb-0">
-            <dt class="col-sm-3">Tanı</dt>
-            <dd class="col-sm-9" style="white-space: pre-line">@Model.Diagnosis</dd>
-            @if (Model.Treatment is not null)
-            {
-                <dt class="col-sm-3">Tedavi</dt>
-                <dd class="col-sm-9" style="white-space: pre-line">@Model.Treatment</dd>
-            }
-            @if (Model.ExaminationNotes is not null)
-            {
-                <dt class="col-sm-3">Notlar</dt>
-                <dd class="col-sm-9" style="white-space: pre-line">@Model.ExaminationNotes</dd>
-            }
-        </dl>
-    }
+    <section class="section-card">
+        <div class="v-card-header">
+            <h2><i class="bi bi-slash-circle"></i> Red Nedeni</h2>
+        </div>
+        <p class="user-text m-0">@Model.RejectionReason</p>
     </section>
 }
 
+@* Examination note (F10): only for completed appointments. *@
+@if (Model.Status == AppointmentStatus.Completed)
+{
+    <section class="section-card">
+        <div class="v-card-header">
+            <h2><i class="bi bi-clipboard2-pulse"></i> Muayene Notu</h2>
+        </div>
+        @if (Model.Diagnosis is null)
+        {
+            <p class="empty-state">Muayene notu henüz girilmedi.</p>
+        }
+        else
+        {
+            <partial name="_NoteFields" />
+        }
+    </section>
+}

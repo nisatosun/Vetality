@@ -23,6 +23,7 @@ public class ExaminationNoteViewModel
     // Summary above the form; display only, never read from the form.
     [BindNever] public int AppointmentId { get; set; }
     [BindNever] public string PetName { get; set; } = string.Empty;
+    [BindNever] public string PetKind { get; set; } = string.Empty;
     [BindNever] public string ServiceName { get; set; } = string.Empty;
     [BindNever] public DateTime StartTime { get; set; }
     [BindNever] public bool IsNew { get; set; }

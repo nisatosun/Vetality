@@ -29,7 +29,7 @@ public class McpTokensController(IMcpTokenService tokenService, UserManager<Appl
         if (!ModelState.IsValid)
             return await PageAsync(model);
 
-        var result = await tokenService.CreateAsync(UserId, model.Name);
+        var result = await tokenService.CreateAsync(UserId, model.Name, model.ExpiryDays);
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)

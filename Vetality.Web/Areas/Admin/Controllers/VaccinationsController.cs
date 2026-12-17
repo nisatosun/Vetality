@@ -68,6 +68,8 @@ public class VaccinationsController(
 
         ViewBag.PetId = pet.Id;
         ViewBag.PetName = pet.Name;
+        ViewBag.PetKind = PetViewModel.KindOf(pet);
+        ViewBag.OwnerName = $"{pet.Owner.FirstName} {pet.Owner.LastName}";
         ViewBag.Veterinarians = (await veterinarianService.GetAllAsync())
             .Where(v => v.IsActive || v.Id == model.VeterinarianId)
             .Select(v => new SelectListItem(

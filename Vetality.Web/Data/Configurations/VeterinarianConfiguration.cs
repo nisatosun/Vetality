@@ -10,6 +10,7 @@ public class VeterinarianConfiguration : IEntityTypeConfiguration<Veterinarian>
     {
         builder.Property(v => v.Title).HasMaxLength(100);
         builder.Property(v => v.Bio).HasMaxLength(1000);
+        builder.Property(v => v.PhotoPath).HasMaxLength(260);
 
         // 1:1 with the Identity user: one user → at most one veterinarian profile.
         // Restrict: deleting a user must not silently delete a veterinarian with history.

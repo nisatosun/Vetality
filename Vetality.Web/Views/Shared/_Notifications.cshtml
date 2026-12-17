@@ -1,10 +1,19 @@
 @* Result of the previous action (D115): controllers write TempData before redirecting, the layout shows it
    here on the next page. Reading TempData also removes it, so a message appears only once. *@
-@if (TempData["Success"] is string success)
-{
-    <div class="alert alert-success" role="status">@success</div>
+@{
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
 }
-@if (TempData["Error"] is string error)
+@if (success is not null || error is not null)
 {
-    <div class="alert alert-danger" role="alert">@error</div>
+    <div class="v-container notice">
+        @if (success is not null)
+        {
+            <div class="alert alert-success" role="status"><i class="bi bi-check2-circle"></i> @success</div>
+        }
+        @if (error is not null)
+        {
+            <div class="alert alert-danger" role="alert"><i class="bi bi-info-circle"></i> @error</div>
+        }
+    </div>
 }

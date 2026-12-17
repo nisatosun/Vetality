@@ -1,0 +1,10 @@
+@model VeterinarianViewModel
+@* Profile photo (D119); v = file name, changes with every upload (D64). No photo → icon. *@
+@if (Model.PhotoPath is not null)
+{
+    <img class="vet-avatar" src="@Url.Action("Photo", new { id = Model.Id, v = Model.PhotoPath })" alt="@Model.ShortName" />
+}
+else
+{
+    <span class="vet-avatar vet-avatar-empty"><i class="bi bi-person"></i></span>
+}

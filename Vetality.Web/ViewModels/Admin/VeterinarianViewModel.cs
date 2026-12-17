@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Vetality.Web.ViewModels.Admin;
 
@@ -39,10 +40,18 @@ public class VeterinarianViewModel
     [Display(Name = "Aktif")]
     public bool IsActive { get; set; } = true;
 
-    // Ids of the checked boxes (F4, F5); nothing checked → empty list.
+    // Ids of the checked boxes (F4); nothing checked → empty list. Services have their own page (F5, D119).
     public List<int> SpecialtyIds { get; set; } = [];
 
-    public List<int> ServiceIds { get; set; } = [];
+    // Display only: profile photo file name (cache version, as PetViewModel.PhotoPath), short name, number of active services.
+    [BindNever]
+    public string? PhotoPath { get; set; }
+
+    [BindNever]
+    public string ShortName { get; set; } = string.Empty;
+
+    [BindNever]
+    public int ServiceCount { get; set; }
 
     // Names shown on the details page.
     public List<string> SpecialtyNames { get; set; } = [];

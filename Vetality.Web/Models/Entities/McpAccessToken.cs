@@ -23,6 +23,9 @@ public class McpAccessToken
     // null = never expires.
     public DateTime? ExpiresAt { get; set; }
 
+    // Last successful MCP request with this token; null = never used (D120).
+    public DateTime? LastUsedAt { get; set; }
+
     // null = active; set when the member revokes the token.
     public DateTime? RevokedAt { get; set; }
 }

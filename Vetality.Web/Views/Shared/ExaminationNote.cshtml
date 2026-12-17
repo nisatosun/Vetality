@@ -1,38 +1,49 @@
 @model Vetality.Web.ViewModels.Appointments.ExaminationNoteViewModel
 @{
     ViewData["Title"] = Model.IsNew ? "Muayene Notu Ekle" : "Muayene Notunu Düzenle";
+    ViewData["SimpleFooter"] = true;
 }
 @* Shared by the Veterinarian and Admin panels (area views also look in Views/Shared).
    asp-action posts to the current area's controller; antiforgery token added by the form tag helper. *@
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/examination-note.css" asp-append-version="true" />
+}
 
 <div class="form-card">
-<h1 class="h3 mb-1">@ViewData["Title"]</h1>
-<p class="text-muted">@Model.PetName · @Model.ServiceName · @Model.StartTime.ToString("dd.MM.yyyy HH:mm")</p>
-
-<form asp-action="ExaminationNote" asp-route-id="@Model.AppointmentId" method="post" class="card card-body">
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
-
-    <div class="mb-3">
-        <label asp-for="Diagnosis" class="form-label"></label>
-        <textarea asp-for="Diagnosis" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Diagnosis" class="text-danger small"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Treatment" class="form-label"></label>
-        <textarea asp-for="Treatment" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Treatment" class="text-danger small"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Notes" class="form-label"></label>
-        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Notes" class="text-danger small"></span>
+    <div class="card-top">
+        <div>
+            <div class="kicker"><i class="bi bi-clipboard2-pulse"></i> Klinik Bulgular</div>
+            <h1>Muayene Notu</h1>
+            <div class="apt-context">Hasta: <strong>@Model.PetName (@Model.PetKind)</strong> · Hizmet: <strong>@Model.ServiceName</strong> · @Model.StartTime.ToString("dd.MM.yyyy")</div>
+        </div>
+        <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> @(User.IsInRole(Roles.Admin) ? "Randevulara Dön" : "Programa Dön")</a>
     </div>
 
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary">Kaydet</button>
-        <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-link">Vazgeç</a>
-    </div>
-</form>
+    <form asp-action="ExaminationNote" asp-route-id="@Model.AppointmentId" method="post">
+        <div asp-validation-summary="ModelOnly" class="val-summary" role="alert"></div>
+
+        <div class="field">
+            <label asp-for="Diagnosis">Tanı (Diagnosis)</label>
+            @* A one-line textarea, not an input: an input would drop the line breaks of an existing note. *@
+            <textarea asp-for="Diagnosis" rows="1" class="one-line" placeholder="Örn. Hafif üst solunum yolu hassasiyeti, genel durum stabil"></textarea>
+            <span asp-validation-for="Diagnosis" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Treatment">Uygulanan / Önerilen Tedavi (Treatment)</label>
+            <textarea asp-for="Treatment" placeholder="Uygulanan ilaçlar, dozaj ve bakım önerilerini giriniz..."></textarea>
+            <span asp-validation-for="Treatment" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Notes">Ek Hekim Notları (İsteğe Bağlı)</label>
+            <textarea asp-for="Notes" placeholder="Kontrol tarihi veya hayvan sahibinin takip etmesi gereken bulgular..."></textarea>
+            <span asp-validation-for="Notes" class="field-error"></span>
+        </div>
+
+        <div class="form-actions">
+            <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn-cancel">Vazgeç</a>
+            <button type="submit" class="btn-submit"><i class="bi bi-check2"></i> Muayene Notunu Kaydet</button>
+        </div>
+    </form>
 </div>
 
 @section Scripts {

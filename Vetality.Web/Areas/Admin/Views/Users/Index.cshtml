@@ -1,0 +1,45 @@
+@model List<UserRowViewModel>
+@{
+    ViewData["Title"] = "Kullanıcılar ve Roller";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/users.css" asp-append-version="true" />
+}
+
+<div class="v-container">
+    <div class="page-head">
+        <div>
+            <div class="kicker"><i class="bi bi-people"></i> Hesap &amp; Yetki Yönetimi</div>
+            <h1>Kullanıcılar ve Roller</h1>
+            <p class="page-sub">Sistemde kayıtlı üyeleri, veteriner hekim hesaplarını ve rol yetkilerini görüntüleyebilirsiniz.</p>
+        </div>
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="userSearch" placeholder="Ad veya e-posta ara..." aria-label="Ad veya e-posta ara" />
+        </div>
+    </div>
+
+    <div class="table-card">
+        <table>
+            <thead>
+                <tr><th>Ad Soyad</th><th>E-posta</th><th>Kayıt Tarihi</th><th>İlişkili Kayıt</th><th>Mevcut Rol</th></tr>
+            </thead>
+            <tbody id="usersTableBody">
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td><strong>@user.FullName</strong></td>
+                        <td>@user.Email</td>
+                        <td>@user.CreatedAt.ToString("dd.MM.yyyy")</td>
+                        <td>@user.RelatedRecord</td>
+                        <td><span class="role-badge @user.RoleCss">@user.RoleName</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/users.js" asp-append-version="true"></script>
+}

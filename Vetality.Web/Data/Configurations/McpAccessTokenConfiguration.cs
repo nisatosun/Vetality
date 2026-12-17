@@ -15,6 +15,7 @@ public class McpAccessTokenConfiguration : IEntityTypeConfiguration<McpAccessTok
         // UTC audit fields (D29).
         builder.Property(t => t.CreatedAt).HasColumnType("timestamp with time zone");
         builder.Property(t => t.ExpiresAt).HasColumnType("timestamp with time zone");
+        builder.Property(t => t.LastUsedAt).HasColumnType("timestamp with time zone");
         builder.Property(t => t.RevokedAt).HasColumnType("timestamp with time zone");
 
         // Every MCP request looks the token up by its hash → index; unique → one hash, one token.

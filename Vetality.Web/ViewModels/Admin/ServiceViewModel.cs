@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Vetality.Web.ViewModels.Admin;
 
@@ -30,4 +31,8 @@ public class ServiceViewModel
 
     [Display(Name = "Aktif")]
     public bool IsActive { get; set; } = true;
+
+    // Active veterinarians who offer it; list only.
+    [BindNever]
+    public int VeterinarianCount { get; set; }
 }

@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Vetality.Web.ViewModels.Account;
 
-// Login form. No "remember me": the cookie is always a session cookie (isPersistent: false).
+// Login form.
 public class LoginViewModel
 {
     [Display(Name = "E-posta")]
@@ -14,4 +14,8 @@ public class LoginViewModel
     [Required(ErrorMessage = "{0} zorunludur.")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
+
+    // Checked → the cookie survives closing the browser (D118); unchecked → session cookie.
+    [Display(Name = "Beni hatırla")]
+    public bool RememberMe { get; set; }
 }

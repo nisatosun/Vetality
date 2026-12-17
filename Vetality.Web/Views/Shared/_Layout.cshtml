@@ -1,3 +1,13 @@
+@{
+    // Which menu and footer (D118). "auth": sign-in pages, "brand": only the logo (error pages);
+    // not set: the role's menu, or the home page menu for visitors.
+    var nav = ViewData["Nav"] as string;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var homeMenu = nav is null && !signedIn;
+    var panel = User.IsInRole(Roles.Admin) ? "Admin Yönetim Paneli"
+        : User.IsInRole(Roles.Veteriner) ? "Veteriner Hekim Paneli"
+        : "Üye Paneli";
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -5,35 +15,81 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Vetality</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    @* Our theme, after Bootstrap so that it can change Bootstrap's variables (D113). *@
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    @* Our design, after Bootstrap; then the page's own file (D118). *@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <header>
-        @* Below 1200px the menu collapses behind the button (Bootstrap's own JavaScript). *@
-        <nav class="navbar navbar-expand-xl" aria-label="Ana menü">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Vetality</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-menu"
-                        aria-controls="main-menu" aria-expanded="false" aria-label="Menüyü aç/kapat">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse" id="main-menu">
+<body id="top">
+    <header class="nav-wrap @(homeMenu ? "nav-home" : "")" id="navWrap">
+        <div class="v-container">
+            <nav aria-label="Ana menü">
+                <a class="brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span>
+                    vetality<span class="brand-dot">.</span>
+                    @if (nav is null && User.IsInRole(Roles.Admin))
+                    {
+                        <span class="role-tag admin">Admin</span>
+                    }
+                    else if (nav is null && User.IsInRole(Roles.Veteriner))
+                    {
+                        <span class="role-tag">Hekim</span>
+                    }
+                </a>
+                @if (nav == "auth")
+                {
+                    @* Login page: "Üye Ol" button; the other sign-in pages: link to login. *@
+                    <div class="nav-actions">
+                        <a class="nav-link-muted" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                        @if (ViewContext.RouteData.Values["action"] as string == "Login")
+                        {
+                            <a class="btn-pill" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol <i class="bi bi-arrow-up-right"></i></a>
+                        }
+                        else
+                        {
+                            <a class="nav-link-muted nav-link-green" asp-area="" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+                        }
+                    </div>
+                }
+                else if (nav is null)
+                {
+                    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Menüyü aç/kapat" aria-controls="navLinks" aria-expanded="false"><i class="bi bi-list"></i></button>
                     <partial name="_RoleMenu" />
                     <partial name="_LoginPartial" />
-                </div>
-            </div>
-        </nav>
+                }
+            </nav>
+        </div>
     </header>
 
-    <main class="container py-4">
-        <partial name="_Notifications" />
+    <partial name="_Notifications" />
+
+    <main>
         @RenderBody()
     </main>
 
-    <footer>
-        <div class="container">&copy; 2026 Vetality · Sevgiyle, sağlıkla.</div>
-    </footer>
+    @if (nav is not null || ViewData["SimpleFooter"] is true)
+    {
+        <footer class="simple">
+            <div class="v-container">© 2026 Vetality · Sevgiyle, sağlıkla.</div>
+        </footer>
+    }
+    else if (IsSectionDefined("Footer"))
+    {
+        @await RenderSectionAsync("Footer", required: false)
+    }
+    else
+    {
+        <footer>
+            <div class="v-container footer-inner">
+                <span>© 2026 Vetality · Sevgiyle, sağlıkla.</span>
+                @if (signedIn)
+                {
+                    <span>@panel</span>
+                }
+            </div>
+        </footer>
+    }
+    @{ IgnoreSection("Footer"); }
 
     @* Order matters: jQuery first, then Bootstrap, then the page's own scripts (validation, appointment form). *@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

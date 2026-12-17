@@ -17,11 +17,11 @@ public interface IPetService
     // case-insensitive in Turkish. Several matches → Validation (asks which one); none → NotFound + the member's own pets.
     Task<ServiceResult<Pet>> FindOwnedByNameAsync(string ownerId, string name);
 
-    // Returns the new pet's id.
-    Task<ServiceResult<int>> CreateAsync(string ownerId, Pet pet);
+    // Returns the new pet's id. photo: optional (D119); a refused photo → nothing is saved.
+    Task<ServiceResult<int>> CreateAsync(string ownerId, Pet pet, IFormFile? photo = null);
 
-    // The owner is never changed.
-    Task<ServiceResult> UpdateAsync(string ownerId, int id, Pet updated);
+    // The owner is never changed. photo: null → the current photo stays.
+    Task<ServiceResult> UpdateAsync(string ownerId, int id, Pet updated, IFormFile? photo = null);
 
     // Refused (Conflict) if the pet has any appointment; vaccinations and the photo file are deleted with it (D20, D69).
     Task<ServiceResult> DeleteAsync(string ownerId, int id);
@@ -72,8 +72,8 @@ public interface IPetService
 }
 
 // The pet a veterinarian may see + who is asking: VeterinarianId marks their own vaccinations (D76),
-// VeterinarianName is shown on the vaccination form instead of a choice.
-public record VeterinarianPetAccess(Pet Pet, int VeterinarianId, string VeterinarianName);
+// VeterinarianName is shown on the vaccination form instead of a choice. OwnerName: name only, no e-mail (D84, D121).
+public record VeterinarianPetAccess(Pet Pet, int VeterinarianId, string VeterinarianName, string OwnerName);
 
 // A photo to send to the browser: full path on disk + MIME type (for PhysicalFile).
 public record PetPhoto(string FilePath, string ContentType);

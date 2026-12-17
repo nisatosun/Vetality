@@ -6,6 +6,7 @@ using Vetality.Web.Models.Entities;
 using Vetality.Web.Models.Enums;
 using Vetality.Web.Services;
 using Vetality.Web.ViewModels.Appointments;
+using Vetality.Web.ViewModels.Pets;
 
 namespace Vetality.Web.Areas.Vet.Controllers;
 
@@ -36,8 +37,10 @@ public class AppointmentsController(
         // Display order only: the service returns newest first; one day reads better from morning to evening.
         var appointments = date is null ? result.Value! : result.Value!.OrderBy(a => a.StartTime).ToList();
 
-        ViewData["Filter"] = new AppointmentFilterViewModel(status, date, ShowDate: true);
-        return View(appointments.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Veterinarian)).ToList());
+        var total = status is null ? appointments.Count
+            : (await appointmentService.GetAllForVeterinarianAsync(UserId, new AppointmentFilter(null, From: date, To: date))).Value!.Count;
+        ViewData["Filter"] = new AppointmentFilterViewModel(status, total, date, ShowDate: true);
+        return View(appointments.Select(ToViewModel).ToList());
     }
 
     [HttpGet]
@@ -45,11 +48,13 @@ public class AppointmentsController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Approve([FromRoute] int id) => ChangeStatusAsync(id, AppointmentStatus.Approved, "Randevu onaylandı.");
+    public Task<IActionResult> Approve([FromRoute] int id, [FromQuery] bool toList) =>
+        ChangeStatusAsync(id, AppointmentStatus.Approved, "Randevu onaylandı.", toList);
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Cancel([FromRoute] int id) => ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Randevu iptal edildi.");
+    public Task<IActionResult> Cancel([FromRoute] int id, [FromQuery] bool toList) =>
+        ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Randevu iptal edildi.", toList);
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -57,7 +62,7 @@ public class AppointmentsController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject([FromRoute] int id, AppointmentRejectViewModel model)
+    public async Task<IActionResult> Reject([FromRoute] int id, AppointmentRejectViewModel model, [FromQuery] bool toList)
     {
         if (!ModelState.IsValid)
             return await DetailsViewAsync(id, model);   // 404 for another's appointment, else the form with the error
@@ -69,7 +74,19 @@ public class AppointmentsController(
                 ModelState.AddModelError(nameof(model.Reason), error);
             return await DetailsViewAsync(id, model);
         }
-        return AfterChange(id, result, "Randevu reddedildi.");
+        return AfterChange(id, result, "Randevu reddedildi.", toList);
+    }
+
+    // "Tamamla & Not Yaz" on the list (D118): completes, then opens the note form. If it cannot be completed, the
+    // details page shows why.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CompleteAndWriteNote([FromRoute] int id)
+    {
+        var result = await appointmentService.ChangeStatusByVeterinarianAsync(UserId, id, AppointmentStatus.Completed, rejectionReason: null);
+        return result.Succeeded
+            ? RedirectToAction(nameof(ExaminationNote), new { id })
+            : AfterChange(id, result, successMessage: "", toList: false);
     }
 
     // ---------- examination note (F10, D75): add or edit, Completed only ----------
@@ -128,6 +145,7 @@ public class AppointmentsController(
     {
         model.AppointmentId = appointment.Id;
         model.PetName = appointment.Pet.Name;
+        model.PetKind = PetViewModel.KindOf(appointment.Pet);
         model.ServiceName = appointment.Service.Name;
         model.StartTime = appointment.StartTime;
         model.IsNew = appointment.ExaminationNote is null;
@@ -136,13 +154,13 @@ public class AppointmentsController(
 
     // ---------- helpers (HTTP only; the rules are in AppointmentService) ----------
 
-    private async Task<IActionResult> ChangeStatusAsync(int id, AppointmentStatus newStatus, string successMessage)
+    private async Task<IActionResult> ChangeStatusAsync(int id, AppointmentStatus newStatus, string successMessage, bool toList = false)
     {
         var result = await appointmentService.ChangeStatusByVeterinarianAsync(UserId, id, newStatus, rejectionReason: null);
-        return AfterChange(id, result, successMessage);
+        return AfterChange(id, result, successMessage, toList);
     }
 
-    private IActionResult AfterChange(int id, ServiceResult result, string successMessage)
+    private IActionResult AfterChange(int id, ServiceResult result, string successMessage, bool toList)
     {
         if (result.ErrorType == ServiceErrorType.NotFound)
             return NotFound();
@@ -151,7 +169,7 @@ public class AppointmentsController(
             TempData["Success"] = successMessage;
         else
             TempData["Error"] = string.Join(" ", result.Errors);
-        return RedirectToAction(nameof(Details), new { id });
+        return toList ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Details), new { id });
     }
 
     private async Task<IActionResult> DetailsViewAsync(int id, AppointmentRejectViewModel rejectModel)
@@ -160,13 +178,19 @@ public class AppointmentsController(
         if (appointment is null)
             return NotFound();
 
+        ViewData["RejectModel"] = rejectModel;
+        return View("Details", ToViewModel(appointment));
+    }
+
+    // With the buttons the service's transition table allows now (§5.2); used by the list (D118) and the details page.
+    private AppointmentViewModel ToViewModel(Appointment appointment)
+    {
         var model = AppointmentViewModel.FromEntity(appointment, AppointmentViewer.Veterinarian);
         model.CanApprove = appointmentService.CanVeterinarianChangeTo(appointment, AppointmentStatus.Approved);
         model.CanReject = appointmentService.CanVeterinarianChangeTo(appointment, AppointmentStatus.Rejected);
         model.CanCancel = appointmentService.CanVeterinarianChangeTo(appointment, AppointmentStatus.Cancelled);
         model.CanComplete = appointmentService.CanVeterinarianChangeTo(appointment, AppointmentStatus.Completed);
         model.CanWriteNote = appointmentService.CanWriteExaminationNote(appointment);
-        ViewData["RejectModel"] = rejectModel;
-        return View("Details", model);
+        return model;
     }
 }

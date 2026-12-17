@@ -31,6 +31,8 @@ public class PetsController(
         var pet = PetViewModel.FromEntity(access.Pet);
         pet.Vaccinations.ForEach(v => v.CanEdit = v.VeterinarianId == access.VeterinarianId);   // D76: own records only
 
+        pet.OwnerName = access.OwnerName;   // name only (D84, D121)
+
         var appointments = await appointmentService.GetForPetByVeterinarianAsync(UserId, id);
         return View(new VetPetDetailsViewModel
         {

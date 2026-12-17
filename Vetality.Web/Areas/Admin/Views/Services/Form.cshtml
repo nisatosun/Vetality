@@ -1,54 +1,76 @@
 @model ServiceViewModel
 @{
-    ViewData["Title"] = Model.Id == 0 ? "Yeni Hizmet" : "Hizmeti Düzenle";
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Yeni Hizmet Ekle" : "Hizmeti Düzenle";
+    ViewData["SimpleFooter"] = true;
+
+    // The design's choices; a duration saved earlier that is not among them stays selectable.
+    var durations = new SortedSet<int> { 15, 30, 45, 60, 90 };
+    if (Model.DurationMinutes is { } current)
+    {
+        durations.Add(current);
+    }
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/service-form.css" asp-append-version="true" />
 }
 
 <div class="form-card">
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
-
-<form method="post" class="card card-body">
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
-
-    <div class="mb-3">
-        <label asp-for="Name" class="form-label"></label>
-        <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name" class="text-danger small"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Description" class="form-label"></label>
-        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Description" class="text-danger small"></span>
-    </div>
-
-    <div class="row">
-        <div class="col-sm-6 mb-3">
-            <label asp-for="DurationMinutes" class="form-label"></label>
-            <input asp-for="DurationMinutes" type="number" class="form-control" />
-            <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+    <div class="card-top">
+        <div>
+            <div class="kicker"><i class="bi bi-bandaid"></i> Klinik Hizmet Tanımı</div>
+            <h1>@ViewData["Title"]</h1>
         </div>
-        <div class="col-sm-6 mb-3">
-            <label asp-for="Price" class="form-label"></label>
+        <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> Hizmetlere Dön</a>
+    </div>
+
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="val-summary" role="alert"></div>
+
+        <div class="fields-grid">
+        <div class="field full">
+            <label asp-for="Name">Hizmet Adı</label>
+            <input asp-for="Name" placeholder="Örn. Ultrason ve Görüntüleme" />
+            <span asp-validation-for="Name" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="DurationMinutes">Süre (Dakika)</label>
+            <select asp-for="DurationMinutes">
+                @if (isNew)
+                {
+                    <option value="">Süre seçiniz...</option>
+                }
+                @foreach (var minutes in durations)
+                {
+                    <option value="@minutes">@minutes Dakika</option>
+                }
+            </select>
+            <span asp-validation-for="DurationMinutes" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Price">Hizmet Ücreti (₺)</label>
             @* type="number" must be written: decimal would become a text box by default (D54). *@
-            <input asp-for="Price" type="number" step="0.01" class="form-control" data-msg-step="En fazla iki ondalık basamak girilebilir." />
-            <span asp-validation-for="Price" class="text-danger small"></span>
+            <input asp-for="Price" type="number" step="0.01" placeholder="Örn. 950.00" data-msg-step="En fazla iki ondalık basamak girilebilir." />
+            <span asp-validation-for="Price" class="field-error"></span>
         </div>
-    </div>
-
-    @* New services are always active; an inactive one is reactivated here (D56). *@
-    @if (Model.Id != 0)
-    {
-        <div class="form-check mb-3">
-            <input asp-for="IsActive" class="form-check-input" />
-            <label asp-for="IsActive" class="form-check-label"></label>
+        <div class="field full">
+            <label asp-for="Description">Açıklama</label>
+            <textarea asp-for="Description" placeholder="Hizmet kapsamında yapılan işlemleri kısaca açıklayınız..."></textarea>
+            <span asp-validation-for="Description" class="field-error"></span>
         </div>
-    }
+        <div class="field full">
+            <label class="active-toggle" asp-for="IsActive">
+                <input asp-for="IsActive" />
+                <span>Hizmet aktif olarak randevu ekranında listelensin</span>
+            </label>
+        </div>
+        </div>
 
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary">Kaydet</button>
-        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
-    </div>
-</form>
+        <div class="form-actions">
+            <a asp-action="Index" class="btn-cancel">Vazgeç</a>
+            <button type="submit" class="btn-submit"><i class="bi bi-check2"></i> Hizmeti Kaydet</button>
+        </div>
+    </form>
 </div>
 
 @section Scripts {

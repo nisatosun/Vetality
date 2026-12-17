@@ -16,7 +16,13 @@ public class ServicesController(IServiceCatalogService serviceCatalogService) : 
     public async Task<IActionResult> Index()
     {
         var services = await serviceCatalogService.GetAllAsync();
-        return View(services.Select(ToViewModel).ToList());
+        var counts = await serviceCatalogService.GetVeterinarianCountsAsync();
+        return View(services.Select(s =>
+        {
+            var row = ToViewModel(s);
+            row.VeterinarianCount = counts.GetValueOrDefault(s.Id);
+            return row;
+        }).ToList());
     }
 
     [HttpGet]
@@ -54,6 +60,15 @@ public class ServicesController(IServiceCatalogService serviceCatalogService) : 
     public async Task<IActionResult> Delete([FromRoute] int id)
     {
         var result = await serviceCatalogService.DeleteAsync(id);
+        return result.Succeeded ? RedirectToAction("Index") : NotFound();
+    }
+
+    // "Pasife Al" / "Aktifleştir" (D119).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetActive([FromRoute] int id, [FromQuery] bool isActive)
+    {
+        var result = await serviceCatalogService.SetActiveAsync(id, isActive);
         return result.Succeeded ? RedirectToAction("Index") : NotFound();
     }
 

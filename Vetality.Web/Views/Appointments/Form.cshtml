@@ -9,88 +9,151 @@
     // Edit: the appointment's own time is free in the list (D19); the server checks it is the member's own.
     var slotsUrl = isEdit ? Url.Action("Slots", new { appointmentId = Model.Id }) : Url.Action("Slots");
 }
-
-<div class="form-card">
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
-
-@if (!isEdit && Model.Pets.Count == 0)
-{
-    <div class="alert alert-info">Randevu alabilmek için önce <a asp-controller="Pets" asp-action="Create">bir hayvan ekleyin</a>.</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/appointment-form.css" asp-append-version="true" />
 }
 
-@* data-* addresses and selected values are read by appointment-form.js (D72). *@
-<form method="post" id="appointment-form" class="card card-body"
-      data-veterinarians-url="@Url.Action("Veterinarians")"
-      data-slots-url="@slotsUrl">
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
-
-    <div class="mb-3">
-        <label asp-for="PetId" class="form-label"></label>
-        @if (isEdit)
-        {
-            @* The pet does not change (D83): shown, not posted. *@
-            <input class="form-control-plaintext" value="@Model.PetName" readonly />
-        }
-        else
-        {
-            <select asp-for="PetId" asp-items="Model.Pets" class="form-select">
-                <option value="">Seçin</option>
-            </select>
-            <span asp-validation-for="PetId" class="text-danger small"></span>
-        }
+<div class="v-container">
+    <div class="top-bar">
+        <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> Randevularıma Dön</a>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="ServiceId" class="form-label"></label>
-        <select asp-for="ServiceId" asp-items="Model.Services" class="form-select">
-            <option value="">Seçin</option>
-        </select>
-        <span asp-validation-for="ServiceId" class="text-danger small"></span>
-    </div>
+    @* data-* addresses and selected values are read by appointment-form.js (D72). *@
+    <form method="post" id="appointment-form"
+          data-veterinarians-url="@Url.Action("Veterinarians")"
+          data-slots-url="@slotsUrl">
+        <div class="booking-grid">
+            <div class="form-card">
+                @if (isEdit)
+                {
+                    <div class="header-top">
+                        <div class="kicker"><i class="bi bi-pencil-square"></i> Randevu Güncelleme</div>
+                        <span class="status-pill"><i class="bi bi-hourglass-split"></i> Durum: Bekliyor</span>
+                    </div>
+                    <h1>Randevuyu Düzenle</h1>
+                    <p class="form-sub">Henüz onaylanmamış olan randevunuzun tarihini, saatini, hekimini veya notunu güncelleyebilirsiniz.</p>
+                }
+                else
+                {
+                    <div class="kicker"><i class="bi bi-calendar-plus"></i> Randevu Planlama</div>
+                    <h1>Yeni Randevu Oluştur</h1>
+                    <p class="form-sub">Evcil hayvanınızı, hizmeti ve hekiminizi seçerek uygun saat aralıklarını görüntüleyin.</p>
+                }
 
-    <div class="mb-3">
-        <label asp-for="VeterinarianId" class="form-label"></label>
-        <select asp-for="VeterinarianId" class="form-select" data-selected="@Model.VeterinarianId">
-            <option value="">Önce hizmet seçin</option>
-        </select>
-        <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
-    </div>
+                @if (!isEdit && Model.Pets.Count == 0)
+                {
+                    <div class="status-info">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <span>Randevu alabilmek için önce <a asp-controller="Pets" asp-action="Create" class="text-link">bir hayvan ekleyin</a>.</span>
+                    </div>
+                }
+                <div asp-validation-summary="ModelOnly" class="val-summary" role="alert"></div>
 
-    <div class="row">
-        <div class="col-sm-6 mb-3">
-            <label asp-for="Date" class="form-label"></label>
-            @* type="date" must be written (DateOnly renders as text). min: compared as yyyy-MM-dd text (D67). *@
-            <input asp-for="Date" type="date" class="form-control" min="@today" data-msg-min="Geçmiş bir tarihe randevu alınamaz." />
-            <span asp-validation-for="Date" class="text-danger small"></span>
+                <div class="fields-grid">
+                    <div class="field">
+                        <label asp-for="PetId">Evcil Hayvan</label>
+                        @if (isEdit)
+                        {
+                            @* The pet does not change (D83): shown, not posted (a disabled field is never sent). *@
+                            <select id="PetId" disabled>
+                                <option value="0">@Model.PetLabel</option>
+                            </select>
+                        }
+                        else
+                        {
+                            <select asp-for="PetId" asp-items="Model.Pets">
+                                <option value="">Hayvan seçiniz...</option>
+                            </select>
+                            <span asp-validation-for="PetId" class="field-error"></span>
+                        }
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="ServiceId">Hizmet</label>
+                        @* data-*: shown in the summary card. "N2" in tr-TR: 1.500,00 *@
+                        <select asp-for="ServiceId">
+                            <option value="">Hizmet seçiniz...</option>
+                            @foreach (var service in Model.Services)
+                            {
+                                var price = $"{service.Price:N2} ₺";
+                                <option value="@service.Id" data-name="@service.Name" data-duration="@service.DurationMinutes" data-price="@price">@service.Name (@service.DurationMinutes dk · @price)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="ServiceId" class="field-error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Date">Tarih</label>
+                        @* type="date" must be written (DateOnly renders as text). min: compared as yyyy-MM-dd text (D67). *@
+                        <input asp-for="Date" type="date" min="@today" data-msg-min="Geçmiş bir tarihe randevu alınamaz." />
+                        <span asp-validation-for="Date" class="field-error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="VeterinarianId">Veteriner Hekim</label>
+                        <select asp-for="VeterinarianId" data-selected="@Model.VeterinarianId">
+                            <option value="">Önce hizmet seçin</option>
+                        </select>
+                        <span asp-validation-for="VeterinarianId" class="field-error"></span>
+                    </div>
+
+                    <div class="field full">
+                        <label id="slots-label">Uygun Saat Seçimi</label>
+                        @* The chosen button writes its time here; this is the value that is posted. *@
+                        <input asp-for="Time" type="hidden" value="@Model.Time?.ToString("HH:mm")" />
+                        <div class="slots-box">
+                            <div class="slots-head">
+                                <strong>Müsait Başlangıç Saatleri</strong>
+                                <span>@(isEdit ? "Mevcut seçili saat vurgulanmıştır" : "15 dakikalık aralıklarla hesaplanır")</span>
+                            </div>
+                            <div class="slots-grid" id="slotsGrid" role="group" aria-labelledby="slots-label"></div>
+                            <div id="slot-message" class="field-hint" aria-live="polite"></div>
+                        </div>
+                        <span asp-validation-for="Time" class="field-error"></span>
+                    </div>
+
+                    <div class="field full">
+                        <label asp-for="OwnerNote">Hekime Not (İsteğe Bağlı)</label>
+                        <textarea asp-for="OwnerNote" placeholder="Dostunuzun şikayeti veya belirtmek istediğiniz kısa bir not varsa yazabilirsiniz..."></textarea>
+                        <span asp-validation-for="OwnerNote" class="field-error"></span>
+                    </div>
+                </div>
+            </div>
+
+            @* Filled by appointment-form.js from the choices. *@
+            <aside class="summary-card">
+                <h2><i class="bi bi-receipt"></i> @(isEdit ? "Güncel Özet" : "Randevu Özeti")</h2>
+                <div class="summary-list">
+                    <div class="sum-row"><span>Evcil Hayvan</span><strong id="sumPet">—</strong></div>
+                    <div class="sum-row"><span>Hizmet</span><strong id="sumService">—</strong></div>
+                    <div class="sum-row"><span>Süre</span><strong id="sumDuration">—</strong></div>
+                    <div class="sum-row"><span>Veteriner Hekim</span><strong id="sumVet">—</strong></div>
+                    <div class="sum-row"><span>Tarih</span><strong id="sumDate">—</strong></div>
+                    <div class="sum-row"><span>Başlangıç Saati</span><strong id="sumTime">—</strong></div>
+                </div>
+                <div class="total-row">
+                    <span>Hizmet Ücreti</span>
+                    <strong id="sumPrice">—</strong>
+                </div>
+
+                @if (isEdit)
+                {
+                    <div class="edit-actions">
+                        <button type="submit" class="btn-submit"><i class="bi bi-check2"></i> Değişiklikleri Kaydet</button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="v-btn-secondary">Vazgeç</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="status-info">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <span>Randevunuz <strong>Bekliyor</strong> durumunda oluşturulacak, hekim veya yönetici onayından sonra kesinleşecektir.</span>
+                    </div>
+                    <button type="submit" class="btn-submit">Randevuyu Onayla <i class="bi bi-check2-circle"></i></button>
+                }
+            </aside>
         </div>
-        <div class="col-sm-6 mb-3">
-            <label asp-for="Time" class="form-label"></label>
-            <select asp-for="Time" class="form-select" data-selected="@Model.Time?.ToString("HH:mm")">
-                <option value="">Önce hekim ve tarih seçin</option>
-            </select>
-            <span asp-validation-for="Time" class="text-danger small"></span>
-            <div id="slot-message" class="form-text"></div>
-        </div>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="OwnerNote" class="form-label"></label>
-        <textarea asp-for="OwnerNote" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="OwnerNote" class="text-danger small"></span>
-    </div>
-
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary">@(isEdit ? "Kaydet" : "Randevu talep et")</button>
-        @if (isEdit)
-        {
-            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
-        }
-        else
-        {
-            <a asp-action="Index" class="btn btn-link">Vazgeç</a>
-        }
-    </div>
-</form>
+    </form>
 </div>
 
 @section Scripts {

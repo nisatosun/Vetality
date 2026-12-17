@@ -21,6 +21,10 @@ public class AppointmentFormViewModel
     [BindNever]
     public string? PetName { get; set; }
 
+    // Summary card while editing: "Pamuk (Kedi)".
+    [BindNever]
+    public string? PetLabel { get; set; }
+
     [Display(Name = "Hizmet")]
     [Required(ErrorMessage = "{0} seçilmelidir.")]
     public int? ServiceId { get; set; }
@@ -45,5 +49,8 @@ public class AppointmentFormViewModel
     // Drop-down options, filled by the controller; never read from the form.
     // Veterinarians and times depend on the choices above: jQuery loads them (D72).
     [BindNever] public List<SelectListItem> Pets { get; set; } = [];
-    [BindNever] public List<SelectListItem> Services { get; set; } = [];
+    [BindNever] public List<BookingService> Services { get; set; } = [];
 }
+
+// One option of the service list; the summary card reads name, duration and price from it (D118).
+public record BookingService(int Id, string Name, int DurationMinutes, decimal Price);

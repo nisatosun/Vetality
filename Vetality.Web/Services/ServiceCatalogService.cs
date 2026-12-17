@@ -46,6 +46,21 @@ public class ServiceCatalogService(AppDbContext db) : IServiceCatalogService
         return ServiceResult.Success();
     }
 
+    public async Task<ServiceResult> SetActiveAsync(int id, bool isActive)
+    {
+        var updatedRows = await db.Services.Where(s => s.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsActive, isActive));
+        return updatedRows == 0 ? NotFound() : ServiceResult.Success();
+    }
+
+    // LINQ GroupBy (S9) → one SQL GROUP BY with COUNT.
+    public Task<Dictionary<int, int>> GetVeterinarianCountsAsync() =>
+        db.VeterinarianServiceOfferings
+            .Where(o => o.Veterinarian.IsActive)
+            .GroupBy(o => o.ServiceId)
+            .Select(g => new { ServiceId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.ServiceId, x => x.Count);
+
     public async Task<ServiceResult> DeleteAsync(int id)
     {
         var service = await db.Services.FindAsync(id);

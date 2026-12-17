@@ -1,6 +1,9 @@
 @{
     ViewData["Title"] = "Erişim Reddedildi";
-    ViewData["Message"] = "Bu sayfayı görüntüleme yetkiniz yok.";
+    ViewData["Message"] = "Bu sayfayı veya işlemi görüntülemek için gerekli rol yetkisine sahip değilsiniz.";
+    ViewData["Icon"] = "bi-shield-lock";
+    ViewData["Nav"] = "brand";
 }
+@section Styles { <link rel="stylesheet" href="~/css/pages/status-card.css" asp-append-version="true" /> }
 
 <partial name="_StatusCard" />

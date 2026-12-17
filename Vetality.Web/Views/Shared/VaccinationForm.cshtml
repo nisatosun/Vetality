@@ -1,66 +1,75 @@
 @model VaccinationViewModel
 @{
-    ViewData["Title"] = (Model.Id == 0 ? "Yeni Aşı" : "Aşıyı Düzenle") + " – " + ViewBag.PetName;
+    ViewData["Title"] = (Model.Id == 0 ? "Aşı Kaydı Ekle" : "Aşı Kaydını Düzenle") + " – " + ViewBag.PetName;
+    ViewData["SimpleFooter"] = true;
 
-    // Same "today" as the server-side check in VaccinationService (D67).
+    // Same "today" as the server-side check in PetService (D67).
     var today = Vetality.Web.Services.ClinicClock.Today.ToString("yyyy-MM-dd");
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/vaccination-form.css" asp-append-version="true" />
 }
 
 <div class="form-card">
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
-
-@* Posts to the current URL, so petId (query string) and id (route) come from the address, not from the form. *@
-<form method="post" class="card card-body">
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
-
-    <div class="mb-3">
-        <label asp-for="VaccineName" class="form-label"></label>
-        <input asp-for="VaccineName" class="form-control" />
-        <span asp-validation-for="VaccineName" class="text-danger small"></span>
-    </div>
-
-    <div class="row">
-        <div class="col-sm-6 mb-3">
-            <label asp-for="AdministeredDate" class="form-label"></label>
-            @* type="date" must be written: asp-for renders DateOnly as a text box. *@
-            <input asp-for="AdministeredDate" type="date" class="form-control" max="@today" data-msg-max="Yapılış tarihi bugünden sonra olamaz." />
-            <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+    <div class="card-top">
+        <div>
+            <div class="kicker"><i class="bi bi-shield-plus"></i> Koruyucu Sağlık</div>
+            <h1>@(Model.Id == 0 ? "Aşı Kaydı Ekle" : "Aşı Kaydını Düzenle")</h1>
+            @* Owner: name only (D84, D121). *@
+            <div class="pet-context">Hasta: <strong>@ViewBag.PetName (@ViewBag.PetKind)</strong> · Sahibi: <strong>@ViewBag.OwnerName</strong></div>
         </div>
-        <div class="col-sm-6 mb-3">
-            <label asp-for="NextDoseDate" class="form-label"></label>
-            <input asp-for="NextDoseDate" type="date" class="form-control" />
-            <span asp-validation-for="NextDoseDate" class="text-danger small"></span>
+        <a asp-controller="Pets" asp-action="Details" asp-route-id="@ViewBag.PetId" class="btn-back"><i class="bi bi-arrow-left"></i> Hasta Kartına Dön</a>
+    </div>
+
+    @* Posts to the current URL, so petId (query string) and id (route) come from the address, not from the form. *@
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="val-summary" role="alert"></div>
+
+        <div class="fields-grid">
+            <div class="field full">
+                <label asp-for="VaccineName">Aşı Adı</label>
+                <input asp-for="VaccineName" placeholder="Örn. Karma Aşı (DHPPi+L) veya Kuduz Aşısı" />
+                <span asp-validation-for="VaccineName" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="AdministeredDate">Uygulama Tarihi</label>
+                @* type="date" must be written: asp-for renders DateOnly as a text box. *@
+                <input asp-for="AdministeredDate" type="date" max="@today" data-msg-max="Yapılış tarihi bugünden sonra olamaz." />
+                <span asp-validation-for="AdministeredDate" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="NextDoseDate">Sonraki Doz Tarihi (İsteğe Bağlı)</label>
+                <input asp-for="NextDoseDate" type="date" />
+                <span asp-validation-for="NextDoseDate" class="field-error"></span>
+            </div>
+
+            @* Admin chooses the veterinarian (ViewBag.Veterinarians). The Veterinarian panel sends no list:
+               the record is always the signed-in veterinarian's, set by the service (D76). *@
+            @if (ViewBag.Veterinarians is not null)
+            {
+                <div class="field full">
+                    <label asp-for="VeterinarianId">Veteriner Hekim</label>
+                    <select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians">
+                        <option value="">Başka klinik / belirtilmemiş</option>
+                    </select>
+                    <span asp-validation-for="VeterinarianId" class="field-error"></span>
+                </div>
+            }
+
+            <div class="field full">
+                <label asp-for="Notes">Notlar (İsteğe Bağlı)</label>
+                <textarea asp-for="Notes" placeholder="Aşı seri/lot bilgisi veya uygulama sonrası gözlem notu..."></textarea>
+                <span asp-validation-for="Notes" class="field-error"></span>
+            </div>
         </div>
-    </div>
 
-    @* Admin chooses the veterinarian (ViewBag.Veterinarians). The Veterinarian panel sends no list:
-       the record is always the signed-in veterinarian's, set by the service (D76), so no field is drawn. *@
-    @if (ViewBag.Veterinarians is not null)
-    {
-        <div class="mb-3">
-            <label asp-for="VeterinarianId" class="form-label"></label>
-            <select asp-for="VeterinarianId" asp-items="ViewBag.Veterinarians" class="form-select">
-                <option value="">Başka klinik / belirtilmemiş</option>
-            </select>
-            <span asp-validation-for="VeterinarianId" class="text-danger small"></span>
+        <div class="form-actions">
+            <a asp-controller="Pets" asp-action="Details" asp-route-id="@ViewBag.PetId" class="btn-cancel">Vazgeç</a>
+            <button type="submit" class="btn-submit"><i class="bi bi-shield-check"></i> @(Model.Id == 0 ? "Aşı Kaydını Oluştur" : "Değişiklikleri Kaydet")</button>
         </div>
-    }
-    else
-    {
-        <p class="mb-3"><span class="fw-semibold">Hekim:</span> @ViewBag.VeterinarianName (siz)</p>
-    }
-
-    <div class="mb-3">
-        <label asp-for="Notes" class="form-label"></label>
-        <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Notes" class="text-danger small"></span>
-    </div>
-
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary">Kaydet</button>
-        <a asp-controller="Pets" asp-action="Details" asp-route-id="@ViewBag.PetId" class="btn btn-link">Vazgeç</a>
-    </div>
-</form>
+    </form>
 </div>
 
 @section Scripts {

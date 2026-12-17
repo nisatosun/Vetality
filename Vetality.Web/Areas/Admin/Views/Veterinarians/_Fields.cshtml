@@ -1,72 +1,82 @@
-@* Fields shared by the Create and Edit forms. *@
+@* Fields shared by the Create and Edit forms (design 33). "Photo" is not in the model: it is a file (IFormFile). *@
 @using Vetality.Web.Models.Entities
 @model VeterinarianViewModel
 
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label asp-for="FirstName" class="form-label"></label>
-        <input asp-for="FirstName" class="form-control" />
-        <span asp-validation-for="FirstName" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="LastName" class="form-label"></label>
-        <input asp-for="LastName" class="form-control" />
-        <span asp-validation-for="LastName" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="Email" class="form-label"></label>
-        <input asp-for="Email" class="form-control" autocomplete="off" />
-        <span asp-validation-for="Email" class="text-danger small"></span>
-    </div>
-    <div class="col-md-6 mb-3">
-        <label asp-for="PhoneNumber" class="form-label"></label>
-        <input asp-for="PhoneNumber" class="form-control" />
-        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
-    </div>
-</div>
-
-<div class="mb-3">
-    <label asp-for="Title" class="form-label"></label>
-    <input asp-for="Title" class="form-control" />
-    <span asp-validation-for="Title" class="text-danger small"></span>
-</div>
-
-<div class="mb-3">
-    <label asp-for="Bio" class="form-label"></label>
-    <textarea asp-for="Bio" class="form-control" rows="3"></textarea>
-    <span asp-validation-for="Bio" class="text-danger small"></span>
-</div>
-
-@* Same name on every box: the checked values arrive as one list (SpecialtyIds, ServiceIds). *@
-<div class="row">
-    <fieldset class="col-md-6 mb-3">
-        <legend class="fs-6 fw-semibold">Uzmanlık alanları</legend>
-        @if (ViewBag.Specialties.Count == 0)
+<h2 class="section-title"><i class="bi bi-key"></i> Kullanıcı Hesap Bilgileri (Veteriner Rolü)</h2>
+<div class="fields-grid">
+        <div class="field">
+            <label asp-for="FirstName">Ad</label>
+            <input asp-for="FirstName" placeholder="Örn. Elif" />
+            <span asp-validation-for="FirstName" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="LastName">Soyad</label>
+            <input asp-for="LastName" placeholder="Örn. Kaya" />
+            <span asp-validation-for="LastName" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Email">E-posta Adresi</label>
+            <input asp-for="Email" placeholder="elif.kaya@@vetality.com" autocomplete="off" />
+            <span asp-validation-for="Email" class="field-error"></span>
+        </div>
+        @* Only on the create form: the first password (D21). *@
+        @if (Model is VeterinarianCreateViewModel)
         {
-            <p class="text-muted mb-0">Tanımlı uzmanlık yok.</p>
+            <partial name="_PasswordField" />
         }
-        @foreach (Specialty specialty in ViewBag.Specialties)
-        {
-            <div class="form-check">
-                <input type="checkbox" class="form-check-input" id="specialty-@specialty.Id"
-                       name="SpecialtyIds" value="@specialty.Id" checked="@Model.SpecialtyIds.Contains(specialty.Id)" />
-                <label class="form-check-label" for="specialty-@specialty.Id">@specialty.Name</label>
+        <div class="field">
+            <label asp-for="PhoneNumber">Telefon (İsteğe Bağlı)</label>
+            <input asp-for="PhoneNumber" placeholder="Örn. 0555 000 00 00" />
+            <span asp-validation-for="PhoneNumber" class="field-error"></span>
+        </div>
+</div>
+
+<h2 class="section-title"><i class="bi bi-award"></i> Klinik Profil Bilgileri</h2>
+<div class="fields-grid">
+        <div class="field full">
+            <label asp-for="Title">Ünvan</label>
+            <input asp-for="Title" placeholder="Örn. Vet. Hek. veya Uzm. Vet. Hek." />
+            <span asp-validation-for="Title" class="field-error"></span>
+        </div>
+        <div class="field full">
+            <span class="group-label" id="specialties-label">Uzmanlık Alanı</span>
+            @* Same name on every box: the checked values arrive as one list (SpecialtyIds, F4). *@
+            <div class="check-list" role="group" aria-labelledby="specialties-label">
+                @if (ViewBag.Specialties.Count == 0)
+                {
+                    <span class="muted">Tanımlı uzmanlık yok.</span>
+                }
+                @foreach (Specialty specialty in ViewBag.Specialties)
+                {
+                    <label class="check-pill">
+                        <input type="checkbox" name="SpecialtyIds" value="@specialty.Id" checked="@Model.SpecialtyIds.Contains(specialty.Id)" />
+                        @specialty.Name
+                    </label>
+                }
             </div>
-        }
-    </fieldset>
-    <fieldset class="col-md-6 mb-3">
-        <legend class="fs-6 fw-semibold">Verebildiği hizmetler</legend>
-        @if (!((IEnumerable<Service>)ViewBag.Services).Any())
-        {
-            <p class="text-muted mb-0">Aktif hizmet yok.</p>
-        }
-        @foreach (Service service in ViewBag.Services)
-        {
-            <div class="form-check">
-                <input type="checkbox" class="form-check-input" id="service-@service.Id"
-                       name="ServiceIds" value="@service.Id" checked="@Model.ServiceIds.Contains(service.Id)" />
-                <label class="form-check-label" for="service-@service.Id">@service.Name</label>
+        </div>
+        <div class="field full">
+            <label for="photo">Profil Fotoğrafı (İsteğe Bağlı)</label>
+            <div class="photo-row">
+                <span id="photoPreview">
+                    @if (Model.PhotoPath is not null)
+                    {
+                        <partial name="_Photo" />
+                    }
+                </span>
+                @* accept only filters the file picker; type and size are checked on the server (D64). *@
+                <input type="file" id="photo" name="photo" accept="image/jpeg,image/png" data-preview="#photoPreview" />
             </div>
-        }
-    </fieldset>
+        </div>
+        <div class="field full">
+            <label asp-for="Bio">Kısa Özgeçmiş / Hakkında</label>
+            <textarea asp-for="Bio" placeholder="Hekim kartında görünecek kısa tanıtım yazısı..."></textarea>
+            <span asp-validation-for="Bio" class="field-error"></span>
+        </div>
+        <div class="field full">
+            <label class="active-toggle" asp-for="IsActive">
+                <input asp-for="IsActive" />
+                <span>Hekim aktif olarak randevu kabul etsin</span>
+            </label>
+        </div>
 </div>

@@ -24,11 +24,18 @@ public interface IAppointmentService
     Task<ServiceResult<List<DateTime>>> GetAvailableSlotsForEditAsync(
         string ownerId, int appointmentId, int veterinarianId, int serviceId, DateOnly date);
 
+    // Booking form (D118): free AND taken times of the day. With appointmentId (edit) the rules of GetAvailableSlotsForEditAsync.
+    Task<ServiceResult<List<DaySlot>>> GetDaySlotsAsync(
+        string ownerId, int? appointmentId, int veterinarianId, int serviceId, DateOnly date);
+
     // Appointments of the member's own pets (with pet, service, veterinarian and examination note).
     Task<List<Appointment>> GetOwnedAsync(string ownerId);
 
     // Another member's appointment → null (D14).
     Task<Appointment?> GetOwnedByIdAsync(string ownerId, int id);
+
+    // Completed appointments of the member's own pet that have an examination note, newest first (D119).
+    Task<List<Appointment>> GetExaminationHistoryAsync(string ownerId, int petId);
 
     // For the buttons on the details page; the same rules the service applies.
     bool CanOwnerEdit(Appointment appointment);
@@ -96,11 +103,15 @@ public interface IAppointmentService
 }
 
 // Optional list filters (D95). Dates are days of StartTime; To is included.
-public record AppointmentFilter(AppointmentStatus? Status, DateOnly? From, DateOnly? To);
+// VeterinarianId: the Admin list's veterinarian filter (D119).
+public record AppointmentFilter(AppointmentStatus? Status, DateOnly? From, DateOnly? To, int? VeterinarianId = null);
 
 // One row of the revenue report and the whole report (D97).
 public record ServiceSummaryRow(int ServiceId, string ServiceName, int AppointmentCount, decimal Revenue);
 public record ServiceSummaryReport(List<ServiceSummaryRow> Rows, int TotalCount, decimal TotalRevenue);
+
+// A start time inside the working hours; IsFree = false → taken or already past (D118).
+public record DaySlot(DateTime Start, bool IsFree);
 
 // A veterinarian and their free start times on one day (D93).
 public record VeterinarianSlots(Veterinarian Veterinarian, List<DateTime> Slots);

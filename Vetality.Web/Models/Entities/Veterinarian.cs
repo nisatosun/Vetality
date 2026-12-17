@@ -16,6 +16,9 @@ public class Veterinarian
 
     public string? Bio { get; set; }
 
+    // Random file name of the profile photo (<guid>.jpg), as Pet.PhotoPath; null = no photo (D119).
+    public string? PhotoPath { get; set; }
+
     // Soft delete: a referenced veterinarian is deactivated instead of deleted (D20).
     public bool IsActive { get; set; } = true;
 

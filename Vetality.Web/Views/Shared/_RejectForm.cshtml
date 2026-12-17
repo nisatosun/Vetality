@@ -1,13 +1,18 @@
 @model Vetality.Web.ViewModels.Appointments.AppointmentRejectViewModel
-@* Reject form (D23): reason required, ≤ 500. Posts to the page's own Reject action (Admin now, Veterinarian in Step 4).
+@* Reject form on the details pages (D23): reason required, ≤ 500. Posts to the current controller's Reject action.
    asp-action on a form adds the antiforgery token. ViewData["AppointmentId"] is set by the page. *@
-<form asp-action="Reject" asp-route-id="@ViewData["AppointmentId"]" method="post" class="card card-body mt-4" id="reject-form">
-    <div class="mb-2">
-        <label asp-for="Reason" class="form-label"></label>
-        <textarea asp-for="Reason" class="form-control" rows="2"></textarea>
-        <span asp-validation-for="Reason" class="text-danger small"></span>
+<section class="section-card">
+    <div class="v-card-header">
+        <h2><i class="bi bi-x-circle"></i> Randevu Talebini Reddet</h2>
     </div>
-    <div>
-        <button type="submit" class="btn btn-outline-danger">Reddet</button>
-    </div>
-</form>
+    <form asp-action="Reject" asp-route-id="@ViewData["AppointmentId"]" method="post" id="reject-form">
+        <div class="field">
+            <label asp-for="Reason">Red nedeni (hayvan sahibine gösterilir)</label>
+            <textarea asp-for="Reason" rows="2" placeholder="Örn. İlgili saat aralığında acil operasyon planlanmıştır..."></textarea>
+            <span asp-validation-for="Reason" class="field-error"></span>
+        </div>
+        <div class="action-row mt-3">
+            <button type="submit" class="btn-act btn-reject"><i class="bi bi-x-circle"></i> Reddet</button>
+        </div>
+    </form>
+</section>

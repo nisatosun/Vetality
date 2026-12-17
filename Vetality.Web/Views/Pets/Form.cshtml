@@ -1,67 +1,99 @@
 @model PetViewModel
 @{
-    ViewData["Title"] = Model.Id == 0 ? "Yeni Hayvan" : "Hayvanı Düzenle";
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Yeni Dost Ekle" : "Bilgileri Düzenle";
+    ViewData["SimpleFooter"] = true;
 
     // Same "today" as the server-side check in PetService (D67): Istanbul date, yyyy-MM-dd like the date input.
     var today = Vetality.Web.Services.ClinicClock.Today.ToString("yyyy-MM-dd");
 }
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages/pet-form.css" asp-append-version="true" />
+}
 
 <div class="form-card">
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
-
-<form method="post" class="card card-body">
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
-
-    <div class="mb-3">
-        <label asp-for="Name" class="form-label"></label>
-        <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name" class="text-danger small"></span>
+    <div class="card-top">
+        <div>
+            <div class="kicker"><i class="bi bi-suit-heart"></i> Evcil Hayvan Kaydı</div>
+            <h1>@ViewData["Title"]</h1>
+        </div>
+        <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> Listeye Dön</a>
     </div>
 
-    <div class="row">
-        <div class="col-sm-6 mb-3">
-            <label asp-for="Species" class="form-label"></label>
-            @* Options from the [Display] names on the enum (D68). *@
-            <select asp-for="Species" asp-items="Html.GetEnumSelectList<Species>()" class="form-select">
-                <option value="">Seçin</option>
-            </select>
-            <span asp-validation-for="Species" class="text-danger small"></span>
-        </div>
-        <div class="col-sm-6 mb-3">
-            <label asp-for="Breed" class="form-label"></label>
-            <input asp-for="Breed" class="form-control" />
-            <span asp-validation-for="Breed" class="text-danger small"></span>
-        </div>
-    </div>
+    @* multipart/form-data: required to send a file. *@
+    <form method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="val-summary" role="alert"></div>
 
-    <div class="row">
-        <div class="col-sm-6 mb-3">
-            <label asp-for="BirthDate" class="form-label"></label>
-            @* type="date" must be written: asp-for renders DateOnly as a text box.
-               max: jQuery Validation compares yyyy-MM-dd values as text, which equals date order (D67). *@
-            <input asp-for="BirthDate" type="date" class="form-control" max="@today" data-msg-max="Doğum tarihi bugünden sonra olamaz." />
-            <span asp-validation-for="BirthDate" class="text-danger small"></span>
-        </div>
-        <div class="col-sm-6 mb-3">
-            <label asp-for="WeightKg" class="form-label"></label>
-            @* type="number" must be written: decimal would become a text box by default (D54). *@
-            <input asp-for="WeightKg" type="number" step="0.01" class="form-control" data-msg-step="En fazla iki ondalık basamak girilebilir." />
-            <span asp-validation-for="WeightKg" class="text-danger small"></span>
-        </div>
-    </div>
+        <div class="form-layout">
+            <div class="photo-box">
+                <div class="photo-preview" id="photoPreview">
+                    @if (Model.PhotoPath is null)
+                    {
+                        <i class="bi bi-camera"></i>
+                    }
+                    else
+                    {
+                        <partial name="_PetPhoto" />
+                    }
+                </div>
+                @* accept only filters the browser's file picker; type and 2 MB limit are checked on the server (D64). *@
+                <input type="file" id="photo" name="photo" accept="image/jpeg,image/png" data-preview="#photoPreview" class="visually-hidden" />
+                <label for="photo" class="photo-label"><i class="bi bi-upload"></i> Fotoğraf Seç</label>
+                <span class="photo-hint">İsteğe bağlı · JPG veya PNG</span>
+                @if (Model.PhotoPath is not null)
+                {
+                    @* formaction: this button sends the same form to another action, without validation. *@
+                    <button type="submit" class="photo-remove" asp-action="RemovePhoto" asp-route-id="@Model.Id" formnovalidate>Fotoğrafı kaldır</button>
+                }
+            </div>
 
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary">Kaydet</button>
-        @if (Model.Id == 0)
-        {
-            <a asp-action="Index" class="btn btn-link">Vazgeç</a>
-        }
-        else
-        {
-            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
-        }
-    </div>
-</form>
+            <div class="fields-grid">
+                <div class="field full">
+                    <label asp-for="Name">Hayvanın Adı</label>
+                    <input asp-for="Name" placeholder="Örn. Pamuk" />
+                    <span asp-validation-for="Name" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Species">Tür</label>
+                    @* Options from the [Display] names on the enum (D68). *@
+                    <select asp-for="Species" asp-items="Html.GetEnumSelectList<Species>()">
+                        <option value="">Tür seçiniz...</option>
+                    </select>
+                    <span asp-validation-for="Species" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Breed">Irk</label>
+                    <input asp-for="Breed" placeholder="Örn. Tekir" />
+                    <span asp-validation-for="Breed" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="BirthDate">Doğum Tarihi</label>
+                    @* type="date" must be written: asp-for renders DateOnly as a text box.
+                       max: jQuery Validation compares yyyy-MM-dd values as text, which equals date order (D67). *@
+                    <input asp-for="BirthDate" type="date" max="@today" data-msg-max="Doğum tarihi bugünden sonra olamaz." />
+                    <span asp-validation-for="BirthDate" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="WeightKg">Kilo (kg)</label>
+                    @* type="number" must be written: decimal would become a text box by default (D54). *@
+                    <input asp-for="WeightKg" type="number" step="0.01" placeholder="Örn. 4.20" data-msg-step="En fazla iki ondalık basamak girilebilir." />
+                    <span asp-validation-for="WeightKg" class="field-error"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            @if (isNew)
+            {
+                <a asp-action="Index" class="btn-cancel">Vazgeç</a>
+            }
+            else
+            {
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn-cancel">Vazgeç</a>
+            }
+            <button type="submit" class="btn-submit"><i class="bi bi-check2"></i> Kaydet</button>
+        </div>
+    </form>
 </div>
 
 @section Scripts {

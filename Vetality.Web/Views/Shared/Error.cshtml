@@ -2,12 +2,9 @@
 @{
     ViewData["Title"] = "Bir Hata Oluştu";
     ViewData["Message"] = "İşlem tamamlanamadı. Lütfen daha sonra yeniden deneyin.";
+    ViewData["RequestId"] = Model.RequestId;
+    ViewData["Nav"] = "brand";
 }
+@section Styles { <link rel="stylesheet" href="~/css/pages/status-card.css" asp-append-version="true" /> }
 
 <partial name="_StatusCard" />
-
-@* The same number is in the application log: helps to find the error. *@
-@if (Model.ShowRequestId)
-{
-    <p class="text-center text-muted small mt-3">İstek numarası: <code class="text-break">@Model.RequestId</code></p>
-}
