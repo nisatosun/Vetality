@@ -1,0 +1,39 @@
+@model Vetality.Web.ViewModels.Appointments.AppointmentFilterViewModel
+@using System.Globalization
+@using Vetality.Web.Models.Enums
+@using Vetality.Web.Services
+@* Filter of the three appointment lists (D111): plain GET links and a GET form, no JavaScript.
+   asp-action="Index" stays in the current area and controller. The service does the filtering (D95). *@
+@{
+    // yyyy-MM-dd, the format of the address and of the date input; null → not written into the address.
+    var date = Model.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var today = ClinicClock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);   // Istanbul date (D29, D67)
+}
+<div class="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4">
+    <nav class="nav nav-pills" aria-label="Duruma göre filtrele">
+        <a asp-action="Index" asp-route-date="@date" class="nav-link @(Model.Status is null ? "active" : "")">Tümü</a>
+        @foreach (var status in Enum.GetValues<AppointmentStatus>())
+        {
+            <a asp-action="Index" asp-route-status="@status" asp-route-date="@date"
+               class="nav-link @(Model.Status == status ? "active" : "")">@status.GetDisplayName()</a>
+        }
+    </nav>
+
+    @if (Model.ShowDate)
+    {
+        <form asp-action="Index" method="get" class="d-flex flex-wrap gap-2 align-items-center">
+            @if (Model.Status is not null)
+            {
+                <input type="hidden" name="status" value="@Model.Status" />
+            }
+            <a asp-action="Index" asp-route-status="@Model.Status" asp-route-date="@today"
+               class="btn btn-sm @(date == today ? "btn-primary" : "btn-outline-secondary")">Bugün</a>
+            <input type="date" name="date" value="@date" aria-label="Tarih" class="form-control form-control-sm w-auto" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Göster</button>
+            @if (date is not null)
+            {
+                <a asp-action="Index" asp-route-status="@Model.Status" class="btn btn-sm btn-link">Tüm günler</a>
+            }
+        </form>
+    }
+</div>

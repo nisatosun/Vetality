@@ -1,11 +1,14 @@
 @model List<PetViewModel>
 @{
-    ViewData["Title"] = "Hayvanlarım";
+    ViewData["Title"] = "Evcil Hayvanlarım";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Hayvanlarım</h1>
-    <a asp-action="Create" class="btn btn-primary">Yeni Hayvan</a>
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3">Evcil Hayvanlarım</h1>
+        <p class="text-muted mb-0">Kayıtlı dostlarınızın bilgilerini ve aşı takvimlerini inceleyin.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Yeni Hayvan Ekle</a>
 </div>
 
 @if (Model.Count == 0)
@@ -14,28 +17,37 @@
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr><th>Ad</th><th>Tür</th><th>Irk</th><th>Doğum tarihi</th><th>Kilo</th><th></th></tr>
-            </thead>
-            <tbody>
-                @foreach (var pet in Model)
-                {
-                    <tr>
-                        <td>@pet.Name</td>
-                        <td>@pet.Species?.GetDisplayName()</td>
-                        <td>@pet.Breed</td>
-                        @* "d" = short date in the request culture (tr-TR, D54): 05.01.2024 *@
-                        <td>@pet.BirthDate?.ToString("d")</td>
-                        <td>@pet.WeightKg?.ToString("0.##") kg</td>
-                        <td class="text-end">
-                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        @foreach (var pet in Model)
+        {
+            <div class="col">
+                <div class="card h-100 overflow-hidden">
+                    @* Photo through the ownership-checked action (D64); no photo → first letter of the name. *@
+                    @if (pet.PhotoPath is not null)
+                    {
+                        <img src="@Url.Action("Photo", new { id = pet.Id, v = pet.PhotoPath })" alt="@pet.Name fotoğrafı" class="pet-photo" />
+                    }
+                    else
+                    {
+                        <div class="pet-photo pet-initial" aria-hidden="true">@pet.Name[..1]</div>
+                    }
+                    <div class="card-body">
+                        <h2 class="h5">@pet.Name</h2>
+                        <p class="text-muted">@pet.Species?.GetDisplayName()@(string.IsNullOrEmpty(pet.Breed) ? "" : $" · {pet.Breed}")</p>
+                        <dl class="row mb-3">
+                            <dt class="col-6">Doğum tarihi</dt>
+                            @* "d" = short date in the request culture (tr-TR, D54): 05.01.2024 *@
+                            <dd class="col-6 text-end">@pet.BirthDate?.ToString("d")</dd>
+                            <dt class="col-6">Kilo</dt>
+                            <dd class="col-6 text-end mb-0">@pet.WeightKg?.ToString("0.##") kg</dd>
+                        </dl>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-primary">Detaylar ve Aşılar</a>
                             <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 }

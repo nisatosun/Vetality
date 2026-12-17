@@ -1,0 +1,4 @@
+@model Vetality.Web.Models.Enums.AppointmentStatus
+@using Vetality.Web.Models.Enums
+@* Appointment status as a coloured badge: text from [Display] (D82), colour from site.css (.status-pending ...). *@
+<span class="badge status-@Model.ToString().ToLowerInvariant()">@Model.GetDisplayName()</span>

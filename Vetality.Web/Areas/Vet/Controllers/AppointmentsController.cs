@@ -21,10 +21,22 @@ public class AppointmentsController(
     // From the authentication cookie, never from the form or the URL (S8).
     private string UserId => userManager.GetUserId(User)!;
 
+    // Filter (D111): the service does the filtering (D95), always on top of the role's own query (S8).
+    // No [ApiController] here, so an invalid value (status=abc) must be checked by hand → 400 page (D115).
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index([FromQuery] AppointmentStatus? status, [FromQuery] DateOnly? date)
     {
-        var appointments = await appointmentService.GetAllForVeterinarianAsync(UserId);
+        if (!ModelState.IsValid)
+            return BadRequest();
+
+        var result = await appointmentService.GetAllForVeterinarianAsync(UserId, new AppointmentFilter(status, From: date, To: date));
+        if (!result.Succeeded)
+            return BadRequest();
+
+        // Display order only: the service returns newest first; one day reads better from morning to evening.
+        var appointments = date is null ? result.Value! : result.Value!.OrderBy(a => a.StartTime).ToList();
+
+        ViewData["Filter"] = new AppointmentFilterViewModel(status, date, ShowDate: true);
         return View(appointments.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Veterinarian)).ToList());
     }
 

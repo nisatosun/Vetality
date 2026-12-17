@@ -190,7 +190,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
-// Veterinarian panel (S6): no dashboard (design is Session 09), so /Vet opens the appointment list.
+// Veterinarian panel (S6): no separate dashboard (D108), so /Vet opens the appointment list.
 // Mapped before the general area route, whose default controller (Dashboard) exists only in Admin.
 app.MapAreaControllerRoute(
     name: "vet",

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Vetality.Web.Authorization;
 using Vetality.Web.Models.Entities;
 using Vetality.Web.Services;
 using Vetality.Web.ViewModels.Account;
@@ -39,7 +40,7 @@ public class AccountController(
 
         // The service has already committed the user + Uye role; now create the cookie.
         await signInManager.SignInAsync(result.Value!, isPersistent: false);
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", "Pets");   // always a member → the member's panel (D109)
     }
 
     // ---------- Login (S6, D50) ----------
@@ -73,7 +74,7 @@ public class AccountController(
             // (e.g. https://evil.example) would be an open redirect.
             if (Url.IsLocalUrl(returnUrl))
                 return LocalRedirect(returnUrl);
-            return RedirectToAction("Index", "Home");
+            return await RedirectToPanelAsync(model.Email);
         }
 
         if (result.IsLockedOut)
@@ -89,6 +90,22 @@ public class AccountController(
         }
 
         return View(model);
+    }
+
+    // No returnUrl → the start page of the user's role (D108, D109).
+    // User (the cookie's claims) is still empty in the login request itself, so the role is read from the database.
+    private async Task<IActionResult> RedirectToPanelAsync(string email)
+    {
+        var users = signInManager.UserManager;
+        var user = await users.FindByEmailAsync(email);
+        if (user is null)
+            return RedirectToAction("Index", "Home");
+
+        if (await users.IsInRoleAsync(user, Roles.Admin))
+            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+        if (await users.IsInRoleAsync(user, Roles.Veteriner))
+            return RedirectToAction("Index", "Appointments", new { area = "Vet" });
+        return RedirectToAction("Index", "Pets");
     }
 
     // ---------- Logout ----------

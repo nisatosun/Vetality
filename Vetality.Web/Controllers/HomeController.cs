@@ -1,14 +1,29 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Vetality.Web.Services;
 using Vetality.Web.ViewModels;
 
 namespace Vetality.Web.Controllers;
 
-public class HomeController : Controller
+public class HomeController(IAppointmentService appointmentService, IClinicService clinicService) : Controller
 {
-    public IActionResult Index()
+    // Public page (D112). Only reads data that is meant for visitors: active services, hours, contact (F1, F2).
+    public async Task<IActionResult> Index()
     {
-        return View();
+        var services = await appointmentService.GetBookableServicesAsync();
+        var clinic = await clinicService.GetInfoAsync();
+        var workingHours = await clinicService.GetWorkingHoursAsync();
+
+        return View(new HomeViewModel
+        {
+            Services = services.Select(s => new HomeService(s.Name, s.Description, s.DurationMinutes, s.Price)).ToList(),
+            WorkingHours = workingHours.Select(h => new HomeWorkingHour(h.DayOfWeek, h.IsClosed, h.OpenTime, h.CloseTime)).ToList(),
+            ClinicName = clinic.Name,
+            Address = clinic.Address,
+            Phone = clinic.Phone,
+            Email = clinic.Email,
+            Description = clinic.Description
+        });
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

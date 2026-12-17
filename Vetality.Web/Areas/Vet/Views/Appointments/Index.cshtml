@@ -1,37 +1,45 @@
 @model List<Vetality.Web.ViewModels.Appointments.AppointmentViewModel>
+@using Vetality.Web.ViewModels.Appointments
 @{
-    ViewData["Title"] = "Randevularım (Hekim)";
+    ViewData["Title"] = "Günlük Programım";
+    var filter = (AppointmentFilterViewModel)ViewData["Filter"]!;
 }
 
-<h1 class="h3 mb-3">Randevularım</h1>
+<h1 class="h3">Günlük Programım</h1>
+<p class="text-muted mb-4">Size atanan randevular. Onay, red, tamamlama ve muayene notu için randevunun detayını açın.</p>
+
+<partial name="_AppointmentFilter" model="filter" />
 
 @if (Model.Count == 0)
 {
-    <p class="text-muted">Size ait randevu yok.</p>
+    @* An inactive veterinarian gets an empty list from the service and sees the same text (D80). *@
+    <p class="text-muted">@(filter.IsActive ? "Bu filtreye uyan randevu yok." : "Size ait randevu yok.")</p>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                @* Owner: name only (D84). *@
-                <tr><th>Tarih</th><th>Hayvan</th><th>Sahibi</th><th>Hizmet</th><th>Durum</th><th></th></tr>
-            </thead>
-            <tbody>
-                @foreach (var appointment in Model)
-                {
-                    <tr>
-                        <td>@appointment.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
-                        <td>@appointment.PetName</td>
-                        <td>@appointment.OwnerName</td>
-                        <td>@appointment.ServiceName</td>
-                        <td>@appointment.Status.GetDisplayName()</td>
-                        <td class="text-end">
-                            <a asp-action="Details" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="d-grid gap-3">
+        @foreach (var appointment in Model)
+        {
+            <div class="card">
+                <div class="card-body row g-3 align-items-center">
+                    <div class="col-md-3">
+                        <div class="h5 mb-0">@appointment.StartTime.ToString("HH:mm") – @appointment.EndTime.ToString("HH:mm")</div>
+                        <div class="text-muted">@appointment.StartTime.ToString("dd.MM.yyyy") · @appointment.DurationMinutes dk</div>
+                    </div>
+                    <div class="col-md-7">
+                        <div class="mb-1"><strong>@appointment.ServiceName</strong> <partial name="_StatusBadge" model="appointment.Status" /></div>
+                        @* Owner: name only (D84). *@
+                        <div>Hayvan: @appointment.PetName <span class="text-muted">· Sahibi: @appointment.OwnerName</span></div>
+                        @if (appointment.OwnerNote is not null)
+                        {
+                            <div class="text-muted small text-break">Üye notu: @appointment.OwnerNote</div>
+                        }
+                    </div>
+                    <div class="col-md-2 text-md-end">
+                        <a asp-action="Details" asp-route-id="@appointment.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 }

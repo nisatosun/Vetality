@@ -32,5 +32,8 @@
         @* Home also serves the error pages (Status, Error): only Index is the home page. *@
         var home = ViewContext.RouteData.Values["action"] as string == "Index" ? Active("", "Home") : "";
         <li class="nav-item"><a class="nav-link @home" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+        @* Sections of the home page: /#services, /#visit. *@
+        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="services">Hizmetler</a></li>
+        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="visit">İletişim</a></li>
     }
 </ul>

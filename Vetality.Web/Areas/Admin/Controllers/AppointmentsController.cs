@@ -15,11 +15,20 @@ namespace Vetality.Web.Areas.Admin.Controllers;
 [Authorize(Roles = Roles.Admin)]
 public class AppointmentsController(IAppointmentService appointmentService) : Controller
 {
+    // Filter (D111): the service does the filtering (D95), always on top of the role's own query (S8).
+    // No [ApiController] here, so an invalid value (status=abc) must be checked by hand → 400 page (D115).
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index([FromQuery] AppointmentStatus? status)
     {
-        var appointments = await appointmentService.GetAllForAdminAsync();
-        return View(appointments.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Admin)).ToList());
+        if (!ModelState.IsValid)
+            return BadRequest();
+
+        var result = await appointmentService.GetAllForAdminAsync(new AppointmentFilter(status, From: null, To: null));
+        if (!result.Succeeded)
+            return BadRequest();
+
+        ViewData["Filter"] = new AppointmentFilterViewModel(status);
+        return View(result.Value!.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Admin)).ToList());
     }
 
     [HttpGet]

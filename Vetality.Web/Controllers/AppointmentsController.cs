@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Vetality.Web.Authorization;
 using Vetality.Web.Models.Entities;
+using Vetality.Web.Models.Enums;
 using Vetality.Web.Services;
 using Vetality.Web.ViewModels.Appointments;
 
@@ -21,11 +22,20 @@ public class AppointmentsController(
     // From the authentication cookie, never from the form (S8).
     private string UserId => userManager.GetUserId(User)!;
 
+    // Filter (D111): the service does the filtering (D95), always on top of the role's own query (S8).
+    // No [ApiController] here, so an invalid value (status=abc) must be checked by hand → 400 page (D115).
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index([FromQuery] AppointmentStatus? status)
     {
-        var appointments = await appointmentService.GetOwnedAsync(UserId);
-        return View(appointments.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Member)).ToList());
+        if (!ModelState.IsValid)
+            return BadRequest();
+
+        var result = await appointmentService.GetOwnedAsync(UserId, new AppointmentFilter(status, From: null, To: null));
+        if (!result.Succeeded)
+            return BadRequest();
+
+        ViewData["Filter"] = new AppointmentFilterViewModel(status);
+        return View(result.Value!.Select(a => AppointmentViewModel.FromEntity(a, AppointmentViewer.Member)).ToList());
     }
 
     [HttpGet]
