@@ -10,6 +10,7 @@
     var slotsUrl = isEdit ? Url.Action("Slots", new { appointmentId = Model.Id }) : Url.Action("Slots");
 }
 
+<div class="form-card">
 <h1 class="h3 mb-3">@ViewData["Title"]</h1>
 
 @if (!isEdit && Model.Pets.Count == 0)
@@ -18,7 +19,7 @@
 }
 
 @* data-* addresses and selected values are read by appointment-form.js (D72). *@
-<form method="post" id="appointment-form"
+<form method="post" id="appointment-form" class="card card-body"
       data-veterinarians-url="@Url.Action("Veterinarians")"
       data-slots-url="@slotsUrl">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
@@ -78,16 +79,19 @@
         <span asp-validation-for="OwnerNote" class="text-danger small"></span>
     </div>
 
-    <button type="submit" class="btn btn-primary">@(isEdit ? "Kaydet" : "Randevu talep et")</button>
-    @if (isEdit)
-    {
-        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
-    }
-    else
-    {
-        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
-    }
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">@(isEdit ? "Kaydet" : "Randevu talep et")</button>
+        @if (isEdit)
+        {
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
+        }
+        else
+        {
+            <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+        }
+    </div>
 </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

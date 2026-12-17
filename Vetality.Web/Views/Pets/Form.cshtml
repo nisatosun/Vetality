@@ -6,9 +6,10 @@
     var today = Vetality.Web.Services.ClinicClock.Today.ToString("yyyy-MM-dd");
 }
 
+<div class="form-card">
 <h1 class="h3 mb-3">@ViewData["Title"]</h1>
 
-<form method="post">
+<form method="post" class="card card-body">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 
     <div class="mb-3">
@@ -49,16 +50,19 @@
         </div>
     </div>
 
-    <button type="submit" class="btn btn-primary">Kaydet</button>
-    @if (Model.Id == 0)
-    {
-        <a asp-action="Index" class="btn btn-link">Vazgeç</a>
-    }
-    else
-    {
-        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
-    }
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        @if (Model.Id == 0)
+        {
+            <a asp-action="Index" class="btn btn-link">Vazgeç</a>
+        }
+        else
+        {
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Vazgeç</a>
+        }
+    </div>
 </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

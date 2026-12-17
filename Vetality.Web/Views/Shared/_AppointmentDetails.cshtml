@@ -3,9 +3,10 @@
 @* Appointment details + examination note, shared by the member, Admin and Veterinarian pages.
    Owner, contact and audit rows follow the model's Show* flags, set from the viewer's role (D84). *@
 @* Stored details (F13): duration and price are the snapshot taken at booking (D10, D83). *@
-<dl class="row">
+<div class="card card-body">
+<dl class="row mb-0">
     <dt class="col-sm-3">Durum</dt>
-    <dd class="col-sm-9">@Model.Status.GetDisplayName()</dd>
+    <dd class="col-sm-9"><partial name="_StatusBadge" model="Model.Status" /></dd>
 
     <dt class="col-sm-3">Hayvan</dt>
     @* The page sets the pet page's area (member: "", Admin: "Admin"); not set → plain text. *@
@@ -71,18 +72,20 @@
         <dd class="col-sm-9" style="white-space: pre-line">@Model.RejectionReason</dd>
     }
 </dl>
+</div>
 
 @* Examination note (F10): entered by the veterinarian/Admin in Step 5; only for completed appointments. *@
 @if (Model.Status == AppointmentStatus.Completed)
 {
-    <h2 class="h5 mt-4">Muayene notu</h2>
+    <section class="card card-body mt-4">
+    <h2 class="h5">Muayene notu</h2>
     @if (Model.Diagnosis is null)
     {
-        <p class="text-muted">Muayene notu henüz girilmedi.</p>
+        <p class="text-muted mb-0">Muayene notu henüz girilmedi.</p>
     }
     else
     {
-        <dl class="row">
+        <dl class="row mb-0">
             <dt class="col-sm-3">Tanı</dt>
             <dd class="col-sm-9" style="white-space: pre-line">@Model.Diagnosis</dd>
             @if (Model.Treatment is not null)
@@ -97,5 +100,6 @@
             }
         </dl>
     }
+    </section>
 }
 
