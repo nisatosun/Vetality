@@ -342,8 +342,9 @@ for t in ClinicInfos ClinicWorkingHours Specialties VeterinarianSpecialties; do 
 -->
 
 ## Bilinen sorunlar / açık sorular
-- **Oturum 10 için (1) – tarih üst sınırında taşma → 500:** `/Vet?date=9999-12-31`, `/api/appointments?to=9999-12-31` ve `/api/reports/service-summary?to=9999-12-31` 500 döndürüyor (`9999-12-30` sorunsuz). Neden: `AppointmentService`'te "gün dahil" hesabı için `AddDays(1)`, `DateOnly` üst sınırını aşıyor. Düzeltme **serviste tek yerde** yapılacak (D4); MVC ve API birlikte düzelir.
-- **Oturum 10 için (2) – Error sayfası:** gerçek bir istisnada ve **Production** ortamında denenecek (Development'ta geliştirici hata sayfası çıkıyor).
+- **Son günün son dakikalarında randevu → 500 (D124):** `9999-12-31T23:45` başlangıcıyla bitiş saati `DateTime` üst sınırını aşıyor (`AppointmentService.CheckBookingAsync`, `AddMinutes`). Gözlem (Development, 17.12): API POST `/api/appointments` ve üye randevu formu 500 (`System.ArgumentOutOfRangeException: The added or subtracted value results in an un-representable DateTime.`), MCP `randevu_olustur` SDK'nın genel İngilizce hatası; kayıt oluşmuyor. Düzeltmesi yeni kontrol ve mesaj isterdi; pratikte karşılaşılmaz.
+- Aynı taşma uygun saat listesinde yalnızca `9999-12-31` günü ve hekimin çalışma aralığı gece yarısına çok yakın bitiyorsa olabilir (`GetSlotsAsync` döngüsü; yalnızca koddan, bugünkü veride oluşmuyor; D124).
+- **Production'da API'de beklenmedik istisna → 500 + HTML:** `/api` altında yakalanmamış istisnada `UseExceptionHandler` JSON yerine Türkçe Error sayfasını döndürür (500, `text/html`; gövde `<!DOCTYPE html>…`, istisna ayrıntısı yok). Oturum 10'da taşma düzeltilmeden önce `/api/appointments?to=9999-12-31` ve `/api/reports/service-summary?to=9999-12-31` ile görüldü.
 - 375 px'te geniş tablolar (aşılar, Vet hayvan sayfasındaki randevular, Admin listeleri, klinik çalışma saatleri) kart içinde yana kayar; sayfa taşmaz (D117, kabul edildi).
 - Bazı boş durum metinleri yalnızca koddan doğrulandı, ekranda görülmedi: Admin özeti (onay bekleyen yok), Hekimler, Hizmetler, Uzmanlıklar listeleri, hekim formundaki uzmanlık ve hekimin hizmetler sayfası. Görmek için demo verisini silmek gerekirdi.
 - `Kind=Utc`/`Local` başlangıç saati `AppointmentService`'te Validation alıyor (D90); API ve MCP `randevu_olustur` aynı kontrolden geçiyor.
@@ -425,3 +426,6 @@ for t in ClinicInfos ClinicWorkingHours Specialties VeterinarianSpecialties; do 
 | 50 | 17.12.2026 | `5a7f99b` Üye sayfaları: hayvan formu ve detayı, randevu kartları, randevu formu ve detayı, MCP token sayfası ortak kart düzeninde; mobil menü bölüm bağlantısında kapanıyor (S1, S4, D108, D113, D116, D117) | 09 |
 | 51 | 17.12.2026 | `822a255` Veteriner ve Admin sayfaları: muayene notu, aşı ve yönetim formları, hekim kartları, hizmet/uzmanlık/randevu/hayvan listeleri ve detaylar ortak kart düzeninde; eksik boş durum metinleri (S1, S4, D77, D84, D108, D113, D116, D117) | 09 |
 | 52 | 17.12.2026 | `4d95bc6` Oturum 09 kapanışı: gereksinim durumları, oturum günlüğü, md5 komutları, Oturum 10 listesi; DECISIONS uygulama notları, ARCHITECTURE §2 (S1, S4, D108, D111, D113-D115, D117); commit günlüğüne #47-#51 | 09 |
+| 53 | 17.12.2026 | `787fb8d` Tasarım dosyaları: HTML taslaklarının stilleri, sayfa başına CSS, yerel yazı tipi, ikon ve görseller, sayfa etkileşimleri (S1, D118) | 09 (ek) |
+| 54 | 17.12.2026 | `1d62f20` Arayüz HTML taslaklarıyla aynı: tüm sayfalar; hekim fotoğrafı, hizmet sayfası ve çalışma saatleri, muayene geçmişi, token süresi, kullanıcı listesi; migration (S1, S4, S6, S8, F5, F6, F8, F10, F20, D118-D122) | 09 (ek) |
+| 55 | 17.12.2026 | `60c167a` Oturum 09 ek: D118-D122, mimari, ER ve proje durumu güncellendi; commit günlüğüne #52 | 09 (ek) |

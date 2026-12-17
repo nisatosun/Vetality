@@ -140,7 +140,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         var dayStart = date.ToDateTime(TimeOnly.MinValue);
 
         // Loaded once; the overlap test below is the same formula as in FindConflictAsync (§5.1/6).
-        var taken = await Blocking(dayStart, dayStart.AddDays(1))
+        var taken = await Blocking(dayStart, EndOfDay(date))
             .Where(a => a.VeterinarianId == veterinarianId && a.Id != excludeAppointmentId)
             .Select(a => new { a.StartTime, a.EndTime })
             .ToListAsync();
@@ -562,7 +562,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         }
         if (to is { } t)
         {
-            var afterTo = t.AddDays(1).ToDateTime(TimeOnly.MinValue);   // "to" included (whole day)
+            var afterTo = EndOfDay(t);   // "to" included (whole day)
             query = query.Where(a => a.StartTime < afterTo);
         }
 
@@ -600,7 +600,7 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
         }
         if (filter.To is { } to)
         {
-            var afterTo = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            var afterTo = EndOfDay(to);
             query = query.Where(a => a.StartTime < afterTo);
         }
 
@@ -610,6 +610,12 @@ public class AppointmentService(AppDbContext db) : IAppointmentService
     // Shared by the filtered lists and the revenue report (D95, D97).
     private static string? CheckDateRange(DateOnly? from, DateOnly? to) =>
         from > to ? "Başlangıç tarihi (from), bitiş tarihinden (to) sonra olamaz." : null;
+
+    // Exclusive end of a day = the next midnight, used as "StartTime < EndOfDay(day)" (D123).
+    // 9999-12-31 has no next day (AddDays would throw): DateTime.MaxValue, which Npgsql sends as 'infinity' (no upper limit).
+    // Only for comparing in SQL: never add days or minutes to the result.
+    private static DateTime EndOfDay(DateOnly day) =>
+        day == DateOnly.MaxValue ? DateTime.MaxValue : day.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
     private static IQueryable<Appointment> WithDetails(IQueryable<Appointment> query) =>
         query.Include(a => a.Pet)
