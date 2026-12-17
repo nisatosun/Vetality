@@ -5,9 +5,9 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 09 – Frontend ve tasarım (16–17.12.2026) + 09 ek: arayüz geliştiricinin HTML taslaklarıyla aynı (17.12.2026)
-- **Sıradaki oturum:** 10 – Test ve güvenlik
-- **Sıradaki ilk iş:** Oturum 09 ek commit'lerini commit günlüğüne işle; Oturum 10 – tarih üst sınırında taşma (500) düzeltmesi ve Production'da Error sayfası testi ("Bilinen sorunlar" → Oturum 10 için).
+- **Son tamamlanan oturum:** 10 – Test ve güvenlik (17.12.2026)
+- **Sıradaki oturum:** 11 – README ve teslim
+- **Sıradaki ilk iş:** #57'nin (Oturum 10 kapanışı) hash'ini commit günlüğüne işle; Oturum 11 – README ("Bilinen sorunlar" → Oturum 11 için maddeleri). Teslim 18.12.2026.
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
@@ -22,7 +22,7 @@
 | 07 | REST API ve LINQ: DTO, filtreler, rapor ucu, HTTP kodları, `.http` testleri | F15–F17, S9 | 14–15 Ara | ✅ (15 Ara) |
 | 08 | MCP: token yetkisi, 3+ araç, MCP Inspector testi | F18–F20 | 16 Ara | ✅ (15 Ara) |
 | 09 | Frontend ve tasarım: rol bazlı dashboard'lar, responsive, hata mesajları | S1, S4 | 16–17 Ara | ✅ (17 Ara) |
-| 10 | Test ve güvenlik: IDOR testleri, kenar durumlar, düzeltmeler | S3, S8, G3 | 17 Ara | ⏳ |
+| 10 | Test ve güvenlik: IDOR testleri, kenar durumlar, düzeltmeler | S3, S8, G3 | 17 Ara | ✅ (17 Ara) |
 | 11 | README ve teslim: ER, ekran görüntüleri, API örnekleri, MCP görüntüleri, SABİS .txt | R1, R2, T1 | 17 Ara | ⏳ |
 | 12 | Sunum hazırlığı: kod turu, DECISIONS üzerinden "neden?" provası, demo senaryosu | T3 | Sunumdan önce | ⏳ |
 | — | Tampon (gecikmeler için) | | 18 Ara | |
@@ -33,7 +33,7 @@
 | G1 | Herkese açık repo, ilk commit'te README | 01 | ✅ |
 | R1 | README başı: başlık, no, ad soyad, grup, GitHub linki | 01 / 11 | 🔄 (başlık bilgileri hazır; 11'de son kontrol) |
 | S10 | Teknoloji yığını | 01–08 | ✅ (.NET 10 MVC, C#, Bootstrap 5, jQuery, PostgreSQL + EF Core/Npgsql, LINQ, ASP.NET Core Identity, ModelContextProtocol.AspNetCore 2.4.0) |
-| G3 | Parola / anahtar repoda yok | 01 (sürekli) | 🔄 (temiz; bağlantı dizesi User Secrets'ta, her commit'te kontrol. Kodda yalnızca PDF'teki admin şifresi ve demo şifreleri var — D48) |
+| G3 | Parola / anahtar repoda yok | 01 (sürekli), 10 | ✅ (Oturum 10'da son hâl ve tüm geçmiş (56 commit) tarandı, sır yok — D128; bağlantı dizesi User Secrets'ta, her commit'te kontrol. Kodda yalnızca PDF'teki admin şifresi ve demo şifreleri var — D48) |
 | S10a | Code First + Migration (S10'un alt maddesi) | 02 | ✅ (`InitialCreate` + `AddMcpAccessToken` (03, D37) uygulandı; Development'ta açılışta otomatik — D47) |
 | S5 | Kayıt sayfası | 03 | ✅ (`/Account/Register`, yalnızca Uye rolü, tek transaction) |
 | S6 | 3 rol + rol bazlı yetkilendirme | 03, 06 | ✅ (3 rol seed, `Roles` sabitleri, `[Authorize(Roles)]`, role göre menü, AccessDenied; yönetim ekranları yalnızca Admin'e; Veteriner paneli `/Vet` (D27): kendi randevuları, onay/red/iptal/tamamla, muayene notu, hayvan sayfası, aşı girişi) |
@@ -54,8 +54,8 @@
 | F14 | Bekliyor → Admin/Vet onay-red | 06 | ✅ (durum geçiş tablosu serviste tek yerde; red nedeni zorunlu; pasif hekim/hizmette onay engelli — D23, D80, D81) |
 | F10 | Muayene notu | 06 | ✅ (Tamamlandı randevuya hekim/Admin ekler ve düzenler, üye görür — D75) |
 | S2 | CRUD: Hizmet, Veteriner, Hayvan, Aşı, Randevu | 04–06 | ✅ (tüm varlıklar; Randevu: oluştur, listele, detay, Bekliyor'u düzenle, iptal, Admin kalıcı silme) |
-| S3 | İstemci + sunucu validation | 04–06 | ✅ (tüm MVC formlarında istemci + sunucu, Türkçe mesajlar; Oturum 06 son taraması: randevu, red, muayene notu, aşı — Admin + Vet) |
-| S8 | ID değiştirerek erişim engeli | 05–08, 10 | 🔄 (MVC ✅: hayvan, aşı, fotoğraf, randevu, muayene notu; üye ↔ üye ve hekim ↔ hekim 404, rol ↔ alan AccessDenied; adres parametreleri yalnızca adresten — D85. **API ✅ (07):** üye ↔ üye ve hekim ↔ hekim 404 (aşı, randevu listesi/detay, PATCH, D27 dışı hayvan), pasif hekim boş/404, girişsiz 401, yanlış rol 403. **MCP ✅ (08):** üye ↔ üye isimle bulma ve randevu → yalnızca kendi hayvanları, başkasının token'ı 404, 401/403. Genel tur 10) |
+| S3 | İstemci + sunucu validation | 04–06, 09, 10 | ✅ (tüm MVC formlarında istemci + sunucu, Türkçe mesajlar; Oturum 06 son taraması: randevu, red, muayene notu, aşı — Admin + Vet; tarih filtresinde `9999-12-31` artık 500 vermiyor — D123) |
+| S8 | ID değiştirerek erişim engeli | 05–08, 10 | ✅ (MVC ✅: hayvan, aşı, fotoğraf, randevu, muayene notu; üye ↔ üye ve hekim ↔ hekim 404, rol ↔ alan AccessDenied; adres parametreleri yalnızca adresten — D85. **API ✅ (07):** üye ↔ üye ve hekim ↔ hekim 404 (aşı, randevu listesi/detay, PATCH, D27 dışı hayvan), pasif hekim boş/404, girişsiz 401, yanlış rol 403. **MCP ✅ (08):** üye ↔ üye isimle bulma ve randevu → yalnızca kendi hayvanları, başkasının token'ı 404, 401/403. **Genel tur ✅ (10):** MVC + API + MCP, 719/719 — D127) |
 | F15 | REST API ile DB iletişimi | 07 | ✅ (9 uç, `Controllers/Api`, aynı servisler — §7) |
 | F16 / S9 | API'de LINQ filtreleme | 07 | ✅ (PDF'teki dört örneğin hepsi: aktif hekimler (uzmanlık/hizmet filtresi), uygun hekimler, aşı geçmişi + yaklaşan, hizmete göre sayı + ciro (GroupBy + Sum SQL'de); randevu listesi status/from/to) |
 | F17 | DTO + doğru HTTP kodları | 07 | ✅ (yalnızca DTO; 200, 201 + Location, 400, 401, 403, 404, 409, 415; Türkçe ProblemDetails — D89, D91) |
@@ -332,6 +332,61 @@ for t in ClinicInfos ClinicWorkingHours Specialties VeterinarianSpecialties; do 
 - Veritabanı: geçici veriler silindi, satır sayıları ve içerik başlangıçla aynı. Yeni kolon yüzünden Oturum 09'daki komutla ana md5 artık `0d6aac18c9c4b07eb5e14a2dbc638155`; ek md5 değişmedi.
 - Sıradaki ilk iş: Oturum 10 – Test ve güvenlik.
 
+### Oturum 10 – Test ve güvenlik (17.12.2026)
+- Yapılanlar:
+  - **Adım 0:** Kontroller, taşma envanteri, Production ayarlarının özeti, G3 ön taraması, 11 isteklik liste; D123–D128.
+  - **Blok A:** Production'da hata sayfası testi (düzeltmeden önce, gerçek istisnayla); tarih üst sınırındaki taşmanın düzeltilmesi.
+  - **Blok B:** S8 genel turu, G3 taraması, kapanış dokümanları.
+- Değişen dosyalar: `Services/AppointmentService.cs` (tek kod değişikliği: `EndOfDay` yardımcısı, üç çağrı yeri); `docs/{PROJECT_STATUS,DECISIONS,ARCHITECTURE}.md`. Yeni paket, migration, sayfa, uç, araç yok.
+- Alınan teknik kararlar: D123–D128.
+- Test sonuçları (gerçek uygulama + PostgreSQL; curl, Python betiği, headless Chrome; geçici veriler silindi):
+  - `dotnet build` 0 uyarı / 0 hata.
+  - **Taşma (D123, D124):** `/Vet?date=9999-12-31`, `/api/appointments?to=9999-12-31` (Ayşe, Zeynep, Admin), `/api/reports/service-summary?to=9999-12-31`, `/api/availability`, `/Appointments/Slots` ve MCP `uygun_saatler` 500 / genel hata yerine **200**. `to=9999-12-31` sonucu `to`'suz istekle aynı (raporda yalnızca `to` alanı farklı). 9999-12-31 cuma olduğu için uygun saatler normal bir cumanın saatleri. `9999-12-30`, `0001-01-01`, normal tarihler, `from > to` (400) ve `abc` (400): 53 çıktı düzeltmeden öncekiyle birebir aynı.
+  - **Production (D125, D126; publish çıktısı):** gerçek istisnada 500 + Türkçe "Bir Hata Oluştu" sayfası, CSS yüklü, istisna metni, yığın izi ve bağlantı bilgisi yok; olmayan adres Türkçe 404; CSS/JS dosyaları normal, gzip ve brotli isteklerinde 200; logda bağlantı dizesi ve parola yok. Açılış ve istekler veritabanına yazmadı. API'nin 500 cevabı HTML ("Bilinen sorunlar").
+  - **S8 genel turu (D127):** 719 deneme, hepsi beklenen sonuçta. Her yazma isteğinden önce ve sonra bütün tablolar karşılaştırıldı, hiçbirinde veri değişmedi. Önceki ayrıntılı denemeler: Oturum 05–09 günlükleri.
+
+| Kanal | İlişki | Deneme | Beklenen | Sonuç |
+|---|---|---|---|---|
+| MVC | üye ↔ üye | 42 | 404; 12'sinde gövde, olmayan Id'ninkiyle aynı | 42/42 |
+| MVC | hekim ↔ hekim, D27 dışı hayvan ve aşı | 79 | 404 | 79/79 |
+| MVC | olmayan Id, fotoğrafsız hekim | 54 | 404 | 54/54 |
+| MVC | yanlış rol (üye, Vet, Admin alanları; `/Admin/Users`, `/Vet/Availability`, hekim fotoğrafı, `/McpTokens` dahil) | 164 | AccessDenied | 164/164 |
+| MVC | anonim | 82 | Login | 82/82 |
+| MVC | pasif hekim (D80) | 39 | 404; liste boş | 39/39 |
+| MVC | liste yalnızca kendi kayıtları, sahip bilgisi (D84) | 12 | SQL ile aynı; role göre | 12/12 |
+| MVC | yetkili kullanıcı (kontrol) | 68 | 200 / 302 | 68/68 |
+| API | üye ↔ üye, hekim ↔ hekim, olmayan Id | 68 | 404 | 68/68 |
+| API | anonim / yanlış rol | 12 | 401 / 403 | 12/12 |
+| API | pasif hekim | 15 | liste boş, detay 404, o hekime randevu 400 | 15/15 |
+| API | liste yalnızca kendi kayıtları, sahip bilgisi (D84) | 15 | SQL ile aynı; role göre | 15/15 |
+| API | herkese açık uç, yetkili kullanıcı (kontrol) | 22 | 200 | 22/22 |
+| MCP | token yok, geçersiz, iptal, süresi dolmuş, yalnızca cookie | 20 | 401 | 20/20 |
+| MCP | Admin / Vet token'ı | 8 | 403 | 8/8 |
+| MCP | başkasının hayvanı, olmayan ad | 12 | "bulunamadı" | 12/12 |
+| MCP | pasif hekim, yetkili kullanıcı (kontrol) | 7 | hekim listede yok, randevu reddedilir / 200 | 7/7 |
+
+  - **Not:** ilk çalıştırmada 2 kontrol satırı (üyenin kendi hayvanını silmesi) betikteki yanlış beklenti yüzünden farklı çıktı (D69: randevulu hayvan silinemez, 200 + "Bu hayvanın randevu kayıtları olduğu için silinemez."); beklenti düzeltildi, ikinci çalıştırma 719/719. Uygulama kodu değişmedi.
+  - **G3 (D128):** son hâl ve 56 commit'lik geçmişte parola, bağlantı dizesi, token veya anahtar yok. Eşleşmelerin hepsi zararsız: "Port=5433" geçen açıklama satırı, `<token>` yer tutuculu örnekler, sınıf/metot adları, gitignore şablon adresleri, md5 değerleri; kodda yalnızca `sau` (S7) ve demo şifresi (D48). `CLAUDE.md` geçmişte `3db83dc`–`d238b5b` arasında var, içinde sır yok (D35). `secrets.json` ve `.vscode/mcp.json` hiç commit'lenmemiş; `.vscode/mcp.json`, `CLAUDE.md`, `App_Data/uploads`, `.claude/` `git check-ignore` ile doğrulandı. MCP Inspector görüntülerinde token görünmüyor.
+  - **API + MCP önce/sonra:** aşağıdaki 11 isteğin durum kodu ve gövdesi her blokta birebir aynı (`traceId` hariç):
+
+| # | İstek | Kod |
+|---|---|---|
+| 1 | Anonim GET `/api/appointments` | 401 |
+| 2 | Ayşe GET `/api/reports/service-summary` | 403 |
+| 3 | Ayşe GET `/api/appointments/107` (Mehmet'in randevusu) | 404 |
+| 4 | Ayşe GET `/api/appointments?from=2026-12-20&to=2026-12-01` | 400 |
+| 5 | Ayşe POST `/api/appointments`, `Content-Type: text/plain` | 415 |
+| 6 | Zeynep GET `/api/appointments?from=2026-12-10&to=2026-12-16` | 200 |
+| 7 | Admin GET `/api/reports/service-summary?from=2026-12-01&to=2026-12-10` | 200 |
+| 8 | MCP `asi_takvimi` (Pamuk), token yok | 401 |
+| 9 | MCP `asi_takvimi` (Pamuk), Admin token'ı | 403 |
+| 10 | GET `/mcp/yok`, Ayşe token'ı | 404 |
+| 11 | MCP `asi_takvimi` (Pamuk), Ayşe token'ı | 200 |
+
+- Veritabanı: her blokta başta ve sonda aynı: 12 / 4 / 4 / 6 / 7 / 0; ana md5 `0d6aac18c9c4b07eb5e14a2dbc638155`, ek md5 `8039c4f9bed05278708a1d72d43ca41f` (komutlar Oturum 09 günlüğünde).
+- Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
+- Sıradaki ilk iş: Oturum 11 – README ve teslim.
+
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
 - Yapılanlar:
@@ -429,3 +484,5 @@ for t in ClinicInfos ClinicWorkingHours Specialties VeterinarianSpecialties; do 
 | 53 | 17.12.2026 | `787fb8d` Tasarım dosyaları: HTML taslaklarının stilleri, sayfa başına CSS, yerel yazı tipi, ikon ve görseller, sayfa etkileşimleri (S1, D118) | 09 (ek) |
 | 54 | 17.12.2026 | `1d62f20` Arayüz HTML taslaklarıyla aynı: tüm sayfalar; hekim fotoğrafı, hizmet sayfası ve çalışma saatleri, muayene geçmişi, token süresi, kullanıcı listesi; migration (S1, S4, S6, S8, F5, F6, F8, F10, F20, D118-D122) | 09 (ek) |
 | 55 | 17.12.2026 | `60c167a` Oturum 09 ek: D118-D122, mimari, ER ve proje durumu güncellendi; commit günlüğüne #52 | 09 (ek) |
+| 56 | 17.12.2026 | `89fe7c2` Tarih üst sınırında taşma düzeltildi: gün sonu hesabı AppointmentService'te tek yerde, randevu listeleri, ciro raporu ve uygun saatler 9999-12-31'de çalışıyor; Production hata sayfası denendi (S3, D4, D123-D126); commit günlüğüne #53-#55 | 10 |
+| 57 | 17.12.2026 | Oturum 10 kapanışı: S8 genel turu 719/719, G3 son hâl ve geçmiş taraması temiz; gereksinim durumları, oturum günlüğü, D123-D128, ARCHITECTURE §5.10 (S3, S8, G3); commit günlüğüne #56 | 10 |

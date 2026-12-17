@@ -195,6 +195,9 @@ Yalnızca ekle/sil. Gün geçerli olmalı, başlangıç < bitiş; aynı hekimin 
 - Aşı: Admin girer; Veteriner D27 ile açık hayvana girer, kayıt her zaman kendi adına yazılır ve yalnızca kendi kayıtlarını düzenler/siler — başka hekimin kaydı 404 (D76). Hekim kontrolleri `PetService`'te, aşı kuralları değişmeden `VaccinationService`'te (D65, D67); servis aşının URL'deki hayvana ait olduğunu kontrol eder. `petId` ve `id` yalnızca adresten okunur (D85).
 - Validation: tarihler gelecekte olamaz (`ClinicClock.Today`), kilo 0,01–999,99 ve iki ondalık; "sonraki doz > yapılış" yalnızca sunucuda (D67).
 
+### 5.10 Gün sonu (D123)
+"Gün dahil" üst sınırı tek yerde: `AppointmentService.EndOfDay(gün)` = ertesi günün gece yarısı, sorguda `StartTime < EndOfDay(gün)`. `9999-12-31`'in ertesi günü olmadığından `DateTime.MaxValue` döner (PostgreSQL'de `infinity`). Randevu listeleri, ciro raporu ve uygun saat hesabı kullanır.
+
 ## 6. Identity ve seed
 - `--auth Individual` şablonu kullanılmaz; Identity, kendi `AccountController` + ViewModel'lerimizle eklenir (D30).
 - Admin seed (D31): `b241200044@sakarya.edu.tr` / `sau`. Hash `PasswordHasher` ile elle üretilir, `CreateAsync` şifresiz çağrılır, `EmailConfirmed = true`. Üyelerin şifre politikası gevşetilmez (D11).
