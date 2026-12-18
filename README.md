@@ -16,7 +16,7 @@ Vetality, bir veteriner kliniğinin hizmetlerini, veteriner hekimlerini, evcil h
 - Hayvan sahipleri üye olup evcil hayvanlarını kaydeder, uygun hekim ve saati seçerek randevu alır.
 - Veteriner hekimler kendi randevularını onaylar veya reddeder, muayene notu ve aşı kaydı girer.
 - Admin; hizmetleri, hekimleri ve klinik bilgilerini yönetir.
-- Uygulama, bir yapay zekâ asistanının (Claude Desktop, VS Code vb.) çağırabileceği araçlar sunan bir **MCP sunucusu** içerir.
+- Uygulama, bir yapay zekâ asistanının (VS Code gibi) çağırabileceği araçlar sunan bir **MCP sunucusu** içerir.
 
 ## Kullanılan Teknolojiler
 
@@ -271,4 +271,112 @@ Content-Type: application/json; charset=utf-8
 }
 ```
 
-> 🚧 Proje geliştirme aşamasındadır. Bu dosya proje ilerledikçe güncellenecektir.
+## MCP Sunucusu
+
+Uygulama, `http://localhost:5005/mcp` adresinde (Streamable HTTP) bir yapay zekâ asistanının çağırabileceği araçlar sunar. Araçlar, MVC sayfaları ve REST API ile aynı servis katmanını kullanır; randevu kuralları ve çakışma kontrolü orada, tek yerdedir.
+
+### Araçlar
+
+| Araç | Parametreler | Ne döndürür? | Veri yazar mı? |
+|---|---|---|---|
+| `hizmetleri_listele` | – | Randevu alınabilen hizmetler: Id, ad, açıklama, süre, ücret | Hayır |
+| `uygun_saatler` | `hizmetId`, `tarih` (`yyyy-MM-dd`) | O gün boş saati olan hekimler ve randevu başlangıç saatleri | Hayır |
+| `asi_takvimi` | `hayvanAdi` | Kullanıcının kendi hayvanının aşı geçmişi ve yaklaşan aşıları | Hayır |
+| `randevu_olustur` | `hayvanAdi`, `hizmetId`, `veterinerId`, `baslangic` (`yyyy-MM-ddTHH:mm`) | Oluşan "Bekliyor" durumundaki randevu; alınamazsa nedeni (ör. çakışma) | **Evet** |
+
+### Yetkilendirme
+
+- Üye, sitedeki **MCP Tokenlarım** sayfasında (`/McpTokens`) kişisel bir erişim token'ı oluşturur. Token yalnızca bir kez gösterilir, veritabanında yalnızca SHA-256 özeti saklanır; üye token'ı istediği zaman iptal edebilir.
+- İstemci her istekte `Authorization: Bearer <token>` başlığını gönderir.
+- Araçlar kullanıcıyı token'dan belirler ve yalnızca o üyenin hayvanları ve randevularıyla çalışır. Kullanıcı bilgisi hiçbir araçta parametre değildir.
+- Token yoksa, geçersizse, iptal edilmişse veya süresi dolmuşsa cevap **401**, token üye rolünde olmayan bir kullanıcıya aitse **403** olur.
+
+### MCP Inspector ile deneme
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Açılan sayfada:
+
+1. Transport: **Streamable HTTP**
+2. URL: `http://localhost:5005/mcp`
+3. Server Settings → Custom Headers: `Authorization` = `Bearer <token>`
+4. Bağlandıktan sonra **Tools** sekmesinden araç seçilip çalıştırılır.
+
+**Araç listesi ve `hizmetleri_listele` sonucu**
+
+![MCP Inspector: araç listesi](docs/images/mcp-inspector-tools.png)
+
+**`asi_takvimi`:** Pamuk'un aşı geçmişi ve yaklaşan aşısı
+
+![MCP Inspector: asi_takvimi](docs/images/mcp-inspector-asi-takvimi.png)
+
+**`randevu_olustur`:** "Bekliyor" (`Pending`) durumunda oluşan randevu
+
+![MCP Inspector: randevu_olustur](docs/images/mcp-inspector-randevu.png)
+
+### VS Code ile kullanım
+
+Proje klasöründe `.vscode/mcp.json` dosyası oluşturulur. Token dosyaya yazılmaz, sunucu başlatılırken VS Code tarafından sorulur:
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "vetality-token", "description": "Vetality MCP token'ı", "password": true }
+  ],
+  "servers": {
+    "vetality": {
+      "type": "http",
+      "url": "http://localhost:5005/mcp",
+      "headers": { "Authorization": "Bearer ${input:vetality-token}" }
+    }
+  }
+}
+```
+
+## Çalıştırma
+
+Gerekenler: .NET 10 SDK ve Docker. Komutlar macOS/Linux terminalinde, proje kök klasöründe çalıştırılır.
+
+**1.** Veritabanı için bir parola belirleyin. Komut parolayı ekrana yazmadan bekler; yazıp Enter'a basın:
+
+```bash
+read -rs POSTGRES_PASSWORD
+```
+
+**2.** PostgreSQL'i Docker'da başlatın ve bağlantı dizesini User Secrets'a kaydedin (aynı terminalde):
+
+```bash
+export POSTGRES_PASSWORD
+docker run -d --name vetality-postgres --restart unless-stopped -e POSTGRES_USER=vetality -e POSTGRES_DB=vetality -e POSTGRES_PASSWORD -p 5433:5432 -v vetality-pgdata:/var/lib/postgresql/data postgres:17
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=vetality;Username=vetality;Password=$POSTGRES_PASSWORD" --project Vetality.Web
+unset POSTGRES_PASSWORD
+```
+
+**3.** Uygulamayı çalıştırın ve http://localhost:5005 adresini açın:
+
+```bash
+dotnet run --project Vetality.Web
+```
+
+Tablolar ve demo verisi ilk açılışta otomatik oluşur (Development ortamı).
+
+## Demo
+
+| Rol | Ad | E-posta | Şifre |
+|---|---|---|---|
+| Admin | Vetality Admin | `b241200044@sakarya.edu.tr` | `sau` |
+| Üye | Ayşe Yılmaz | `ayse.yilmaz@example.com` | `Demo.1234` |
+| Üye | Mehmet Kaya | `mehmet.kaya@example.com` | `Demo.1234` |
+| Veteriner | Zeynep Demir | `zeynep.demir@example.com` | `Demo.1234` |
+| Veteriner | Can Arslan | `can.arslan@example.com` | `Demo.1234` |
+| Veteriner | Deniz Şahin | `deniz.sahin@example.com` | `Demo.1234` |
+
+- Üye ve hekim hesapları ile örnek hizmet, hayvan, aşı ve randevular yalnızca Development ortamında oluşur.
+- Demo hayvan ve hekimlerinin fotoğrafı yoktur; fotoğraflar hayvan ve hekim formlarından yüklenir.
+- Demo randevuların tarihleri, oluşturuldukları güne göre belirlenir. Tarihleri güncellemek için bütün randevuları ve muayene notlarını silen aşağıdaki komut çalıştırılır, ardından uygulama Development ortamında yeniden başlatılır:
+
+```bash
+docker exec vetality-postgres psql -U vetality -d vetality -c 'DELETE FROM "ExaminationNotes"; DELETE FROM "Appointments"'
+```

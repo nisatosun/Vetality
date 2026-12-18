@@ -5,9 +5,9 @@
 > Son teslim: **18 Aralık 2026** · Bugünden itibaren her gün en az 1 commit hedefi.
 
 ## Şu an neredeyiz?
-- **Son tamamlanan oturum:** 10 – Test ve güvenlik (17.12.2026)
-- **Sıradaki oturum:** 11 – README ve teslim
-- **Sıradaki ilk iş:** #57'nin (Oturum 10 kapanışı) hash'ini commit günlüğüne işle; Oturum 11 – README ("Bilinen sorunlar" → Oturum 11 için maddeleri). Teslim 18.12.2026.
+- **Son tamamlanan oturum:** 11 – README ve teslim (17–18.12.2026)
+- **Sıradaki oturum:** 12 – Sunum hazırlığı (repo dışında)
+- **Sıradaki ilk iş:** geliştirici SABİS'e `~/Desktop/B241200044.txt` yükler. Teslimden sonra repoya commit/push yok (T2, D134).
 
 ## Oturum planı
 | Oturum | Kapsam | Gereksinimler | Hedef tarih | Durum |
@@ -23,7 +23,7 @@
 | 08 | MCP: token yetkisi, 3+ araç, MCP Inspector testi | F18–F20 | 16 Ara | ✅ (15 Ara) |
 | 09 | Frontend ve tasarım: rol bazlı dashboard'lar, responsive, hata mesajları | S1, S4 | 16–17 Ara | ✅ (17 Ara) |
 | 10 | Test ve güvenlik: IDOR testleri, kenar durumlar, düzeltmeler | S3, S8, G3 | 17 Ara | ✅ (17 Ara) |
-| 11 | README ve teslim: ER, ekran görüntüleri, API örnekleri, MCP görüntüleri, SABİS .txt | R1, R2, T1 | 17 Ara | ⏳ |
+| 11 | README ve teslim: ER, ekran görüntüleri, API örnekleri, MCP görüntüleri, SABİS .txt | R1, R2, T1 | 17 Ara | ✅ (18 Ara) |
 | 12 | Sunum hazırlığı: kod turu, DECISIONS üzerinden "neden?" provası, demo senaryosu | T3 | Sunumdan önce | ⏳ |
 | — | Tampon (gecikmeler için) | | 18 Ara | |
 
@@ -31,7 +31,7 @@
 | Kod | Gereksinim | Oturum | Durum |
 |---|---|---|---|
 | G1 | Herkese açık repo, ilk commit'te README | 01 | ✅ |
-| R1 | README başı: başlık, no, ad soyad, grup, GitHub linki | 01 / 11 | 🔄 (başlık bilgileri hazır; 11'de son kontrol) |
+| R1 | README başı: başlık, no, ad soyad, grup, GitHub linki | 01 / 11 | ✅ (Oturum 11'de son kontrol: CLAUDE.md ile aynı) |
 | S10 | Teknoloji yığını | 01–08 | ✅ (.NET 10 MVC, C#, Bootstrap 5, jQuery, PostgreSQL + EF Core/Npgsql, LINQ, ASP.NET Core Identity, ModelContextProtocol.AspNetCore 2.4.0) |
 | G3 | Parola / anahtar repoda yok | 01 (sürekli), 10 | ✅ (Oturum 10'da son hâl ve tüm geçmiş (56 commit) tarandı, sır yok — D128; bağlantı dizesi User Secrets'ta, her commit'te kontrol. Kodda yalnızca PDF'teki admin şifresi ve demo şifreleri var — D48) |
 | S10a | Code First + Migration (S10'un alt maddesi) | 02 | ✅ (`InitialCreate` + `AddMcpAccessToken` (03, D37) uygulandı; Development'ta açılışta otomatik — D47) |
@@ -63,10 +63,10 @@
 | F19 | MCP ortak servis katmanını kullanır | 08 | ✅ (araçlar yalnızca servisleri çağırır; çıktılar API ile birebir aynı) |
 | F20 | MCP yetkili, yalnızca kendi verisi | 08 | ✅ (token ekranı, hash, iptal; token yok/geçersiz/iptal/cookie 401, rol dışı 403; kullanıcı yalnızca token'dan; süre seçimi ve son kullanım — D120) |
 | S1 | Front-end, responsive | 01–09 | ✅ (tüm MVC sayfaları ortak temada, Bootstrap 5 + `site.css`; rol bazlı menü ve giriş sayfaları; gerçek verili ana sayfa; Türkçe hata sayfaları; 375/768/1280'de yatay taşma yok, dış kaynak yok — D108–D117; görünüm HTML taslaklarıyla aynı — D118) |
-| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | 🔄 (tanıtım + ER diyagramı hazır: README + docs/ER.md; API uçları §7 ve `Vetality.Web.http`'de; README'ye API örnekleri **Oturum 11**'de (15.12 kararı); MCP Inspector görüntüleri hazır (`docs/images/`), VS Code görüntüsü + README MCP bölümü **Oturum 11**'de) |
+| R2 | README: tanıtım, ER, ekran görüntüleri, API, MCP | 02, 07, 08, 11 | ✅ (Oturum 11: tanıtım, ER (Mermaid, `McpAccessTokens` dahil), 10 ekran görüntüsü, REST API uç tablosu + 5 gerçek örnek, MCP araç tablosu + 3 Inspector görüntüsü; VS Code görüntüsü alınmadı, D140) |
 | G2 | 10 farklı günde 10 commit | Sürekli | ✅ (12 farklı gün: 29 Kas, 30 Kas, 1 Ara, 3 Ara, 4 Ara, 5 Ara, 8 Ara, 10 Ara, 14 Ara, 15 Ara, 16 Ara, 17 Ara; düzenli commit'e devam) |
-| T1 | SABİS .txt | 11 | ⏳ |
-| T2 | Teslimden sonra repo dondurulur | Teslim | ⏳ |
+| T1 | SABİS .txt | 11 | 🔄 (`~/Desktop/B241200044.txt` hazır, içerik R1 ile aynı; SABİS'e yüklemeyi geliştirici yapar) |
+| T2 | Teslimden sonra repo dondurulur | Teslim | 🔄 (D134: son commit Oturum 11 kapanışı; sonra commit/push yok; `git ls-remote origin main` = yerel HEAD doğrulandı) |
 | T3 | Yüz yüze sunum; açıklanamayan kod puan almaz | 12 (sürekli) | ⏳ |
 
 ## Oturum günlüğü
@@ -387,6 +387,26 @@ for t in ClinicInfos ClinicWorkingHours Specialties VeterinarianSpecialties; do 
 - Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
 - Sıradaki ilk iş: Oturum 11 – README ve teslim.
 
+### Oturum 11 – README ve teslim (17–18.12.2026)
+- Yapılanlar:
+  - **Adım 0:** Kontroller (build 0 uyarı / 0 hata, repo herkese açık, git temiz, R1 başı CLAUDE.md ile aynı, `.vscode/mcp.json` ve `CLAUDE.md` git dışı); #57'nin hash'i işlendi; D129–D139.
+  - **Demo sıfırlama (D130):** geliştirici `ExaminationNotes` ve `Appointments`'ı sildi (DELETE 4, DELETE 12); uygulama Development'ta yeniden başlatıldı, seed randevuları bugüne göre yeniden kurdu.
+  - **Blok A:** `docs/ER.md`'ye `McpAccessTokens` (kolonlar entity/config'ten, `LastUsedAt` dahil, `UserId` Cascade), üç migration adı; README sade diyagramına `McpAccessTokens` ve "13 tablo (+ ASP.NET Core Identity tabloları)" (D137, `\dt` ile doğrulandı); headless Chrome ile 10 ekran görüntüsü `docs/images/ekran-*.png` (D129); README "Ekran Görüntüleri" ve "REST API" (9 uçlu tablo + 5 gerçek örnek, D131).
+  - **Blok B:** README "MCP Sunucusu" (4 araçlık tablo, yetkilendirme, Inspector ayarı, 3 Inspector görüntüsü, token'sız `.vscode/mcp.json` örneği), "Çalıştırma" (D132; parola `read -rs` ile sorulur, README'de yazmaz) ve "Demo" (admin + 2 üye + 3 hekim, Development notu, fotoğraf notu, sıfırlama komutu); 🚧 satırı silindi (D138); "Claude Desktop, VS Code vb." → "VS Code gibi" (D139); SABİS .txt `~/Desktop/B241200044.txt` (D133; geliştiricinin izniyle Claude Code oluşturdu, repo dışı).
+  - **D140:** VS Code görüntüsü alınmadı (geliştiricinin kararı, 18.12); README'de MCP istemcisi görüntüsü olarak yalnızca 3 Inspector görüntüsü var. Token oluşturulmadı, VS Code'dan randevu oluşmadı; D136 temizliği gerekmedi.
+- Değişen dosyalar: `README.md`; `docs/ER.md`; `docs/images/ekran-*.png` (10, yeni); `docs/{PROJECT_STATUS,DECISIONS,ARCHITECTURE}.md`. Uygulama kodu, `.http`, paket, migration değişmedi. Repo dışı: `~/Desktop/B241200044.txt`.
+- Alınan teknik kararlar: D129–D140; D34 ve D106'ya not.
+- Test sonuçları:
+  - **API örnekleri (D131):** gerçek curl çıktıları: `GET /api/services` 200, `GET /api/veterinarians?serviceId=…` 200, `GET /api/pets/{id}/vaccinations` 200, `POST /api/appointments` 201 + Location, aynı slota ikinci POST 409 (çakışma nedeni), `GET /api/reports/service-summary` 200. Geçici randevu (160) silindi. §7 durum kodları (401, 400, 404, 409, 415) canlı denendi; PATCH 200 bu oturumda denenmedi (Oturum 07'de test edildi).
+  - **Görüntüler:** 10 ekran + 3 Inspector görüntüsü Read ile açıldı: token, cookie, adres çubuğu, kişisel e-posta, gerçek kişisel veri yok (G3); `/Admin/Users` görüntüsü alınmadı.
+  - **Çalıştırma komutları** yalnızca `docker run --help` ve `dotnet user-secrets set --help` ile doğrulandı, çalıştırılmadı; konteyner adı, imaj, port, volume `docker inspect` ile aynı. Token'sız `/mcp` → 401.
+  - **G3 (kapanış):** README ve `docs/images` taraması temiz; eşleşmeler yalnızca beklenenler (`$POSTGRES_PASSWORD` değişkeni, "User Secrets", `Bearer <token>`, `"password": true`, görsel dosya yolları). `git check-ignore -v`: `.vscode/mcp.json` (`.gitignore:388`), `CLAUDE.md` (`.gitignore:495`).
+  - **SABİS .txt:** içerik R1 ile aynı (B241200044 / Elif Nisa Tosun / https://github.com/nisatosun/Vetality).
+  - **Not (.http):** `Vetality.Web.http` 14 istek içeriyor (`51142a7`'de ciro raporu isteği eklendi); Oturum 07 günlüğündeki "13 istek" o commit'ten önceki sayı. README'de istek sayısı yazmaz.
+- Veritabanı: **yeni temel** (sıfırlamadan sonra, 17.12 23:15; Blok A, Blok B ve kapanışta aynı): 12 / 4 / 4 / 6 / 7 / 0; ana md5 `a0322219eead57111c35e56b6dee38f7`, ek md5 `8039c4f9bed05278708a1d72d43ca41f` (eski ana md5 `0d6aac18c9c4b07eb5e14a2dbc638155`). Randevular Id 148–159, 12.12 11:00 – 22.12 11:00; Tamamlandı 5, Bekliyor 3, Onaylandı 2, Red 1, İptal 1.
+- Bilinen sorunlar / açık sorular: aşağıdaki genel listeye bakın.
+- Sıradaki ilk iş: geliştirici SABİS'e `~/Desktop/B241200044.txt` yükler. Repo donduruldu (T2, D134); Oturum 12 notları repoya girmez.
+
 <!--
 ### Oturum NN – Başlık (GG.AA.YYYY)
 - Yapılanlar:
@@ -409,22 +429,18 @@ for t in ClinicInfos ClinicWorkingHours Specialties VeterinarianSpecialties; do 
 - Hekim kendi aşı kaydını düzenlerken, D76 kontrolü ile kaydetme arasında Admin aynı kaydı başka hekime verirse düzenleme yine yapılır (çok dar pencere, yalnızca Admin yaratabilir).
 - `itsm-postgres` (başka proje) Docker Desktop yeniden başlatılınca otomatik başlamıyor (restart politikası yok). Vetality'yi etkilemez; o projede çalışırken elle başlatılmalı.
 - Şablondan gelen dosyalar CRLF satır sonu kullanıyor: `sed` ile `$` içeren kalıplar eşleşmiyor (Oturum 02, Adım 4'te yaşandı). Bu dosyalarda düzenleme Edit aracıyla yapılmalı. Git repoda LF saklıyor; zararsız.
-- **Oturum 11 için (R2):** ER diyagramında `McpAccessTokens` tablosu yok (Oturum 03'te eklendi); README'den önce eklenecek, `LastUsedAt` dahil (D120).
-- README'ye demo hesapları (admin + 2 üye + 3 hekim) → Oturum 11 (R2).
-- **Oturum 11 için (R2, 15.12 kararı):** README'ye REST API uç listesi ve örnek istek/cevap eklenecek (kaynak: ARCHITECTURE §7 ve `Vetality.Web/Vetality.Web.http`); Oturum 07'de README'ye dokunulmadı.
 - Müsaitlik eklerken hata çıkınca adres `/AddAvailability/{id}` olur; adres satırında Enter'a basılırsa (GET) **404** sayfası gelir (zararsız; önceki "405" notu yanlıştı, Oturum 09'da düzeltildi).
 - `~/Desktop/Vetality-eski-icloud` (eski proje klasörü) birkaç gün içinde **geliştirici tarafından** silinecek (Claude Code silmez).
 - MCP araçlarında sayı olmayan `hizmetId`/`veterinerId` veya eksik parametre SDK'nın genel İngilizce mesajını döndürür (D100); Türkçe mesaj yalnızca `tarih` ve `baslangic` biçiminde.
 - Aynı adlı iki hayvanı olan üye MCP'de o hayvanlar için işlem yapamaz, netleştirme mesajı alır (D102); web ekranı ve API etkilenmez.
 - MCP token oluşturma cevabı yenilenip tarayıcı uyarısı onaylanırsa yeni bir token oluşur (D104); listeden iptal edilir.
 - MCP Inspector, arayüzden elle girilen `Authorization` başlığını `~/.mcp-inspector/mcp.json`'a düz metin yazar (proje dışı). Elle denemeden sonra token `/McpTokens`'tan iptal edilmeli.
-- **Oturum 11 için (R2, MCP):** README'ye araç tablosu (kaynak: ARCHITECTURE §8), MCP Inspector ayarı, token'sız `.vscode/mcp.json` örneği ve `docs/images/mcp-inspector-*.png` görüntüleri eklenecek. **VS Code görüntüsünü geliştirici alacak** (D34, D106): `.vscode/mcp.json` hazır; sorular "Pamuk'un bir sonraki aşısı ne zaman?" ve bir randevu isteği; dosya adları `mcp-vscode-asi-takvimi.png`, `mcp-vscode-randevu.png`; oluşan randevu sonra silinecek.
 - Kestrel'in 30 MB istek sınırını aşan dosyada Türkçe mesaj yerine hata sayfası görünür (2–30 MB arası servis mesajı verir).
 - Development'ta olmayan adrese POST 405 döner (`MapStaticAssets` yedek uç noktası); zararsız.
 - Doğum tarihi için alt sınır yok; "aşı tarihi ≥ doğum tarihi" kontrolü yok (PDF istemiyor, D67).
 - "Sonraki doz > yapılış tarihi" kuralı yalnızca sunucuda (D67, D45 emsali).
-- Demo hayvan ve hekimlerinde fotoğraf, hekimlerde biyografi, hizmetlerde açıklama yok; formlardan girilebilir. README'de (Oturum 11, R2) "fotoğraf formdan yüklenir" notu.
-- **Oturum 11/12 için:** demo randevu tarihleri seed anındaki güne göre **bir kez** yazılır (D79); günler geçtikçe "gelecek" randevular geçmişte kalır. Sunumdan önce randevular silinir (komutu geliştirici çalıştırır: `docker exec vetality-postgres psql -U vetality -d vetality -c 'DELETE FROM "ExaminationNotes"; DELETE FROM "Appointments"'`) ve uygulama Development'ta yeniden başlatılır; seed randevuları bugüne göre yeniden oluşturur. README demo bölümüne de yazılacak (R2). **Durum (17.12.2026):** demo randevuların günleri geldi veya geçti (en ileri tarih 17.12); ör. Bekliyor randevu 110 (15.12) düzenlenirken "Geçmiş bir tarihe randevu alınamaz." çıkıyor, kural doğru.
+- Demo hayvan ve hekimlerinde fotoğraf, hekimlerde biyografi, hizmetlerde açıklama yok; formlardan girilebilir. README Demo bölümünde "fotoğraf formdan yüklenir" notu var (Oturum 11).
+- **Sunumdan önce (Oturum 12):** demo randevu tarihleri seed anındaki güne göre **bir kez** yazılır (D79); günler geçtikçe "gelecek" randevular geçmişte kalır. Sunumdan önce randevular silinir (komutu geliştirici çalıştırır: `docker exec vetality-postgres psql -U vetality -d vetality -c 'DELETE FROM "ExaminationNotes"; DELETE FROM "Appointments"'`) ve uygulama Development'ta yeniden başlatılır; seed randevuları bugüne göre yeniden oluşturur. Komut README Demo bölümünde (Oturum 11). **Durum (17.12.2026, 23:15):** Oturum 11'de sıfırlandı (D130); randevular 12.12 – 22.12 arasında.
 
 ## Commit günlüğü
 | # | Tarih | Commit mesajı | Oturum |
@@ -486,3 +502,5 @@ for t in ClinicInfos ClinicWorkingHours Specialties VeterinarianSpecialties; do 
 | 55 | 17.12.2026 | `60c167a` Oturum 09 ek: D118-D122, mimari, ER ve proje durumu güncellendi; commit günlüğüne #52 | 09 (ek) |
 | 56 | 17.12.2026 | `89fe7c2` Tarih üst sınırında taşma düzeltildi: gün sonu hesabı AppointmentService'te tek yerde, randevu listeleri, ciro raporu ve uygun saatler 9999-12-31'de çalışıyor; Production hata sayfası denendi (S3, D4, D123-D126); commit günlüğüne #53-#55 | 10 |
 | 57 | 17.12.2026 | `3a8b00b` Oturum 10 kapanışı: S8 genel turu 719/719, G3 son hâl ve geçmiş taraması temiz; gereksinim durumları, oturum günlüğü, D123-D128, ARCHITECTURE §5.10 (S3, S8, G3); commit günlüğüne #56 | 10 |
+| 58 | 17.12.2026 | `77367cf` README: rol bazlı ekran görüntüleri, REST API uç tablosu ve gerçek istek/cevap örnekleri; ER diyagramına McpAccessTokens eklendi (R2, D52, D120, D129-D131, D137); commit günlüğüne #57 | 11 |
+| 59 | 18.12.2026 | Oturum 11 kapanışı (son commit; hash yalnızca claude.ai proje dokümanında, D134) | 11 |

@@ -24,7 +24,7 @@ Vetality/
 │  ├─ DECISIONS.md
 │  ├─ PROJECT_STATUS.md
 │  ├─ ER.md                (ayrıntılı Mermaid ER diyagramı)
-│  └─ images/              (ER diyagramı PNG'si, ekran görüntüleri — README'de kullanılır)
+│  └─ images/              (ekran görüntüleri ve MCP görüntüleri — README'de kullanılır; ER diyagramı README'de Mermaid, D137)
 └─ Vetality.Web/
    ├─ Models/Entities/      veritabanı varlıkları
    ├─ Models/Enums/         AppointmentStatus, Species
@@ -250,4 +250,4 @@ Bütün uçlarda ortak kurallar:
 - **HTTP (D105):** varsayılan `http` profili (`http://localhost:5005/mcp`); HTTPS yönlendirme uyarısı zararsız.
 - **İstemciler (D34, D106):**
   - MCP Inspector: `npx @modelcontextprotocol/inspector`, Transport = Streamable HTTP, Custom Headers → `Authorization: Bearer <token>`. Görüntüler: `docs/images/mcp-inspector-*.png`.
-  - VS Code: `.vscode/mcp.json` (git dışı); token dosyada yazmaz, `inputs` + `password: true` ile sorulur.
+  - VS Code: `.vscode/mcp.json` (git dışı); token dosyada yazmaz, `inputs` + `password: true` ile sorulur. VS Code görüntüsü alınmadı (D140); README'de yalnızca Inspector görüntüleri var.
